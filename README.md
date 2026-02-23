@@ -1,6 +1,10 @@
 <h1 align="center">🚀 SprintFounders</h1>
 
 <p align="center">
+  <img src="image_16.png" alt="SprintFounders Logo" width="400">
+</p>
+
+<p align="center">
   <strong>Stop generating text and start building a real startup.</strong><br>
   <em>The ecosystem where your raw idea becomes a ready-to-launch business.</em>
 </p>
@@ -31,7 +35,7 @@ You bring the vision, and after our sprint, you leave with a complete startup fo
 ## ⚙️ How It Works
 
 1. **The Brainstorm:** You pitch us your raw idea.
-2. **The Sprint:** Our specialists (Devs, Designers, Marketers) get to work. 
+2. **The Sprint:** Our specialists (Devs, Designers, Marketers) get to work.
 3. **The Launch:** You walk away with a ready-to-scale business.
 
 ## 🛠️ Our Toolkit (Example)
