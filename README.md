@@ -1,7 +1,7 @@
 <h1 align="center">🚀 SprintFounders</h1>
 
 <p align="center">
-  <img src="image_16.png" alt="SprintFounders Logo" width="400">
+  <img src="./logoSF.png" alt="SprintFounders Logo" width="400">
 </p>
 
 <p align="center">
