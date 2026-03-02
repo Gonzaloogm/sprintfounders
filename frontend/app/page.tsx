@@ -29,12 +29,19 @@ interface MarketResearchResult {
   strategic_differentiators: string[];
 }
 
+/** Shape returned by POST /api/v1/research after the Supabase insert */
+interface WorkspaceResponse {
+  workspace_id: string;
+  created_at: string;
+  result: MarketResearchResult;
+}
+
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function Home() {
   const [idea, setIdea] = useState('');
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<MarketResearchResult | null>(null);
+  const [result, setResult] = useState<WorkspaceResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -57,7 +64,8 @@ export default function Home() {
         throw new Error(data.detail ?? 'Something went wrong.');
       }
 
-      const data: MarketResearchResult = await res.json();
+      const data: WorkspaceResponse = await res.json();
+      if (!data?.result) throw new Error('Unexpected response shape from the server.');
       setResult(data);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unknown error.');
@@ -170,7 +178,7 @@ export default function Home() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-zinc-200 leading-relaxed text-sm">{result.icp}</p>
+                  <p className="text-zinc-200 leading-relaxed text-sm">{result.result?.icp}</p>
                 </CardContent>
               </Card>
 
@@ -186,7 +194,7 @@ export default function Home() {
                 </CardHeader>
                 <CardContent>
                   <p className="text-zinc-200 leading-relaxed text-sm">
-                    {result.market_size_estimation}
+                    {result.result?.market_size_estimation}
                   </p>
                 </CardContent>
               </Card>
@@ -203,7 +211,7 @@ export default function Home() {
                 </CardHeader>
                 <CardContent>
                   <ul className="flex flex-col gap-4">
-                    {result.competitors.map((c, i) => (
+                    {(result.result?.competitors ?? []).map((c, i) => (
                       <li key={i} className="flex flex-col gap-1.5">
                         <div className="flex items-center gap-2">
                           <Badge
@@ -234,7 +242,7 @@ export default function Home() {
                 </CardHeader>
                 <CardContent>
                   <ul className="flex flex-col gap-3">
-                    {result.strategic_differentiators.map((d, i) => (
+                    {(result.result?.strategic_differentiators ?? []).map((d, i) => (
                       <li key={i} className="flex gap-3 text-sm text-zinc-200 leading-relaxed">
                         <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-600/20 text-amber-400 text-xs font-bold">
                           {i + 1}
