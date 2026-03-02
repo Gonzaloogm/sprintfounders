@@ -1,0 +1,106 @@
+"""
+market_research_agent.py
+─────────────────────────────────────────────────────────────────────────────
+Structured AI agent that validates a raw startup idea and returns a rich
+market analysis powered by Google Gemini (gemini-1.5-flash).
+
+Usage:
+    import asyncio
+    from services.market_research_agent import run_market_research
+
+    result = asyncio.run(run_market_research("An Uber for dog walkers"))
+    print(result.model_dump_json(indent=2))
+
+Environment variables required:
+    GEMINI_API_KEY  — your Google AI Studio API key (set in backend/.env)
+                      Get one free at: https://aistudio.google.com/apikey
+"""
+
+from __future__ import annotations
+
+import os
+from dotenv import load_dotenv
+from google import genai
+
+load_dotenv()  # load GEMINI_API_KEY (and other vars) from backend/.env
+from pydantic import BaseModel
+
+
+# ─── Output schema ────────────────────────────────────────────────────────────
+
+class Competitor(BaseModel):
+    """A direct or indirect competitor identified in the market analysis."""
+
+    name: str
+    weakness: str
+
+
+class MarketResearchResult(BaseModel):
+    """
+    Structured deliverable produced by the Market Research Agent.
+
+    Fields:
+        icp                     — Ideal Customer Profile with laser precision.
+        market_size_estimation  — Realistic TAM/SAM estimate with rationale.
+        competitors             — At least 3 direct/indirect competitors and
+                                  their core weaknesses.
+        strategic_differentiators — Viable ways to stand out in the market.
+    """
+
+    icp: str
+    market_size_estimation: str
+    competitors: list[Competitor]
+    strategic_differentiators: list[str]
+
+
+# ─── System prompt ────────────────────────────────────────────────────────────
+
+_SYSTEM_PROMPT = (
+    "You are the Lead Market Analyst at SprintFounders. "
+    "Your job is to receive a raw startup idea and validate it objectively, "
+    "critically, and based on data. You are not a cheerleader; if the idea is "
+    "in a saturated market, state it clearly. "
+    "Define the Ideal Customer Profile (ICP) with laser precision, estimate "
+    "the market size realistically, identify at least 3 direct or indirect "
+    "competitors along with their core weaknesses, and propose viable "
+    "strategic differentiators. "
+    "Output EXCLUSIVELY in the requested structured JSON format."
+)
+
+
+# ─── Agent function ───────────────────────────────────────────────────────────
+
+async def run_market_research(raw_idea: str) -> MarketResearchResult:
+    """
+    Analyse a raw startup idea and return a structured market research report.
+
+    Args:
+        raw_idea: A plain-text description of the startup idea to evaluate.
+
+    Returns:
+        A fully validated :class:`MarketResearchResult` instance.
+
+    Raises:
+        ValueError: If the API returns an empty response.
+        pydantic.ValidationError: If Gemini returns schema-incompatible JSON.
+    """
+    api_key = os.getenv("GEMINI_API_KEY")
+    client = genai.Client(api_key=api_key)
+
+    response = await client.aio.models.generate_content(
+        model="gemini-2.5-flash",
+        contents=raw_idea,
+        config={
+            "system_instruction": _SYSTEM_PROMPT,
+            "response_mime_type": "application/json",
+            "response_json_schema": MarketResearchResult.model_json_schema(),
+        },
+    )
+
+    if not response.text:
+        raise ValueError(
+            "Gemini returned an empty response. "
+            "Check your GEMINI_API_KEY and quota."
+        )
+
+    return MarketResearchResult.model_validate_json(response.text)

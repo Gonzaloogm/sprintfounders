@@ -1,0 +1,5 @@
+# constraints.txt — prevents pyiceberg (and therefore pyroaring) from being installed.
+# pyiceberg is pulled in by storage3 (a supabase dependency) for Iceberg analytics buckets.
+# We don't use that feature, and pyroaring (a pyiceberg dep) fails to compile on Python 3.14.
+# See: supabase → storage3 → pyiceberg → pyroaring
+pyiceberg==0.9.0; python_version >= "3.14"
