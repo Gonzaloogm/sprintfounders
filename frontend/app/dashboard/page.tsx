@@ -12,7 +12,7 @@ import {
     CardTitle
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Sparkles, Loader2, ArrowRight } from "lucide-react";
+import { Sparkles, Loader2, ArrowRight, Trash2 } from "lucide-react";
 
 interface Workspace {
     id: string;
@@ -25,6 +25,7 @@ export default function DashboardPage() {
     const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [isCreating, setIsCreating] = useState(false);
+    const [deletingId, setDeletingId] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
@@ -76,6 +77,34 @@ export default function DashboardPage() {
         }
     };
 
+    const handleDelete = async (id: string, e: React.MouseEvent) => {
+        e.stopPropagation();
+        e.preventDefault();
+
+        if (deletingId) return; // Prevent double clicks
+        setDeletingId(id);
+        setError(null);
+
+        try {
+            const res = await fetch(`http://127.0.0.1:8000/api/v1/workspaces/${id}`, {
+                method: "DELETE",
+            });
+
+            if (!res.ok) {
+                const errData = await res.json().catch(() => ({}));
+                throw new Error(errData.detail || "Failed to delete workspace.");
+            }
+
+            // Optimistic fast update
+            setWorkspaces(prev => prev.filter(w => w.id !== id));
+        } catch (err: any) {
+            console.error("Error deleting workspace:", err);
+            setError(err.message || "Failed to delete workspace.");
+        } finally {
+            setDeletingId(null);
+        }
+    };
+
     return (
         <main className="min-h-screen bg-background-dark flex flex-col items-center">
             {/* Minimal Header */}
@@ -113,7 +142,7 @@ export default function DashboardPage() {
                         onClick={handleCreateSprint}
                         disabled={isCreating}
                         size="lg"
-                        className="gap-2 bg-primary hover:bg-primary/90 text-white shadow-[0_0_20px_rgba(79,70,229,0.2)] transition-all duration-200"
+                        className="gap-2 bg-surface-dark border border-border-dark hover:bg-white/5 text-slate-300 hover:text-white transition-all duration-200"
                     >
                         {isCreating ? (
                             <Loader2 className="h-4 w-4 animate-spin" />
@@ -165,6 +194,20 @@ export default function DashboardPage() {
                                 className="bg-surface-dark border-border-dark cursor-pointer hover:border-primary/50 hover:shadow-[0_8px_30px_rgb(0,0,0,0.12)] hover:shadow-primary/5 transition-all duration-300 group overflow-hidden relative"
                             >
                                 <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-primary/0 to-transparent group-hover:via-primary/50 transition-all duration-500" />
+
+                                <button
+                                    onClick={(e) => handleDelete(ws.id, e)}
+                                    disabled={deletingId === ws.id}
+                                    className="absolute top-3 right-3 z-10 p-2 rounded-lg opacity-0 group-hover:opacity-100 text-slate-500 hover:text-red-500 hover:bg-red-500/10 transition-all duration-200 disabled:opacity-50"
+                                    title="Delete Project"
+                                >
+                                    {deletingId === ws.id ? (
+                                        <Loader2 className="size-4 animate-spin text-red-500" />
+                                    ) : (
+                                        <Trash2 className="size-4" />
+                                    )}
+                                </button>
+
                                 <CardHeader className="pb-3 border-b border-border-dark/50 bg-background-dark/30">
                                     <div className="flex justify-between items-start">
                                         <div className="size-10 rounded-xl bg-background-dark border border-border-dark flex items-center justify-center shadow-inner text-indigo-400 group-hover:scale-110 transition-transform duration-300">
@@ -172,15 +215,17 @@ export default function DashboardPage() {
                                                 layers
                                             </span>
                                         </div>
-                                        <span className="text-xs font-mono text-slate-500 bg-background-dark px-2.5 py-1 rounded-full border border-border-dark">
-                                            {format(new Date(ws.created_at), "MMM d, yyyy")}
-                                        </span>
                                     </div>
-                                    <CardTitle className="text-lg text-white mt-4 font-semibold group-hover:text-indigo-300 transition-colors">
-                                        {ws.raw_idea === "New Project Start" || ws.raw_idea === "New Project" || !ws.raw_idea
-                                            ? "Unnamed Project"
-                                            : ws.raw_idea}
-                                    </CardTitle>
+                                    <div className="mt-4">
+                                        <CardTitle className="text-lg text-white font-semibold group-hover:text-indigo-300 transition-colors">
+                                            {ws.raw_idea === "New Project Start" || ws.raw_idea === "New Project" || !ws.raw_idea
+                                                ? "Unnamed Project"
+                                                : ws.raw_idea}
+                                        </CardTitle>
+                                        <p className="text-sm text-slate-400 mt-1 font-mono">
+                                            {format(new Date(ws.created_at), "MMM d, yyyy")}
+                                        </p>
+                                    </div>
                                 </CardHeader>
                                 <CardContent className="pt-6 pb-2">
                                     <div className="flex items-center gap-4 text-sm text-slate-400">
@@ -197,7 +242,7 @@ export default function DashboardPage() {
                                 <CardFooter className="pt-4 border-t border-border-dark/50 bg-background-dark/20 flex justify-between items-center text-sm text-slate-500 group-hover:text-indigo-400 transition-colors">
                                     <span className="font-mono text-xs opacity-60">ID: {ws.id.split('-')[0]}</span>
                                     <div className="flex items-center gap-1">
-                                        <span className="font-medium group-hover:-translate-x-1 transition-transform">Enter War Room</span>
+                                        <span className="font-medium group-hover:-translate-x-1 transition-transform">Enter Sprint Board</span>
                                         <ArrowRight className="h-4 w-4 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
                                     </div>
                                 </CardFooter>

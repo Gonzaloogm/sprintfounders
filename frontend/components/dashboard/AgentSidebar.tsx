@@ -3,6 +3,7 @@
 // Export so we can share this type / list if necessary
 export interface Agent {
     name: string;
+    role: string;
     icon: string;
     status: "active" | "thinking" | "idle" | "typing" | "offline";
     iconColor: string;
@@ -11,39 +12,36 @@ export interface Agent {
 
 const initialAgents: Agent[] = [
     {
-        name: "CEO Agent",
-        icon: "psychology",
+        name: "Market Research Agent",
+        role: "Market Analyst",
+        icon: "troubleshoot",
         status: "active",
-        iconColor: "text-accent-purple",
-        hoverBorderColor: "group-hover:border-purple-500/30",
+        iconColor: "text-white bg-purple-600 border-purple-500",
+        hoverBorderColor: "group-hover:border-purple-500/50 group-hover:bg-purple-600/20",
     },
     {
-        name: "CTO Agent",
-        icon: "terminal",
+        name: "Product Architect Agent",
+        role: "Strategic CTO",
+        icon: "architecture",
         status: "thinking",
-        iconColor: "text-slate-300",
-        hoverBorderColor: "group-hover:border-blue-500/30",
+        iconColor: "text-white bg-blue-600 border-blue-500",
+        hoverBorderColor: "group-hover:border-blue-500/50 group-hover:bg-blue-600/20",
     },
     {
-        name: "CMO Agent",
+        name: "MVP Builder Agent",
+        role: "Full-Stack Engineer",
+        icon: "terminal",
+        status: "idle",
+        iconColor: "text-white bg-amber-600 border-amber-500",
+        hoverBorderColor: "group-hover:border-amber-500/50 group-hover:bg-amber-600/20",
+    },
+    {
+        name: "Launch Strategist Agent",
+        role: "CMO / Growth",
         icon: "campaign",
         status: "idle",
-        iconColor: "text-slate-300",
-        hoverBorderColor: "group-hover:border-pink-500/30",
-    },
-    {
-        name: "Product Agent",
-        icon: "lightbulb",
-        status: "typing",
-        iconColor: "text-slate-300",
-        hoverBorderColor: "group-hover:border-amber-500/30",
-    },
-    {
-        name: "Legal Agent",
-        icon: "gavel",
-        status: "offline",
-        iconColor: "text-slate-300",
-        hoverBorderColor: "",
+        iconColor: "text-white bg-pink-600 border-pink-500",
+        hoverBorderColor: "group-hover:border-pink-500/50 group-hover:bg-pink-600/20",
     },
 ];
 
@@ -83,7 +81,7 @@ import { useState } from "react";
 
 export default function AgentSidebar() {
     const [agents] = useState<Agent[]>(initialAgents);
-    const [activeAgentName, setActiveAgentName] = useState<string>("CEO Agent");
+    const [activeAgentName, setActiveAgentName] = useState<string>("Market Research Agent");
 
     return (
         <aside className="w-72 bg-surface-dark border-r border-border-dark flex flex-col shrink-0">
@@ -129,20 +127,23 @@ export default function AgentSidebar() {
                                 <div className="absolute inset-0 bg-primary/5 group-hover:bg-primary/10 transition-colors" />
                             )}
                             <div
-                                className={`${isActive ? "relative z-10" : ""} p-2 rounded-lg bg-surface-dark border border-border-dark ${isActive
+                                className={`${isActive ? "relative z-10" : ""} p-2 rounded-lg border ${isActive
                                     ? agent.iconColor
-                                    : `text-slate-400 group-hover:text-${agent.name.split(" ")[0].toLowerCase() === "cto" ? "blue" : agent.name.split(" ")[0].toLowerCase() === "cmo" ? "pink" : "amber"}-400 ${agent.hoverBorderColor}`
-                                    } transition-colors`}
+                                    : `bg-surface-dark border-border-dark text-slate-400 group-hover:text-white ${agent.hoverBorderColor}`
+                                    } transition-all duration-300`}
                             >
-                                <span className={`material-symbols-outlined text-[24px] ${isActive && agent.status === 'active' ? 'drop-shadow-[0_0_8px_rgba(139,92,246,0.6)]' : ''}`}>
+                                <span className={`material-symbols-outlined text-[24px] ${isActive && agent.status === 'active' ? 'drop-shadow-[0_0_8px_rgba(255,255,255,0.6)]' : ''}`}>
                                     {agent.icon}
                                 </span>
                             </div>
                             <div className={`flex flex-col ${isActive ? "relative z-10" : ""}`}>
                                 <p
-                                    className={`${isActive ? "text-white" : "text-slate-300"} text-sm ${isActive ? "font-bold" : "font-medium"} transition-colors`}
+                                    className={`${isActive ? "text-white" : "text-slate-200"} text-sm ${isActive ? "font-bold" : "font-medium"} transition-colors`}
                                 >
                                     {agent.name}
+                                </p>
+                                <p className={`text-[11px] mb-0.5 ${isActive ? "text-primary-foreground/80" : "text-slate-500"}`}>
+                                    {agent.role}
                                 </p>
                                 <StatusIndicator status={agent.status} />
                             </div>
@@ -151,25 +152,6 @@ export default function AgentSidebar() {
                 })}
             </div>
 
-            {/* Token Usage Stats */}
-            <div className="p-4 border-t border-border-dark bg-background-dark/50">
-                <div className="flex justify-between items-center mb-2">
-                    <span className="text-xs text-slate-500 uppercase font-bold tracking-wider">
-                        Token Usage
-                    </span>
-                    <span className="text-xs text-white">84%</span>
-                </div>
-                <div className="w-full bg-surface-dark rounded-full h-1.5 overflow-hidden">
-                    <div
-                        className="bg-gradient-to-r from-primary to-accent-cyan h-1.5 rounded-full"
-                        style={{ width: "84%" }}
-                    />
-                </div>
-                <div className="flex justify-between items-center mt-3 text-xs text-slate-500">
-                    <span>Est. Cost: $4.20/hr</span>
-                    <span className="text-green-400">Optimization On</span>
-                </div>
-            </div>
         </aside>
     );
 }

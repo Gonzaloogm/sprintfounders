@@ -52,7 +52,7 @@ export default function Home() {
             <h1 className="text-5xl font-extrabold tracking-tight sm:text-7xl text-white">
               Sprint<span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-purple-400">Founders</span>
             </h1>
-            <p className="max-w-sm text-lg text-zinc-400">Tu Equipo Fundador Artificial</p>
+            <p className="max-w-sm text-lg text-zinc-400">Your Artificial Founding Team</p>
           </div>
 
           {/* ── HERO PHASE ─────────────────────────────────────────────────── */}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { PanelRightClose } from "lucide-react";
 
 interface Workstream {
     name: string;
@@ -56,7 +57,11 @@ function ProgressBar({
     );
 }
 
-export default function DeliverablesSidebar() {
+interface DeliverablesSidebarProps {
+    onClose?: () => void;
+}
+
+export default function DeliverablesSidebar({ onClose }: DeliverablesSidebarProps = {}) {
     const [workstreams] = useState<Workstream[]>(initialWorkstreams);
     const [assets] = useState<GeneratedAsset[]>(initialAssets);
 
@@ -67,31 +72,34 @@ export default function DeliverablesSidebar() {
                 <h2 className="text-white text-sm font-bold uppercase tracking-wider">
                     Deliverables
                 </h2>
-                <button className="text-slate-400 hover:text-white">
-                    <span className="material-symbols-outlined text-[20px]">
-                        more_vert
-                    </span>
-                </button>
+                <div className="flex gap-2">
+                    {onClose && (
+                        <button
+                            onClick={onClose}
+                            className="p-1.5 text-slate-400 hover:text-white hover:bg-background-dark rounded-md transition-colors"
+                            title="Collapse Panel"
+                        >
+                            <PanelRightClose className="size-4" />
+                        </button>
+                    )}
+                    <button className="text-slate-400 hover:text-white">
+                        <span className="material-symbols-outlined text-[20px]">
+                            more_vert
+                        </span>
+                    </button>
+                </div>
             </div>
 
             {/* Scrollable Content */}
             <div className="flex-1 overflow-y-auto p-4 space-y-6 custom-scrollbar">
-                {/* Overall Progress */}
+                {/* Current Sprint Focus */}
                 <div className="space-y-2">
                     <div className="flex justify-between items-end">
                         <span className="text-slate-400 text-xs font-medium">
-                            Sprint Completion
+                            Initial Phase
                         </span>
-                        <span className="text-white text-sm font-bold">68%</span>
+                        <span className="text-white text-sm font-bold">Market Reasearch</span>
                     </div>
-                    <div className="h-2 w-full bg-background-dark rounded-full overflow-hidden">
-                        <div
-                            className="h-full bg-gradient-to-r from-accent-cyan via-primary to-accent-purple w-[68%] rounded-full shadow-[0_0_10px_rgba(139,92,246,0.3)]"
-                        />
-                    </div>
-                    <p className="text-[10px] text-slate-500 text-right">
-                        Target: Friday, 5:00 PM
-                    </p>
                 </div>
 
                 {/* Active Workstreams */}
@@ -182,38 +190,8 @@ export default function DeliverablesSidebar() {
                 </div>
             </div>
 
-            {/* Mini Calendar / Timeline */}
-            <div className="p-4 border-t border-border-dark bg-background-dark/30">
-                <div className="flex justify-between items-center mb-3">
-                    <h3 className="text-slate-400 text-xs font-bold">
-                        Upcoming Milestones
-                    </h3>
-                    <span className="text-primary text-xs cursor-pointer">View All</span>
-                </div>
-                <div className="flex gap-2 text-center text-xs">
-                    {days.map((day) => (
-                        <div
-                            key={day.label}
-                            className={`flex-1 p-2 rounded border ${day.isActive
-                                ? "bg-primary text-white border-primary shadow-lg scale-110"
-                                : day.isPast
-                                    ? "bg-surface-dark border-border-dark opacity-50"
-                                    : "bg-surface-dark border-border-dark"
-                                }`}
-                        >
-                            <div
-                                className={`text-[10px] mb-1 ${day.isActive ? "text-white/80" : "text-slate-500"}`}
-                            >
-                                {day.label}
-                            </div>
-                            <div
-                                className={`font-bold ${day.isActive ? "" : "text-slate-400"}`}
-                            >
-                                {day.day}
-                            </div>
-                        </div>
-                    ))}
-                </div>
+            {/* Footer or Empty space */}
+            <div className="p-4 border-t border-border-dark bg-background-dark/30 hidden">
             </div>
         </aside>
     );
