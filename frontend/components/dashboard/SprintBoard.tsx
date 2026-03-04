@@ -2,76 +2,187 @@
 
 import React, { useState } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-
-interface ChatMessage {
-    agent: string;
-    icon: string;
-    iconColor: string;
-    time: string;
-    content: React.ReactNode;
-    align: "left" | "right";
-    bubbleClass: string;
-}
-
-const initialMessages: ChatMessage[] = [];
+import { AlertTriangle, ShieldCheck, TrendingUp } from "lucide-react";
 
 interface SprintBoardProps {
     workspaceId?: string;
     rawIdea?: string;
     marketResearch?: any;
     productArchitecture?: any;
-    isOrchestrating: boolean;
+    isResearching: boolean;
+    isArchitecting: boolean;
     activeAgentName: string;
-    onRunSprint: (idea: string) => void;
+    onRunResearch: (idea: string) => void;
+    onRunArchitect: () => void;
 }
+
+// ─── Viability Traffic Light Component ───────────────────────────────────────
+
+function ViabilityGate({
+    viabilityScore,
+    viabilityLevel,
+    viabilityNotes,
+    isArchitecting,
+    onProceed,
+}: {
+    viabilityScore: number;
+    viabilityLevel: string;
+    viabilityNotes: string;
+    isArchitecting: boolean;
+    onProceed: () => void;
+}) {
+    const isHigh = viabilityLevel === "High";
+    const isMod = viabilityLevel === "Moderate";
+    const isLow = viabilityLevel === "Low";
+
+    const colorClasses = isHigh
+        ? { border: "border-green-500/50", bg: "bg-green-500/10", text: "text-green-400", bar: "bg-green-500", badge: "bg-green-500/20 text-green-400 border-green-500/30", glow: "shadow-[0_0_20px_rgba(34,197,94,0.2)]" }
+        : isMod
+            ? { border: "border-amber-500/50", bg: "bg-amber-500/10", text: "text-amber-400", bar: "bg-amber-500", badge: "bg-amber-500/20 text-amber-400 border-amber-500/30", glow: "shadow-[0_0_20px_rgba(245,158,11,0.2)]" }
+            : { border: "border-red-500/50", bg: "bg-red-500/10", text: "text-red-400", bar: "bg-red-500", badge: "bg-red-500/20 text-red-400 border-red-500/30", glow: "shadow-[0_0_20px_rgba(239,68,68,0.2)]" };
+
+    return (
+        <Card className={`bg-surface-dark ${colorClasses.border} text-white ${colorClasses.glow} transition-all duration-500 animate-in fade-in slide-in-from-bottom-4 md:col-span-2`}>
+            <CardHeader>
+                <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                        <div className={`size-10 rounded-xl ${colorClasses.bg} flex items-center justify-center`}>
+                            {isLow ? (
+                                <AlertTriangle className={`size-5 ${colorClasses.text}`} />
+                            ) : isHigh ? (
+                                <ShieldCheck className={`size-5 ${colorClasses.text}`} />
+                            ) : (
+                                <TrendingUp className={`size-5 ${colorClasses.text}`} />
+                            )}
+                        </div>
+                        <div>
+                            <CardTitle className="text-lg">Viability Assessment</CardTitle>
+                            <p className="text-xs text-slate-500 mt-0.5">Human-in-the-Loop Gate</p>
+                        </div>
+                    </div>
+                    <span className={`px-3 py-1 rounded-full text-xs font-bold border ${colorClasses.badge}`}>
+                        {viabilityLevel}
+                    </span>
+                </div>
+            </CardHeader>
+            <CardContent className="space-y-5">
+                {/* Score Bar */}
+                <div>
+                    <div className="flex justify-between text-xs mb-2">
+                        <span className="text-slate-400">Viability Score</span>
+                        <span className={`font-mono font-bold ${colorClasses.text}`}>{viabilityScore}/100</span>
+                    </div>
+                    <div className="w-full h-2.5 bg-background-dark rounded-full overflow-hidden">
+                        <div
+                            className={`h-full ${colorClasses.bar} rounded-full transition-all duration-1000 ease-out`}
+                            style={{ width: `${viabilityScore}%` }}
+                        />
+                    </div>
+                </div>
+
+                {/* Notes */}
+                <p className="text-sm text-slate-300 leading-relaxed italic border-l-2 border-slate-700 pl-3">
+                    &ldquo;{viabilityNotes}&rdquo;
+                </p>
+
+                {/* CTA */}
+                {isLow ? (
+                    <div className="space-y-3">
+                        <div className="flex items-start gap-2 p-3 bg-red-500/5 border border-red-500/20 rounded-lg">
+                            <AlertTriangle className="size-4 text-red-400 mt-0.5 shrink-0" />
+                            <p className="text-xs text-red-300">
+                                <span className="font-bold">Warning:</span> This idea scored below the viability threshold. Consider refining your value proposition, narrowing the target market, or identifying a stronger technical moat before proceeding.
+                            </p>
+                        </div>
+                        <div className="flex gap-3">
+                            <button
+                                onClick={onProceed}
+                                disabled={isArchitecting}
+                                className="flex-1 px-4 py-3 border border-red-500/30 text-red-400 hover:bg-red-500/10 font-semibold rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+                            >
+                                {isArchitecting ? (
+                                    <span className="flex items-center justify-center gap-2">
+                                        <span className="material-symbols-outlined text-[16px] animate-spin">sync</span>
+                                        Architecting...
+                                    </span>
+                                ) : "Proceed Anyway (Override)"}
+                            </button>
+                            <div className="flex-1 px-4 py-3 bg-surface-dark border border-border-dark text-slate-400 font-medium rounded-xl text-sm text-center">
+                                💡 Refine your idea in the chat below
+                            </div>
+                        </div>
+                    </div>
+                ) : (
+                    <button
+                        onClick={onProceed}
+                        disabled={isArchitecting}
+                        className="w-full px-6 py-3.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg shadow-indigo-500/20 transition-all transform hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3 group relative overflow-hidden"
+                    >
+                        <div className="absolute inset-0 bg-white/10 origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-500 ease-out z-0"></div>
+                        {isArchitecting ? (
+                            <>
+                                <span className="material-symbols-outlined text-xl relative z-10 animate-spin">sync</span>
+                                <span className="relative z-10">Architecting MVP...</span>
+                            </>
+                        ) : (
+                            <>
+                                <span className="material-symbols-outlined text-xl relative z-10 transition-transform group-hover:rotate-12">architecture</span>
+                                <span className="relative z-10">Proceed to Product Architecture</span>
+                            </>
+                        )}
+                    </button>
+                )}
+            </CardContent>
+        </Card>
+    );
+}
+
+// ─── Main SprintBoard ────────────────────────────────────────────────────────
 
 export default function SprintBoard({
     workspaceId,
     rawIdea,
     marketResearch,
     productArchitecture,
-    isOrchestrating,
+    isResearching,
+    isArchitecting,
     activeAgentName,
-    onRunSprint,
+    onRunResearch,
+    onRunArchitect,
 }: SprintBoardProps) {
-    const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
     const [messageDraft, setMessageDraft] = useState("");
-    const [isDebating, setIsDebating] = useState(true);
+    const [isDebating] = useState(true);
     const textareaRef = React.useRef<HTMLTextAreaElement>(null);
 
     const handleSend = () => {
         if (!messageDraft.trim() || !workspaceId) return;
-
         let ideaToSubmit = messageDraft;
-
-        // If market research exists, treat input as additional context to refine
         if (marketResearch && rawIdea) {
             ideaToSubmit = `${rawIdea}\n\nAdditional Context: ${messageDraft}`;
         }
-
         setMessageDraft("");
-        if (textareaRef.current) {
-            textareaRef.current.style.height = 'auto';
-        }
-        onRunSprint(ideaToSubmit);
+        if (textareaRef.current) textareaRef.current.style.height = 'auto';
+        onRunResearch(ideaToSubmit);
     };
+
+    const isProcessing = isResearching || isArchitecting;
+    const hasViability = marketResearch?.viability_score !== undefined;
 
     return (
         <main className="flex-1 flex flex-col bg-background-dark relative min-h-0">
-            {/* Background Grid Effect */}
             <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none" />
 
             {/* Header */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-border-dark bg-surface-dark/80 backdrop-blur-sm z-10 sticky top-0">
                 <div>
                     <h2 className="text-white text-xl font-bold leading-tight flex items-center gap-2">
-                        <span className={`material-symbols-outlined text-[20px] ${isOrchestrating ? 'text-red-500 animate-pulse' : 'text-green-500'}`}>
+                        <span className={`material-symbols-outlined text-[20px] ${isProcessing ? 'text-red-500 animate-pulse' : 'text-green-500'}`}>
                             fiber_manual_record
                         </span>
-                        {isOrchestrating ? "Sprint Pipeline Running..." : "Sprint Board"}
+                        {isResearching ? "Analyzing Market..." : isArchitecting ? "Architecting MVP..." : "Sprint Board"}
                     </h2>
                     <p className="text-slate-400 text-sm mt-1">
-                        {isOrchestrating ? "LangGraph Orchestration • Market Research → Product Architecture" : "Unified Agent Pipeline"}
+                        {isProcessing ? "LangGraph Node Execution" : "HITL Pipeline • Research → Viability Gate → Architecture"}
                     </p>
                 </div>
                 <div className="flex gap-2">
@@ -84,47 +195,37 @@ export default function SprintBoard({
                 </div>
             </div>
 
-            {/* Chat Messages */}
+            {/* Content Area */}
             <div className="flex-1 overflow-y-auto p-6 pb-24 space-y-6 flex flex-col relative">
 
-                {isOrchestrating ? (
+                {isResearching ? (
                     <div className="flex-1 flex flex-col items-center justify-center opacity-70 animate-in fade-in zoom-in-95 duration-500">
                         <div className="size-16 rounded-2xl bg-surface-dark border border-border-dark flex items-center justify-center mb-4 shadow-xl">
-                            <span className="material-symbols-outlined text-[32px] text-accent-purple animate-spin">
-                                sync
-                            </span>
+                            <span className="material-symbols-outlined text-[32px] text-accent-purple animate-spin">sync</span>
                         </div>
-                        <h3 className="text-white text-lg font-bold mb-2">Agent Team is running the full sprint...</h3>
-                        <p className="text-slate-400 text-sm max-w-sm text-center mb-4">
-                            The LangGraph pipeline is sequentially running Market Research and Product Architecture. Both results will appear once complete.
+                        <h3 className="text-white text-lg font-bold mb-2">Running Market Research...</h3>
+                        <p className="text-slate-400 text-sm max-w-sm text-center">
+                            Analyzing competitors, estimating market size, and calculating viability score.
                         </p>
-                        <div className="flex items-center gap-4 text-xs text-slate-500">
-                            <div className="flex items-center gap-1.5">
-                                <span className="material-symbols-outlined text-accent-purple text-[14px] animate-pulse">troubleshoot</span>
-                                <span>Market Researcher</span>
-                            </div>
-                            <span className="text-slate-600">→</span>
-                            <div className="flex items-center gap-1.5">
-                                <span className="material-symbols-outlined text-primary text-[14px] animate-pulse">architecture</span>
-                                <span>Product Architect</span>
-                            </div>
-                            <span className="text-slate-600">→</span>
-                            <div className="flex items-center gap-1.5">
-                                <span className="material-symbols-outlined text-green-500 text-[14px]">check_circle</span>
-                                <span>Done</span>
-                            </div>
+                    </div>
+                ) : isArchitecting ? (
+                    <div className="flex-1 flex flex-col items-center justify-center opacity-70 animate-in fade-in zoom-in-95 duration-500">
+                        <div className="size-16 rounded-2xl bg-surface-dark border border-border-dark flex items-center justify-center mb-4 shadow-xl">
+                            <span className="material-symbols-outlined text-[32px] text-primary animate-bounce">architecture</span>
                         </div>
+                        <h3 className="text-white text-lg font-bold mb-2">Architecting the MVP...</h3>
+                        <p className="text-slate-400 text-sm max-w-sm text-center">
+                            Defining strict scope, selecting tech stack, and generating the roadmap.
+                        </p>
                     </div>
                 ) : (!marketResearch || !marketResearch.icp) ? (
                     <div className="flex-1 flex flex-col items-center justify-center opacity-70 animate-in fade-in zoom-in-95 duration-500">
                         <div className="size-16 rounded-2xl bg-surface-dark border border-border-dark flex items-center justify-center mb-4 shadow-xl">
-                            <span className="material-symbols-outlined text-[32px] text-slate-400 animate-pulse">
-                                forum
-                            </span>
+                            <span className="material-symbols-outlined text-[32px] text-slate-400 animate-pulse">forum</span>
                         </div>
                         <h3 className="text-white text-lg font-bold mb-2">Awaiting Sprint Initiation</h3>
                         <p className="text-slate-400 text-sm max-w-sm text-center">
-                            Submit your startup idea below and the full agent pipeline will automatically run Market Research → Product Architecture.
+                            Submit your startup idea below. The Market Researcher will analyze it and present a viability assessment for your review.
                         </p>
                     </div>
                 ) : activeAgentName === "Market Researcher" ? (
@@ -207,6 +308,27 @@ export default function SprintBoard({
                                     </ul>
                                 </CardContent>
                             </Card>
+
+                            {/* ────── VIABILITY GATE ────── */}
+                            {hasViability && !productArchitecture?.mvp_scope && (
+                                <ViabilityGate
+                                    viabilityScore={marketResearch.viability_score}
+                                    viabilityLevel={marketResearch.viability_level}
+                                    viabilityNotes={marketResearch.viability_notes}
+                                    isArchitecting={isArchitecting}
+                                    onProceed={onRunArchitect}
+                                />
+                            )}
+
+                            {/* If architecture already exists, show a success badge */}
+                            {productArchitecture?.mvp_scope && hasViability && (
+                                <div className="md:col-span-2 flex justify-center">
+                                    <span className="text-xs font-mono text-green-400 bg-green-500/10 px-4 py-1.5 rounded-full border border-green-500/20 flex items-center gap-2">
+                                        <span className="material-symbols-outlined text-[14px]">check_circle</span>
+                                        Viability reviewed • Product Architecture generated
+                                    </span>
+                                </div>
+                            )}
                         </div>
                     </>
                 ) : activeAgentName === "Product Architect Agent" ? (
@@ -214,13 +336,11 @@ export default function SprintBoard({
                         {!productArchitecture?.mvp_scope ? (
                             <div className="flex flex-col items-center max-w-lg text-center animate-in fade-in zoom-in-95 duration-500">
                                 <div className="size-16 rounded-2xl bg-surface-dark border border-border-dark flex items-center justify-center mb-4 shadow-xl">
-                                    <span className="material-symbols-outlined text-[32px] text-slate-400 animate-pulse">
-                                        hourglass_top
-                                    </span>
+                                    <span className="material-symbols-outlined text-[32px] text-slate-400 animate-pulse">hourglass_top</span>
                                 </div>
-                                <h3 className="text-white text-lg font-bold mb-2">Awaiting Sprint Data</h3>
+                                <h3 className="text-white text-lg font-bold mb-2">Awaiting Viability Approval</h3>
                                 <p className="text-slate-400 text-sm max-w-sm text-center">
-                                    The Product Architecture will be automatically generated as part of the sprint pipeline. Submit your idea below to start.
+                                    Switch to the Market Researcher tab to review the viability assessment and approve proceeding to architecture.
                                 </p>
                             </div>
                         ) : (
@@ -241,9 +361,7 @@ export default function SprintBoard({
                                         </div>
                                     </CardHeader>
                                     <CardContent>
-                                        <p className="text-sm text-slate-300 leading-relaxed font-medium">
-                                            {productArchitecture.mvp_scope}
-                                        </p>
+                                        <p className="text-sm text-slate-300 leading-relaxed font-medium">{productArchitecture.mvp_scope}</p>
                                     </CardContent>
                                 </Card>
 
@@ -259,7 +377,7 @@ export default function SprintBoard({
                                     <CardContent>
                                         <div className="flex flex-wrap gap-2">
                                             {productArchitecture.tech_stack?.map((tech: string, idx: number) => (
-                                                <span key={idx} className="inline-flex items-center rounded-full border border-border-dark bg-background-dark px-2.5 py-0.5 text-xs font-semibold text-slate-200 transition-colors hover:bg-surface-dark focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2">
+                                                <span key={idx} className="inline-flex items-center rounded-full border border-border-dark bg-background-dark px-2.5 py-0.5 text-xs font-semibold text-slate-200 transition-colors hover:bg-surface-dark">
                                                     {tech}
                                                 </span>
                                             ))}
@@ -306,9 +424,7 @@ export default function SprintBoard({
                 ) : (
                     <div className="flex-1 flex flex-col items-center justify-center opacity-70 animate-in fade-in zoom-in-95 duration-500">
                         <div className="size-16 rounded-2xl bg-surface-dark border border-border-dark flex items-center justify-center mb-4 shadow-xl">
-                            <span className="material-symbols-outlined text-[32px] text-slate-400">
-                                visibility_off
-                            </span>
+                            <span className="material-symbols-outlined text-[32px] text-slate-400">visibility_off</span>
                         </div>
                         <h3 className="text-white text-lg font-bold mb-2">Detailed View Not Available</h3>
                         <p className="text-slate-400 text-sm max-w-sm text-center">
@@ -316,38 +432,21 @@ export default function SprintBoard({
                         </p>
                     </div>
                 )}
-
-                {/* System Notification */}
-                {isDebating && messages.length > 0 && (
-                    <div className="flex justify-center py-2">
-                        <div className="flex items-center gap-2 px-4 py-2 bg-accent-purple/10 border border-accent-purple/30 rounded-lg">
-                            <span className="material-symbols-outlined text-accent-purple text-[18px]">
-                                auto_awesome
-                            </span>
-                            <span className="text-accent-purple text-xs font-medium">
-                                Consensus Algorithm Running...
-                            </span>
-                        </div>
-                    </div>
-                )}
             </div>
 
             {/* Input Area */}
             <div className="p-4 border-t border-border-dark bg-surface-dark z-10">
                 <div className="flex items-end gap-3 bg-background-dark p-2 rounded-xl border border-border-dark focus-within:border-primary/50 transition-colors">
-                    <button
-                        className="p-2 text-slate-500 hover:text-white rounded-lg transition-colors"
-                        title="Attach Context"
-                    >
+                    <button className="p-2 text-slate-500 hover:text-white rounded-lg transition-colors" title="Attach Context">
                         <span className="material-symbols-outlined">attach_file</span>
                     </button>
                     <textarea
                         ref={textareaRef}
                         className="w-full bg-transparent border-none text-white placeholder:text-slate-600 focus:ring-0 focus:outline-none resize-none py-2 text-sm max-h-48 overflow-y-auto disabled:opacity-50"
-                        placeholder={isOrchestrating ? "Sprint pipeline is running..." : marketResearch ? "Add context to refine the project..." : !rawIdea || rawIdea === "New Project" ? "Describe your startup idea to start the sprint..." : "Debate is currently paused."}
+                        placeholder={isProcessing ? "Agent is working..." : marketResearch?.icp ? "Refine your idea or add more context..." : !rawIdea || rawIdea === "New Project" ? "Describe your startup idea to start the sprint..." : "Submit to analyze..."}
                         rows={1}
                         value={messageDraft}
-                        disabled={!isDebating || isOrchestrating}
+                        disabled={!isDebating || isProcessing}
                         onChange={(e) => {
                             setMessageDraft(e.target.value);
                             if (textareaRef.current) {
@@ -363,11 +462,8 @@ export default function SprintBoard({
                         }}
                     />
 
-                    {isOrchestrating ? (
-                        <div
-                            className="p-2 bg-amber-500/80 text-white rounded-lg shadow-[0_0_15px_rgba(245,158,11,0.5)] animate-pulse cursor-not-allowed"
-                            title="Sprint pipeline is running..."
-                        >
+                    {isProcessing ? (
+                        <div className="p-2 bg-amber-500/80 text-white rounded-lg shadow-[0_0_15px_rgba(245,158,11,0.5)] animate-pulse cursor-not-allowed" title="Processing...">
                             <span className="material-symbols-outlined text-[20px] animate-spin">sync</span>
                         </div>
                     ) : (
@@ -383,11 +479,9 @@ export default function SprintBoard({
                 </div>
                 <div className="flex justify-between mt-2 px-1">
                     <span className="text-[10px] text-slate-600 font-mono">
-                        Engine: Gemini 2.5 Flash • Pipeline: LangGraph StateGraph
+                        Engine: Gemini 2.5 Flash • Pipeline: LangGraph HITL
                     </span>
-                    <div className="flex gap-3">
-                        {/* Clean minimal footer */}
-                    </div>
+                    <div className="flex gap-3" />
                 </div>
             </div>
         </main>

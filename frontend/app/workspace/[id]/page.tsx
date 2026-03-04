@@ -27,7 +27,6 @@ const SettingsView = () => (
                 <SettingsIcon className="text-primary size-6" />
                 <h3 className="text-white text-lg font-bold">Workspace Settings</h3>
             </div>
-
             <div className="space-y-4">
                 <div className="flex items-center justify-between">
                     <div>
@@ -64,12 +63,12 @@ export default function WorkspacePage() {
     const [isLeftPanelOpen, setIsLeftPanelOpen] = useState(true);
     const [activeAgentName, setActiveAgentName] = useState("Market Researcher");
 
-    // Unified orchestration state — replaces old isAnalyzing / isArchitecting
-    const [isOrchestrating, setIsOrchestrating] = useState(false);
+    // HITL orchestration states — decoupled for viability gate
+    const [isResearching, setIsResearching] = useState(false);
+    const [isArchitecting, setIsArchitecting] = useState(false);
 
     useEffect(() => {
         if (!id) return;
-
         async function fetchWorkspace() {
             try {
                 const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}`);
@@ -83,15 +82,14 @@ export default function WorkspacePage() {
                 setLoading(false);
             }
         }
-
         fetchWorkspace();
     }, [id]);
 
-    // Unified sprint handler — calls POST /run_sprint
-    const handleRunSprint = async (idea: string) => {
-        setIsOrchestrating(true);
+    // HITL Phase 1: Run Market Research only
+    const handleRunResearch = async (idea: string) => {
+        setIsResearching(true);
         try {
-            const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/run_sprint`, {
+            const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/research`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ raw_idea: idea }),
@@ -100,12 +98,34 @@ export default function WorkspacePage() {
                 const data = await res.json();
                 setWorkspace(data);
             } else {
-                console.error("Sprint pipeline failed");
+                console.error("Market research failed");
             }
         } catch (error: any) {
-            console.error("Error running sprint pipeline:", error);
+            console.error("Error running market research:", error);
         } finally {
-            setIsOrchestrating(false);
+            setIsResearching(false);
+        }
+    };
+
+    // HITL Phase 2: User approved viability → run Product Architect
+    const handleRunArchitect = async () => {
+        setIsArchitecting(true);
+        try {
+            const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/architect`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+            });
+            if (res.ok) {
+                const data = await res.json();
+                setWorkspace(data);
+                setActiveAgentName("Product Architect Agent");
+            } else {
+                console.error("Product architect failed");
+            }
+        } catch (error: any) {
+            console.error("Error running product architect:", error);
+        } finally {
+            setIsArchitecting(false);
         }
     };
 
@@ -131,9 +151,7 @@ export default function WorkspacePage() {
                             headers: { "Content-Type": "application/json" },
                             body: JSON.stringify({ name: newName }),
                         });
-                        if (!res.ok) {
-                            console.error("Failed to update workspace name");
-                        }
+                        if (!res.ok) console.error("Failed to update workspace name");
                     } catch (error) {
                         console.error("Error updating name:", error);
                     }
@@ -142,7 +160,7 @@ export default function WorkspacePage() {
             <div className="flex flex-1 overflow-hidden">
                 {isLeftPanelOpen ? (
                     <AgentSidebar
-                        isOrchestrating={isOrchestrating}
+                        isOrchestrating={isResearching || isArchitecting}
                         activeAgentName={activeAgentName}
                         onChangeAgentName={setActiveAgentName}
                         onClose={() => setIsLeftPanelOpen(false)}
@@ -158,7 +176,6 @@ export default function WorkspacePage() {
                     </div>
                 )}
 
-                {/* Dynamically expanding center panel */}
                 <div className="flex-1 flex flex-col relative overflow-hidden transition-all duration-300">
                     {activeTab === "sprint_board" && (
                         <SprintBoard
@@ -167,15 +184,16 @@ export default function WorkspacePage() {
                             marketResearch={workspace?.market_research}
                             productArchitecture={workspace?.product_architecture}
                             activeAgentName={activeAgentName}
-                            isOrchestrating={isOrchestrating}
-                            onRunSprint={handleRunSprint}
+                            isResearching={isResearching}
+                            isArchitecting={isArchitecting}
+                            onRunResearch={handleRunResearch}
+                            onRunArchitect={handleRunArchitect}
                         />
                     )}
                     {activeTab === "archives" && <ArchivesView />}
                     {activeTab === "settings" && <SettingsView />}
                 </div>
 
-                {/* Collapsible Right Panel */}
                 {isDeliverablesOpen ? (
                     <DeliverablesSidebar
                         activeAgentName={activeAgentName}

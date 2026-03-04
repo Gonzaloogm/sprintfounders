@@ -45,12 +45,18 @@ class MarketResearchResult(BaseModel):
         competitors             — At least 3 direct/indirect competitors and
                                   their core weaknesses.
         strategic_differentiators — Viable ways to stand out in the market.
+        viability_score         — 0 to 100 ruthless viability assessment.
+        viability_level         — 'High', 'Moderate', or 'Low'.
+        viability_notes         — 1-2 sentence blunt explanation of the score.
     """
 
     icp: str
     market_size_estimation: str
     competitors: list[Competitor]
     strategic_differentiators: list[str]
+    viability_score: int
+    viability_level: str
+    viability_notes: str
 
 
 # ─── System prompt ────────────────────────────────────────────────────────────
@@ -66,6 +72,12 @@ _SYSTEM_PROMPT = (
     "3. `market_size_estimation`: Provide a realistic, detailed TAM/SAM/SOM estimate with a step-by-step rationale and mathematical breakdown. CRITICAL RULE 2: Calculations must include the logical rationale and hypothetical source/metric used, explicitly avoiding overly optimistic 'hockey stick' delusions.\n"
     "4. `competitors`: Identify at least 3 direct or indirect competitors, doing a deep dive into their core weaknesses and tech debt. CRITICAL RULE 1: You MUST identify at least 3 REAL, SPECIFIC competitor companies by their actual names (e.g., 'Devin by Cognition', 'AutoGPT', 'Y Combinator'). Generic categories like 'Traditional Consultancies' or 'No-code platforms' are strictly forbidden.\n"
     "5. `strategic_differentiators`: Propose highly viable, specific strategic differentiators (technical, GTM, or operational).\n"
+    "6. VIABILITY SCORING (CRITICAL):\n"
+    "   - `viability_score`: An integer from 0 to 100. Be RUTHLESS. A score above 70 is High, 40-69 is Moderate, below 40 is Low.\n"
+    "   - `viability_level`: MUST be strictly one of 'High', 'Moderate', or 'Low'. No other values.\n"
+    "   - `viability_notes`: A blunt, 1-2 sentence explanation justifying the score.\n"
+    "   - You MUST return 'Low' if: the market is hyper-saturated (>10 well-funded competitors), the idea lacks clear monetization, or there is no meaningful technical or operational differentiation.\n"
+    "   - Do NOT inflate scores to be encouraging. A generic idea in a crowded market is a 20-35. Only genuinely novel ideas with clear moats deserve 70+.\n"
     "Output EXCLUSIVELY in the requested structured JSON format."
 )
 
