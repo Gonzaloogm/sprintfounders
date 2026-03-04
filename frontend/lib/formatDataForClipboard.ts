@@ -58,6 +58,16 @@ function formatMarketResearch(data: any): string {
         lines.push("");
     }
 
+    if (data.viability_score !== undefined) {
+        lines.push("## Viability Assessment");
+        lines.push("");
+        lines.push(`**Score:** ${data.viability_score}/100 (${data.viability_level})`);
+        if (data.viability_notes) {
+            lines.push(`**Notes:** ${data.viability_notes}`);
+        }
+        lines.push("");
+    }
+
     return lines.join("\n").trim();
 }
 
@@ -85,7 +95,11 @@ function formatProductArchitecture(data: any): string {
         lines.push("## Development Roadmap");
         lines.push("");
         data.roadmap.forEach((phase: any, idx: number) => {
-            lines.push(`### Phase ${idx + 1}: ${phase.phase_name} (${phase.duration})`);
+            // Avoid duplicating "Phase N:" if phase_name already contains it
+            const name = phase.phase_name || "";
+            const hasPhasePrefix = /^Phase\s+\d/i.test(name);
+            const title = hasPhasePrefix ? `${name} (${phase.duration})` : `Phase ${idx + 1}: ${name} (${phase.duration})`;
+            lines.push(`### ${title}`);
             lines.push("");
             if (phase.key_tasks && Array.isArray(phase.key_tasks)) {
                 phase.key_tasks.forEach((task: string, tIdx: number) => {
