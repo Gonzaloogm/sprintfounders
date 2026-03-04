@@ -1,0 +1,8 @@
+back: 
+cd backend
+source venv/bin/activate
+uvicorn main:app --reload
+
+front:
+cd frontend
+npm run dev

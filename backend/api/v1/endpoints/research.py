@@ -7,7 +7,7 @@ the result in Supabase, and returns the workspace id alongside the analysis.
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from services.market_research_agent import (
+from services.market_researcher import (
     MarketResearchResult,
     run_market_research,
 )

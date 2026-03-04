@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Square, Zap } from "lucide-react";
 
 interface ChatMessage {
     agent: string;
@@ -19,42 +20,49 @@ interface SprintBoardProps {
     workspaceId?: string;
     rawIdea?: string;
     marketResearch?: any;
+    productArchitecture?: any;
+    isAnalyzing: boolean;
+    isArchitecting: boolean;
+    activeAgentName: string;
+    onAbort: () => void;
+    onConsultArchitect: () => void;
+    onAnalyzeIdea: (idea: string) => void;
     onResearchComplete?: (updatedWorkspace: any) => void;
 }
 
-export default function SprintBoard({ workspaceId, rawIdea, marketResearch, onResearchComplete }: SprintBoardProps) {
+export default function SprintBoard({
+    workspaceId,
+    rawIdea,
+    marketResearch,
+    productArchitecture,
+    isAnalyzing,
+    isArchitecting,
+    activeAgentName,
+    onAbort,
+    onConsultArchitect,
+    onAnalyzeIdea,
+    onResearchComplete
+}: SprintBoardProps) {
     const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
     const [messageDraft, setMessageDraft] = useState("");
     const [isDebating, setIsDebating] = useState(true);
-    const [isAnalyzing, setIsAnalyzing] = useState(false);
 
-    const handleSend = async () => {
+    const handleConsultArchitect = () => {
+        onConsultArchitect();
+    };
+
+    const handleSend = () => {
         if (!messageDraft.trim() || !workspaceId) return;
 
-        setIsAnalyzing(true);
-        const ideaToSubmit = messageDraft;
-        setMessageDraft("");
+        let ideaToSubmit = messageDraft;
 
-        try {
-            const res = await fetch(`http://localhost:8000/api/v1/workspaces/${workspaceId}/research`, {
-                method: "PUT",
-                headers: {
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify({ raw_idea: ideaToSubmit }),
-            });
-
-            if (res.ok) {
-                const data = await res.json();
-                if (onResearchComplete) onResearchComplete(data);
-            } else {
-                console.error("Failed to analyze idea");
-            }
-        } catch (error) {
-            console.error("Error calling research endpoint:", error);
-        } finally {
-            setIsAnalyzing(false);
+        // If market research exists, treat input as additional context to refine
+        if (marketResearch && rawIdea) {
+            ideaToSubmit = `${rawIdea}\n\nAdditional Context: ${messageDraft}`;
         }
+
+        setMessageDraft("");
+        onAnalyzeIdea(ideaToSubmit);
     };
 
     return (
@@ -82,18 +90,6 @@ export default function SprintBoard({ workspaceId, rawIdea, marketResearch, onRe
                     <button className="p-2 text-slate-400 hover:text-white hover:bg-white/10 rounded-lg transition-colors">
                         <span className="material-symbols-outlined">download</span>
                     </button>
-                    <button
-                        onClick={() => setIsDebating(!isDebating)}
-                        className={`flex items-center gap-2 px-3 py-1.5 border rounded-lg text-sm font-medium transition-colors ${isDebating
-                            ? "bg-red-500/10 hover:bg-red-500/20 text-red-500 border-red-500/20"
-                            : "bg-green-500/10 hover:bg-green-500/20 text-green-500 border-green-500/20"
-                            }`}
-                    >
-                        <span className="material-symbols-outlined text-[18px]">
-                            {isDebating ? "pause" : "play_arrow"}
-                        </span>
-                        {isDebating ? "Pause Debate" : "Resume Debate"}
-                    </button>
                 </div>
             </div>
 
@@ -112,6 +108,18 @@ export default function SprintBoard({ workspaceId, rawIdea, marketResearch, onRe
                             Please wait while the team evaluates the idea, estimates market size, and identifies competitors.
                         </p>
                     </div>
+                ) : isArchitecting ? (
+                    <div className="flex-1 flex flex-col items-center justify-center opacity-70 animate-in fade-in zoom-in-95 duration-500">
+                        <div className="size-16 rounded-2xl bg-surface-dark border border-border-dark flex items-center justify-center mb-4 shadow-xl">
+                            <span className="material-symbols-outlined text-[32px] text-primary animate-bounce">
+                                architecture
+                            </span>
+                        </div>
+                        <h3 className="text-white text-lg font-bold mb-2">Architecting the MVP...</h3>
+                        <p className="text-slate-400 text-sm max-w-sm text-center">
+                            The Product Architect is defining the strict scope, selecting a modern tech stack, and generating the roadmap.
+                        </p>
+                    </div>
                 ) : (!marketResearch || !marketResearch.icp) ? (
                     <div className="flex-1 flex flex-col items-center justify-center opacity-70 animate-in fade-in zoom-in-95 duration-500">
                         <div className="size-16 rounded-2xl bg-surface-dark border border-border-dark flex items-center justify-center mb-4 shadow-xl">
@@ -124,7 +132,7 @@ export default function SprintBoard({ workspaceId, rawIdea, marketResearch, onRe
                             The Agent Team is currently on standby. The debate will commence automatically once the sprint parameters are synchronized.
                         </p>
                     </div>
-                ) : (
+                ) : activeAgentName === "Market Researcher" ? (
                     <>
                         {/* Market Research Cards */}
                         <div className="flex justify-center mb-6">
@@ -206,6 +214,119 @@ export default function SprintBoard({ workspaceId, rawIdea, marketResearch, onRe
                             </Card>
                         </div>
                     </>
+                ) : activeAgentName === "Product Architect Agent" ? (
+                    <div className="flex-1 flex flex-col items-center justify-center p-6 w-full relative z-20">
+                        {!productArchitecture?.mvp_scope ? (
+                            <div className="flex flex-col items-center max-w-lg text-center animate-in fade-in zoom-in-95 duration-500">
+                                <div className="size-20 rounded-3xl bg-primary/10 border border-primary/20 flex items-center justify-center mb-6 shadow-[0_0_30px_rgba(19,91,236,0.15)]">
+                                    <Zap className="size-10 text-primary" />
+                                </div>
+                                <h3 className="text-white text-2xl font-bold mb-3">Define the Minimum Viable Product</h3>
+                                <p className="text-slate-400 text-sm mb-8 leading-relaxed">
+                                    The Product Architect will analyze your market viability parameters and instantly draft a ruthless MVP scope, recommend a hyper-modern tech stack, and build a measurable delivery roadmap.
+                                </p>
+                                <button
+                                    onClick={handleConsultArchitect}
+                                    disabled={isArchitecting}
+                                    className="px-8 py-4 bg-primary hover:bg-primary/90 text-white font-bold rounded-xl shadow-[0_0_25px_rgba(19,91,236,0.4)] transition-all transform hover:scale-[1.02] active:scale-[0.98] flex items-center gap-4 w-full justify-center disabled:opacity-50 disabled:cursor-not-allowed group relative overflow-hidden"
+                                >
+                                    <div className="absolute inset-0 bg-white/20 origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-500 ease-out z-0"></div>
+                                    <span className="material-symbols-outlined text-3xl relative z-10 transition-transform group-hover:rotate-12">architecture</span>
+                                    <span className="text-lg relative z-10">{isArchitecting ? "Architecting MVP..." : "Generate Product Architecture"}</span>
+                                </button>
+                            </div>
+                        ) : (
+                            <div className="w-full space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                                <div className="flex justify-center mb-6">
+                                    <span className="text-xs font-mono text-primary bg-primary/10 px-3 py-1 rounded-full border border-primary/20">
+                                        Product Architecture Generated
+                                    </span>
+                                </div>
+
+                                <Card className="bg-surface-dark border-border-dark text-white shadow-xl hover:border-primary/50 transition-colors">
+                                    <CardHeader>
+                                        <div className="flex items-center gap-2 mb-2">
+                                            <div className="size-8 rounded bg-primary/20 flex items-center justify-center text-primary">
+                                                <span className="material-symbols-outlined text-[20px]">flag</span>
+                                            </div>
+                                            <CardTitle className="text-lg">Strict MVP Scope</CardTitle>
+                                        </div>
+                                    </CardHeader>
+                                    <CardContent>
+                                        <p className="text-sm text-slate-300 leading-relaxed font-medium">
+                                            {productArchitecture.mvp_scope}
+                                        </p>
+                                    </CardContent>
+                                </Card>
+
+                                <Card className="bg-surface-dark border-border-dark text-white shadow-xl hover:border-accent-cyan/50 transition-colors">
+                                    <CardHeader>
+                                        <div className="flex items-center gap-2 mb-2">
+                                            <div className="size-8 rounded bg-accent-cyan/20 flex items-center justify-center text-accent-cyan">
+                                                <span className="material-symbols-outlined text-[20px]">memory</span>
+                                            </div>
+                                            <CardTitle className="text-lg">Modern Tech Stack</CardTitle>
+                                        </div>
+                                    </CardHeader>
+                                    <CardContent>
+                                        <div className="flex flex-wrap gap-2">
+                                            {productArchitecture.tech_stack?.map((tech: string, idx: number) => (
+                                                <span key={idx} className="inline-flex items-center rounded-full border border-border-dark bg-background-dark px-2.5 py-0.5 text-xs font-semibold text-slate-200 transition-colors hover:bg-surface-dark focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2">
+                                                    {tech}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    </CardContent>
+                                </Card>
+
+                                <Card className="bg-surface-dark border-border-dark text-white shadow-xl hover:border-accent-purple/50 transition-colors">
+                                    <CardHeader>
+                                        <div className="flex items-center gap-2 mb-2">
+                                            <div className="size-8 rounded bg-accent-purple/20 flex items-center justify-center text-accent-purple">
+                                                <span className="material-symbols-outlined text-[20px]">timeline</span>
+                                            </div>
+                                            <CardTitle className="text-lg">Step-by-Step Roadmap</CardTitle>
+                                        </div>
+                                    </CardHeader>
+                                    <CardContent>
+                                        <div className="relative border-l border-slate-700 ml-3 pl-6 space-y-8">
+                                            {productArchitecture.roadmap?.map((phase: any, idx: number) => (
+                                                <div key={idx} className="relative">
+                                                    <div className="absolute -left-[31px] bg-background-dark border-2 border-accent-purple w-4 h-4 rounded-full mt-1.5" />
+                                                    <h4 className="font-bold text-white flex items-center gap-3">
+                                                        {phase.phase_name}
+                                                        <span className="text-xs font-mono text-accent-purple bg-accent-purple/10 px-2 py-0.5 rounded border border-accent-purple/20">
+                                                            {phase.duration}
+                                                        </span>
+                                                    </h4>
+                                                    <ul className="mt-3 space-y-2">
+                                                        {phase.key_tasks?.map((task: string, tIdx: number) => (
+                                                            <li key={tIdx} className="text-sm text-slate-400 flex items-start gap-2">
+                                                                <span className="text-slate-600 mt-0.5">•</span>
+                                                                <span className="leading-tight">{task}</span>
+                                                            </li>
+                                                        ))}
+                                                    </ul>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </CardContent>
+                                </Card>
+                            </div>
+                        )}
+                    </div>
+                ) : (
+                    <div className="flex-1 flex flex-col items-center justify-center opacity-70 animate-in fade-in zoom-in-95 duration-500">
+                        <div className="size-16 rounded-2xl bg-surface-dark border border-border-dark flex items-center justify-center mb-4 shadow-xl">
+                            <span className="material-symbols-outlined text-[32px] text-slate-400">
+                                visibility_off
+                            </span>
+                        </div>
+                        <h3 className="text-white text-lg font-bold mb-2">Detailed View Not Available</h3>
+                        <p className="text-slate-400 text-sm max-w-sm text-center">
+                            This agent has not published any specific dashboard blocks yet.
+                        </p>
+                    </div>
                 )}
 
                 {/* System Notification */}
@@ -234,7 +355,7 @@ export default function SprintBoard({ workspaceId, rawIdea, marketResearch, onRe
                     </button>
                     <textarea
                         className="w-full bg-transparent border-none text-white placeholder:text-slate-600 focus:ring-0 focus:outline-none resize-none py-2 text-sm max-h-32 disabled:opacity-50"
-                        placeholder={!rawIdea || rawIdea === "New Project" ? "Describe your startup idea to start the sprint..." : isDebating ? "Interject or provide human guidance..." : "Debate is currently paused."}
+                        placeholder={marketResearch ? "Add context to refine the project..." : !rawIdea || rawIdea === "New Project" ? "Describe your startup idea to start the sprint..." : "Debate is currently paused."}
                         rows={1}
                         value={messageDraft}
                         disabled={!isDebating || isAnalyzing}
@@ -246,13 +367,25 @@ export default function SprintBoard({ workspaceId, rawIdea, marketResearch, onRe
                             }
                         }}
                     />
-                    <button
-                        onClick={handleSend}
-                        disabled={!messageDraft.trim() || !isDebating || isAnalyzing}
-                        className="p-2 bg-primary hover:bg-primary/90 text-white rounded-lg shadow-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                        <span className="material-symbols-outlined text-[20px]">send</span>
-                    </button>
+
+                    {(isAnalyzing || isArchitecting) ? (
+                        <button
+                            onClick={onAbort}
+                            className="p-2 bg-red-500 hover:bg-red-600 text-white rounded-lg shadow-[0_0_15px_rgba(239,68,68,0.5)] transition-colors animate-pulse"
+                            title="Abort current operation"
+                        >
+                            <Square className="size-5 fill-current" />
+                        </button>
+                    ) : (
+                        <button
+                            onClick={handleSend}
+                            disabled={!messageDraft.trim() || !isDebating}
+                            className="p-2 bg-primary hover:bg-primary/90 text-white rounded-lg shadow-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                            title="Send context"
+                        >
+                            <span className="material-symbols-outlined text-[20px]">send</span>
+                        </button>
+                    )}
                 </div>
                 <div className="flex justify-between mt-2 px-1">
                     <span className="text-[10px] text-slate-600 font-mono">

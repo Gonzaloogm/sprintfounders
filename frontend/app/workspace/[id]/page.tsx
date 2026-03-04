@@ -6,7 +6,8 @@ import AgentSidebar from "@/components/dashboard/AgentSidebar";
 import SprintBoard from "@/components/dashboard/SprintBoard";
 import DeliverablesSidebar from "@/components/dashboard/DeliverablesSidebar";
 import { useParams } from "next/navigation";
-import { PanelLeftOpen, Archive, Settings as SettingsIcon } from "lucide-react";
+import { PanelLeftOpen, PanelRightOpen, Archive, Settings as SettingsIcon } from "lucide-react";
+import { useRef } from "react";
 
 const ArchivesView = () => (
     <div className="flex-1 flex flex-col items-center justify-center bg-background-dark animate-in fade-in duration-500">
@@ -61,6 +62,16 @@ export default function WorkspacePage() {
     const [activeTab, setActiveTab] = useState("sprint_board");
     const [isDeliverablesOpen, setIsDeliverablesOpen] = useState(true);
 
+    const [isLeftPanelOpen, setIsLeftPanelOpen] = useState(true);
+    const [activeAgentName, setActiveAgentName] = useState("Market Researcher");
+
+    // Lifted loading states for Agent Syncing
+    const [isAnalyzing, setIsAnalyzing] = useState(false);
+    const [isArchitecting, setIsArchitecting] = useState(false);
+
+    // AbortController ref for interrupting API calls
+    const abortControllerRef = useRef<AbortController | null>(null);
+
     useEffect(() => {
         if (!id) return;
 
@@ -97,7 +108,24 @@ export default function WorkspacePage() {
                 onChangeTab={setActiveTab}
             />
             <div className="flex flex-1 overflow-hidden">
-                <AgentSidebar />
+                {isLeftPanelOpen ? (
+                    <AgentSidebar
+                        isAnalyzing={isAnalyzing}
+                        isArchitecting={isArchitecting}
+                        activeAgentName={activeAgentName}
+                        onChangeAgentName={setActiveAgentName}
+                        onClose={() => setIsLeftPanelOpen(false)}
+                    />
+                ) : (
+                    <div className="w-12 bg-surface-dark border-r border-border-dark flex flex-col items-center py-4 shrink-0 hover:bg-surface-dark/80 transition-colors cursor-pointer" onClick={() => setIsLeftPanelOpen(true)} title="Expand Agent Team">
+                        <button className="text-slate-400 hover:text-white transition-colors">
+                            <PanelRightOpen className="size-5" />
+                        </button>
+                        <div className="writing-vertical text-xs text-slate-500 font-medium tracking-widest mt-8 uppercase" style={{ writingMode: 'vertical-rl' }}>
+                            AGENTS
+                        </div>
+                    </div>
+                )}
 
                 {/* Dynamically expanding center panel */}
                 <div className="flex-1 flex flex-col relative overflow-hidden transition-all duration-300">
@@ -106,6 +134,66 @@ export default function WorkspacePage() {
                             workspaceId={id}
                             rawIdea={workspace?.raw_idea}
                             marketResearch={workspace?.market_research}
+                            productArchitecture={workspace?.product_architecture}
+                            activeAgentName={activeAgentName}
+                            isAnalyzing={isAnalyzing}
+                            isArchitecting={isArchitecting}
+                            onAbort={() => {
+                                if (abortControllerRef.current) {
+                                    abortControllerRef.current.abort();
+                                }
+                            }}
+                            onConsultArchitect={async () => {
+                                setIsArchitecting(true);
+                                abortControllerRef.current = new AbortController();
+                                try {
+                                    const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/architect`, {
+                                        method: "PUT",
+                                        headers: { "Content-Type": "application/json" },
+                                        signal: abortControllerRef.current.signal
+                                    });
+                                    if (res.ok) {
+                                        const data = await res.json();
+                                        setWorkspace(data);
+                                    } else {
+                                        console.error("Failed to consult product architect");
+                                    }
+                                } catch (error: any) {
+                                    if (error.name === 'AbortError') {
+                                        console.log('Architecting aborted by user');
+                                    } else {
+                                        console.error("Error calling architect endpoint:", error);
+                                    }
+                                } finally {
+                                    setIsArchitecting(false);
+                                }
+                            }}
+                            onAnalyzeIdea={async (idea) => {
+                                setIsAnalyzing(true);
+                                abortControllerRef.current = new AbortController();
+                                try {
+                                    const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/research`, {
+                                        method: "PUT",
+                                        headers: { "Content-Type": "application/json" },
+                                        body: JSON.stringify({ raw_idea: idea }),
+                                        signal: abortControllerRef.current.signal
+                                    });
+                                    if (res.ok) {
+                                        const data = await res.json();
+                                        setWorkspace(data);
+                                    } else {
+                                        console.error("Failed to analyze idea");
+                                    }
+                                } catch (error: any) {
+                                    if (error.name === 'AbortError') {
+                                        console.log('Analysis aborted by user');
+                                    } else {
+                                        console.error("Error calling research endpoint:", error);
+                                    }
+                                } finally {
+                                    setIsAnalyzing(false);
+                                }
+                            }}
                             onResearchComplete={(updatedWorkspace) => setWorkspace(updatedWorkspace)}
                         />
                     )}

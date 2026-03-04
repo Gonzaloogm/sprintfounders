@@ -9,7 +9,8 @@ from pydantic import BaseModel
 from typing import Dict, Any, Optional
 
 from core.database import supabase
-from services.market_research_agent import run_market_research, MarketResearchResult
+from services.market_researcher import run_market_research, MarketResearchResult
+from services.product_architect import run_product_architect, ProductArchitectureResult
 
 router = APIRouter()
 
@@ -58,6 +59,7 @@ class WorkspaceResponse(BaseModel):
     created_at: str
     raw_idea: str
     market_research: Dict[str, Any]
+    product_architecture: Optional[Dict[str, Any]] = None
 
 @router.get(
     "/{workspace_id}",
@@ -139,6 +141,59 @@ async def delete_workspace(workspace_id: str = Path(...)) -> Dict[str, str]:
              raise HTTPException(status_code=404, detail="Workspace not found or already deleted")
 
         return {"message": "Workspace successfully deleted"}
+    except Exception as exc:
+        if isinstance(exc, HTTPException):
+            raise exc
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+@router.put(
+    "/{workspace_id}/architect",
+    response_model=WorkspaceResponse,
+    summary="Run AI product architect and update the workspace",
+)
+async def update_workspace_architect(
+    workspace_id: str = Path(...)
+) -> WorkspaceResponse:
+    try:
+        # 1. Fetch workspace
+        db_response = (
+            supabase
+            .table("workspaces")
+            .select("*")
+            .eq("id", workspace_id)
+            .execute()
+        )
+        if not db_response.data:
+            raise HTTPException(status_code=404, detail="Workspace not found")
+        
+        workspace = db_response.data[0]
+        raw_idea = workspace.get("raw_idea", "")
+        market_research = workspace.get("market_research", {})
+        
+        if not raw_idea or not market_research:
+            raise HTTPException(status_code=400, detail="Workspace missing idea or market research")
+
+        # 2. Run the AI agent
+        result = await run_product_architect(
+            raw_idea=raw_idea,
+            market_research=market_research
+        )
+        
+        # 3. Update Supabase
+        update_response = (
+            supabase
+            .table("workspaces")
+            .update({
+                "product_architecture": result.model_dump(),
+            })
+            .eq("id", workspace_id)
+            .execute()
+        )
+        
+        if not update_response.data:
+            raise HTTPException(status_code=404, detail="Workspace not found during update")
+            
+        return WorkspaceResponse(**update_response.data[0])
     except Exception as exc:
         if isinstance(exc, HTTPException):
             raise exc

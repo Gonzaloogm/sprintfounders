@@ -45,10 +45,12 @@ export default function Header({ rawIdea, activeTab = 'sprint_board', onChangeTa
                             rocket_launch
                         </span>
                     </div>
-                    <h2 className="text-white text-lg font-bold leading-tight tracking-[-0.015em]">
+                    <h2 className="text-white text-lg font-bold leading-tight tracking-[-0.015em] flex items-center min-w-0">
                         SprintFounders{" "}
-                        <span className="text-slate-500 mx-2">|</span>{" "}
-                        <span className="text-accent-cyan">{rawIdea && rawIdea !== "New Project" ? `Project: ${rawIdea}` : "New Project"}</span>
+                        <span className="text-slate-500 mx-2 shrink-0">|</span>{" "}
+                        <span className="text-accent-cyan truncate max-w-[150px] sm:max-w-[250px] md:max-w-[350px] lg:max-w-[500px]">
+                            {rawIdea && rawIdea !== "New Project" ? `Project: ${rawIdea}` : "New Project"}
+                        </span>
                     </h2>
                 </div>
 

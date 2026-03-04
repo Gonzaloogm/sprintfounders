@@ -6,7 +6,7 @@ market analysis powered by Google Gemini (gemini-1.5-flash).
 
 Usage:
     import asyncio
-    from services.market_research_agent import run_market_research
+    from services.market_researcher import run_market_research
 
     result = asyncio.run(run_market_research("An Uber for dog walkers"))
     print(result.model_dump_json(indent=2))

@@ -94,11 +94,11 @@ export default function DeliverablesSidebar({ onClose }: DeliverablesSidebarProp
             <div className="flex-1 overflow-y-auto p-4 space-y-6 custom-scrollbar">
                 {/* Current Sprint Focus */}
                 <div className="space-y-2">
-                    <div className="flex justify-between items-end">
-                        <span className="text-slate-400 text-xs font-medium">
+                    <div className="flex justify-between items-center text-sm">
+                        <span className="text-slate-400 font-medium">
                             Initial Phase
                         </span>
-                        <span className="text-white text-sm font-bold">Market Reasearch</span>
+                        <span className="text-white font-bold">Market Research</span>
                     </div>
                 </div>
 

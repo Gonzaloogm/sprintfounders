@@ -12,7 +12,7 @@ export interface Agent {
 
 const initialAgents: Agent[] = [
     {
-        name: "Market Research Agent",
+        name: "Market Researcher",
         role: "Market Analyst",
         icon: "troubleshoot",
         status: "active",
@@ -78,28 +78,47 @@ function StatusIndicator({ status }: { status: Agent["status"] }) {
 }
 
 import { useState } from "react";
+import { PanelLeftClose } from "lucide-react";
 
-export default function AgentSidebar() {
+interface AgentSidebarProps {
+    isAnalyzing: boolean;
+    isArchitecting: boolean;
+    activeAgentName: string;
+    onChangeAgentName: (name: string) => void;
+    onClose?: () => void;
+}
+
+export default function AgentSidebar({ isAnalyzing, isArchitecting, activeAgentName, onChangeAgentName, onClose }: AgentSidebarProps) {
     const [agents] = useState<Agent[]>(initialAgents);
-    const [activeAgentName, setActiveAgentName] = useState<string>("Market Research Agent");
 
     return (
         <aside className="w-72 bg-surface-dark border-r border-border-dark flex flex-col shrink-0">
             {/* Header */}
             <div className="p-5 border-b border-border-dark">
-                <h1 className="text-white text-base font-semibold leading-normal flex items-center gap-2">
-                    <span className="material-symbols-outlined text-accent-purple">
-                        diversity_3
-                    </span>
-                    Agent Team
-                </h1>
+                <div className="flex items-center justify-between">
+                    <h1 className="text-white text-base font-semibold leading-normal flex items-center gap-2">
+                        <span className="material-symbols-outlined text-accent-purple">
+                            diversity_3
+                        </span>
+                        Agent Team
+                    </h1>
+                    {onClose && (
+                        <button
+                            onClick={onClose}
+                            className="p-1.5 text-slate-400 hover:text-white hover:bg-background-dark rounded-md transition-colors"
+                            title="Collapse Panel"
+                        >
+                            <PanelLeftClose className="size-4" />
+                        </button>
+                    )}
+                </div>
                 <div className="flex items-center gap-2 mt-2">
                     <span className="relative flex h-2 w-2">
                         <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75" />
                         <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500" />
                     </span>
                     <p className="text-slate-400 text-xs font-medium">
-                        System Online • 5 Active
+                        System Online • 4 Agents
                     </p>
                 </div>
             </div>
@@ -110,11 +129,20 @@ export default function AgentSidebar() {
                     const isActive = agent.name === activeAgentName;
                     const isOffline = agent.status === "offline";
 
+                    let displayStatus = agent.status;
+                    if (agent.name === "Market Researcher") {
+                        displayStatus = isAnalyzing ? "thinking" : isActive ? "active" : "idle";
+                    } else if (agent.name === "Product Architect Agent") {
+                        displayStatus = isArchitecting ? "thinking" : "idle";
+                    } else {
+                        displayStatus = "idle";
+                    }
+
                     return (
                         <div
                             key={agent.name}
                             onClick={() => {
-                                if (!isOffline) setActiveAgentName(agent.name);
+                                if (!isOffline) onChangeAgentName(agent.name);
                             }}
                             className={`group flex items-center gap-3 px-3 py-3 rounded-xl transition-all cursor-pointer relative overflow-hidden ${isActive
                                 ? "bg-background-dark border border-primary/50 shadow-[0_0_15px_rgba(19,91,236,0.1)]"
@@ -132,7 +160,7 @@ export default function AgentSidebar() {
                                     : `bg-surface-dark border-border-dark text-slate-400 group-hover:text-white ${agent.hoverBorderColor}`
                                     } transition-all duration-300`}
                             >
-                                <span className={`material-symbols-outlined text-[24px] ${isActive && agent.status === 'active' ? 'drop-shadow-[0_0_8px_rgba(255,255,255,0.6)]' : ''}`}>
+                                <span className={`material-symbols-outlined text-[24px] ${isActive && displayStatus === 'active' ? 'drop-shadow-[0_0_8px_rgba(255,255,255,0.6)]' : ''}`}>
                                     {agent.icon}
                                 </span>
                             </div>
@@ -145,11 +173,12 @@ export default function AgentSidebar() {
                                 <p className={`text-[11px] mb-0.5 ${isActive ? "text-primary-foreground/80" : "text-slate-500"}`}>
                                     {agent.role}
                                 </p>
-                                <StatusIndicator status={agent.status} />
+                                <StatusIndicator status={displayStatus} />
                             </div>
                         </div>
                     );
                 })}
+
             </div>
 
         </aside>
