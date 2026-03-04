@@ -248,7 +248,8 @@ export default function WorkspacePage() {
             <div className="flex flex-1 overflow-hidden">
                 {isLeftPanelOpen ? (
                     <AgentSidebar
-                        isOrchestrating={isResearching || isArchitecting}
+                        isResearching={isResearching}
+                        isArchitecting={isArchitecting}
                         activeAgentName={activeAgentName}
                         onChangeAgentName={setActiveAgentName}
                         onClose={() => setIsLeftPanelOpen(false)}
@@ -268,6 +269,7 @@ export default function WorkspacePage() {
                     {activeTab === "sprint_board" && (
                         <SprintBoard
                             workspaceId={id}
+                            workspaceName={workspace?.name as string | undefined}
                             rawIdea={workspace?.raw_idea as string | undefined}
                             marketResearch={workspace?.market_research}
                             productArchitecture={workspace?.product_architecture}

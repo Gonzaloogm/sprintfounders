@@ -6,6 +6,7 @@ import { AlertTriangle, ShieldCheck, TrendingUp } from "lucide-react";
 
 interface SprintBoardProps {
     workspaceId?: string;
+    workspaceName?: string;
     rawIdea?: string;
     marketResearch?: any;
     productArchitecture?: any;
@@ -276,6 +277,7 @@ function ViabilityGate({
 
 export default function SprintBoard({
     workspaceId,
+    workspaceName,
     rawIdea,
     marketResearch,
     productArchitecture,
@@ -342,6 +344,68 @@ export default function SprintBoard({
         onRunResearch(ideaToSubmit);
     };
 
+    const handleExport = () => {
+        let content = `# SprintFounders Export: ${workspaceName || 'Unnamed Project'}\n\n`;
+
+        if (rawIdea) {
+            content += `## Raw Idea\n\n${rawIdea}\n\n`;
+        }
+
+        if (marketResearch && Object.keys(marketResearch).length > 0) {
+            content += `## Market Research\n\n`;
+            if (marketResearch.icp) content += `### Ideal Customer Profile\n${marketResearch.icp}\n\n`;
+            if (marketResearch.market_size_estimation) content += `### Market Size Estimation\n${marketResearch.market_size_estimation}\n\n`;
+            if (marketResearch.strategic_differentiators && marketResearch.strategic_differentiators.length > 0) {
+                content += `### Strategic Differentiators\n`;
+                marketResearch.strategic_differentiators.forEach((diff: string) => {
+                    content += `- ${diff}\n`;
+                });
+                content += `\n`;
+            }
+            if (marketResearch.competitors && marketResearch.competitors.length > 0) {
+                content += `### Competitor Analysis\n`;
+                marketResearch.competitors.forEach((comp: any) => {
+                    content += `- **${comp.name}**: ${comp.weakness}\n`;
+                });
+                content += `\n`;
+            }
+            if (marketResearch.viability_score !== undefined) {
+                content += `### Viability Assessment\nScore: ${marketResearch.viability_score}/100 (${marketResearch.viability_level})\nNotes: ${marketResearch.viability_notes}\n\n`;
+            }
+        }
+
+        if (productArchitecture && Object.keys(productArchitecture).length > 0) {
+            content += `## Product Architecture\n\n`;
+            if (productArchitecture.mvp_scope) content += `### Strict MVP Scope\n${productArchitecture.mvp_scope}\n\n`;
+            if (productArchitecture.tech_stack && productArchitecture.tech_stack.length > 0) {
+                content += `### Modern Tech Stack\n${productArchitecture.tech_stack.join(', ')}\n\n`;
+            }
+            if (productArchitecture.roadmap && productArchitecture.roadmap.length > 0) {
+                content += `### Step-by-Step Roadmap\n`;
+                productArchitecture.roadmap.forEach((phase: any) => {
+                    content += `#### ${phase.phase_name} (${phase.duration})\n`;
+                    if (phase.key_tasks) {
+                        phase.key_tasks.forEach((task: string) => {
+                            content += `- ${task}\n`;
+                        });
+                    }
+                    content += `\n`;
+                });
+            }
+        }
+
+        const blob = new Blob([content], { type: 'text/markdown' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        const safeName = (workspaceName || "sprint").replace(/[^a-z0-9]/gi, '_').toLowerCase();
+        a.download = `${safeName}_sprint.md`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    };
+
     const isProcessing = isResearching || isArchitecting;
     const hasViability = marketResearch?.viability_score !== undefined;
 
@@ -363,10 +427,7 @@ export default function SprintBoard({
                     </p>
                 </div>
                 <div className="flex gap-2">
-                    <button className="p-2 text-slate-400 hover:text-white hover:bg-white/10 rounded-lg transition-colors">
-                        <span className="material-symbols-outlined">history</span>
-                    </button>
-                    <button className="p-2 text-slate-400 hover:text-white hover:bg-white/10 rounded-lg transition-colors">
+                    <button onClick={handleExport} className="p-2 text-slate-400 hover:text-white hover:bg-white/10 rounded-lg transition-colors" title="Export Sprint as Markdown">
                         <span className="material-symbols-outlined">download</span>
                     </button>
                 </div>
@@ -623,9 +684,6 @@ export default function SprintBoard({
             {/* Input Area */}
             <div className="p-4 border-t border-border-dark bg-surface-dark z-10">
                 <div className="flex items-end gap-3 bg-background-dark p-2 rounded-xl border border-border-dark focus-within:border-primary/50 transition-colors">
-                    <button className="p-2 text-slate-500 hover:text-white rounded-lg transition-colors" title="Attach Context">
-                        <span className="material-symbols-outlined">attach_file</span>
-                    </button>
                     <textarea
                         ref={textareaRef}
                         className="w-full bg-transparent border-none text-white placeholder:text-slate-600 focus:ring-0 focus:outline-none resize-none py-2 text-sm max-h-48 overflow-y-auto disabled:opacity-50"
@@ -670,6 +728,6 @@ export default function SprintBoard({
                     <div className="flex gap-3" />
                 </div>
             </div>
-        </main>
+        </main >
     );
 }
