@@ -228,7 +228,7 @@ export default function SprintBoard({
                                 <button
                                     onClick={handleConsultArchitect}
                                     disabled={isArchitecting}
-                                    className="px-8 py-4 bg-primary hover:bg-primary/90 text-white font-bold rounded-xl shadow-[0_0_25px_rgba(19,91,236,0.4)] transition-all transform hover:scale-[1.02] active:scale-[0.98] flex items-center gap-4 w-full justify-center disabled:opacity-50 disabled:cursor-not-allowed group relative overflow-hidden"
+                                    className="px-8 py-4 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-[0_0_25px_rgba(79,70,229,0.4)] transition-all transform hover:scale-[1.02] active:scale-[0.98] flex items-center gap-4 w-full justify-center disabled:opacity-50 disabled:cursor-not-allowed group relative overflow-hidden"
                                 >
                                     <div className="absolute inset-0 bg-white/20 origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-500 ease-out z-0"></div>
                                     <span className="material-symbols-outlined text-3xl relative z-10 transition-transform group-hover:rotate-12">architecture</span>
@@ -380,7 +380,7 @@ export default function SprintBoard({
                         <button
                             onClick={handleSend}
                             disabled={!messageDraft.trim() || !isDebating}
-                            className="p-2 bg-primary hover:bg-primary/90 text-white rounded-lg shadow-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="p-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg shadow-lg shadow-indigo-500/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                             title="Send context"
                         >
                             <span className="material-symbols-outlined text-[20px]">send</span>

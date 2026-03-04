@@ -204,6 +204,8 @@ export default function WorkspacePage() {
                 {/* Collapsible Right Panel */}
                 {isDeliverablesOpen ? (
                     <DeliverablesSidebar
+                        activeAgentName={activeAgentName}
+                        productArchitecture={workspace?.product_architecture}
                         onClose={() => setIsDeliverablesOpen(false)}
                     />
                 ) : (

@@ -58,10 +58,12 @@ function ProgressBar({
 }
 
 interface DeliverablesSidebarProps {
+    activeAgentName?: string;
+    productArchitecture?: any;
     onClose?: () => void;
 }
 
-export default function DeliverablesSidebar({ onClose }: DeliverablesSidebarProps = {}) {
+export default function DeliverablesSidebar({ activeAgentName, productArchitecture, onClose }: DeliverablesSidebarProps = {}) {
     const [workstreams] = useState<Workstream[]>(initialWorkstreams);
     const [assets] = useState<GeneratedAsset[]>(initialAssets);
 
@@ -98,7 +100,9 @@ export default function DeliverablesSidebar({ onClose }: DeliverablesSidebarProp
                         <span className="text-slate-400 font-medium">
                             Initial Phase
                         </span>
-                        <span className="text-white font-bold">Market Research</span>
+                        <span className="text-white font-bold">
+                            {activeAgentName === "Product Architect Agent" ? "Technical Architecture" : "Market Research"}
+                        </span>
                     </div>
                 </div>
 
@@ -108,7 +112,23 @@ export default function DeliverablesSidebar({ onClose }: DeliverablesSidebarProp
                         Active Workstreams
                     </h3>
 
-                    {workstreams.length > 0 ? (
+                    {activeAgentName === "Product Architect Agent" && productArchitecture?.roadmap ? (
+                        <div className="space-y-3">
+                            {productArchitecture.roadmap[0]?.key_tasks?.map((task: string, idx: number) => (
+                                <div key={idx} className="flex items-start gap-3 bg-background-dark p-3 rounded-lg border border-border-dark group hover:border-primary/30 transition-all">
+                                    <div className="mt-0.5 size-4 rounded border border-slate-600 flex items-center justify-center shrink-0 group-hover:border-primary transition-colors">
+                                        <div className="size-2 rounded-sm bg-transparent group-hover:bg-primary/50 transition-colors" />
+                                    </div>
+                                    <span className="text-sm text-slate-300 leading-tight">{task}</span>
+                                </div>
+                            ))}
+                        </div>
+                    ) : activeAgentName === "Product Architect Agent" ? (
+                        <div className="flex flex-col items-center justify-center p-6 border border-dashed border-border-dark rounded-xl bg-background-dark/30">
+                            <span className="material-symbols-outlined text-slate-500 mb-2">pending_actions</span>
+                            <p className="text-slate-400 text-xs text-center">Awaiting technical scoping...</p>
+                        </div>
+                    ) : workstreams.length > 0 ? (
                         workstreams.map((ws) => {
                             const barColor =
                                 ws.progress === 100
