@@ -103,14 +103,25 @@ async def run_research(
         raise HTTPException(status_code=422, detail="raw_idea cannot be empty.")
 
     try:
-        # Fetch current workspace name
+        # IMMEDIATELY Persist the incoming state so the frontend doesn't F5 into a blank project
+        await db_execute(
+            lambda: supabase.table("workspaces")
+            .update({
+                "raw_idea": body.raw_idea,
+                "name": "Processing..."
+            })
+            .eq("id", workspace_id)
+            .execute()
+        )
+
+        # Fetch current workspace name (which is now "Processing...")
         db_fetch = await db_execute(
             lambda: supabase.table("workspaces")
             .select("name")
             .eq("id", workspace_id)
             .execute()
         )
-        current_name = db_fetch.data[0].get("name") if db_fetch.data else None
+        current_name = db_fetch.data[0].get("name") if db_fetch.data else "Processing..."
 
         # Build initial state for the node
         state = {

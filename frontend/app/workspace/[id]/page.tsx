@@ -68,21 +68,41 @@ export default function WorkspacePage() {
     const [isArchitecting, setIsArchitecting] = useState(false);
 
     useEffect(() => {
-        if (!id) return;
-        async function fetchWorkspace() {
+        let timeoutId: NodeJS.Timeout;
+        const checkStatus = async () => {
             try {
-                const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}`);
-                if (res.ok) {
-                    const data = await res.json();
-                    setWorkspace(data);
+                const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}`, { cache: 'no-store' });
+                const data = await res.json();
+
+                // Always hydrate the component with whatever state we got
+                setWorkspace(data);
+
+                const hasIdea = data.raw_idea && data.raw_idea !== 'New Project' && data.raw_idea.trim() !== '';
+                const missingResearch = !data.market_research || Object.keys(data.market_research).length === 0;
+
+                if (hasIdea && missingResearch) {
+                    setIsResearching(true);
+                    console.log('Backend is processing... Polling again in 3s');
+                    timeoutId = setTimeout(checkStatus, 3000);
+                } else if (hasIdea && !missingResearch) {
+                    setIsResearching(false);
+                    // Data is ready, stop polling.
+                } else {
+                    setIsResearching(false);
                 }
             } catch (error) {
-                console.error("Failed to fetch workspace:", error);
+                console.error("Failed to check workspace status:", error);
+                timeoutId = setTimeout(checkStatus, 3000); // Keep trying on network error
             } finally {
                 setLoading(false);
             }
+        };
+
+        if (id) {
+            checkStatus(); // Initial check on mount
         }
-        fetchWorkspace();
+
+        return () => clearTimeout(timeoutId);
     }, [id]);
 
     // HITL Phase 1: Run Market Research only
@@ -110,6 +130,7 @@ export default function WorkspacePage() {
     // HITL Phase 2: User approved viability → run Product Architect
     const handleRunArchitect = async () => {
         setIsArchitecting(true);
+        sessionStorage.setItem(`isArchitecting_${id}`, "true"); // Persist hydration flag
         try {
             const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/architect`, {
                 method: "POST",
@@ -126,6 +147,7 @@ export default function WorkspacePage() {
             console.error("Error running product architect:", error);
         } finally {
             setIsArchitecting(false);
+            sessionStorage.removeItem(`isArchitecting_${id}`);
         }
     };
 

@@ -98,7 +98,12 @@ function formatProductArchitecture(data: any): string {
             // Avoid duplicating "Phase N:" if phase_name already contains it
             const name = phase.phase_name || "";
             const hasPhasePrefix = /^Phase\s+\d/i.test(name);
-            const title = hasPhasePrefix ? `${name} (${phase.duration})` : `Phase ${idx + 1}: ${name} (${phase.duration})`;
+
+            let title = hasPhasePrefix ? name : `Phase ${idx + 1}: ${name}`;
+            if (phase.duration && !name.toLowerCase().includes(phase.duration.toLowerCase())) {
+                title += ` (${phase.duration})`;
+            }
+
             lines.push(`### ${title}`);
             lines.push("");
             if (phase.key_tasks && Array.isArray(phase.key_tasks)) {

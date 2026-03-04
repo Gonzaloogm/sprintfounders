@@ -143,7 +143,7 @@ async def market_researcher_node(state: dict) -> dict:
 
         # 2. Auto-generate name if missing
         current_name = state.get("name")
-        if not current_name or current_name in ["Unnamed Project", "New Project", "New Project Start"]:
+        if not current_name or current_name in ["Unnamed Project", "New Project", "New Project Start", "Processing..."]:
             api_key = os.getenv("GEMINI_API_KEY")
             client = genai.Client(api_key=api_key)
             title_prompt = (
