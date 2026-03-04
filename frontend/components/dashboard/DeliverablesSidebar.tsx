@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { PanelRightClose } from "lucide-react";
+import { formatDataForClipboard } from "@/lib/formatDataForClipboard";
 
 interface Workstream {
     name: string;
@@ -60,12 +61,49 @@ function ProgressBar({
 interface DeliverablesSidebarProps {
     activeAgentName?: string;
     productArchitecture?: any;
+    marketResearch?: any;
     onClose?: () => void;
 }
 
-export default function DeliverablesSidebar({ activeAgentName, productArchitecture, onClose }: DeliverablesSidebarProps = {}) {
+export default function DeliverablesSidebar({ activeAgentName, productArchitecture, marketResearch, onClose }: DeliverablesSidebarProps = {}) {
     const [workstreams] = useState<Workstream[]>(initialWorkstreams);
     const [assets] = useState<GeneratedAsset[]>(initialAssets);
+    const [completedTasks, setCompletedTasks] = useState<string[]>([]);
+    const [isMenuOpen, setIsMenuOpen] = useState(false);
+    const [showCopiedToast, setShowCopiedToast] = useState(false);
+
+    const toggleTask = (taskName: string) => {
+        setCompletedTasks(prev =>
+            prev.includes(taskName)
+                ? prev.filter(t => t !== taskName)
+                : [...prev, taskName]
+        );
+    };
+
+    const handleCopy = () => {
+        let formattedText = "";
+
+        if (activeAgentName === "Product Architect Agent" && productArchitecture) {
+            formattedText = formatDataForClipboard("architect", productArchitecture);
+        } else if (marketResearch) {
+            formattedText = formatDataForClipboard("market", marketResearch);
+        }
+
+        if (formattedText) {
+            navigator.clipboard.writeText(formattedText)
+                .then(() => {
+                    setShowCopiedToast(true);
+                    setTimeout(() => setShowCopiedToast(false), 2000);
+                })
+                .catch(err => console.error("Failed to copy:", err));
+        }
+        setIsMenuOpen(false);
+    };
+
+    const handleClear = () => {
+        setCompletedTasks([]);
+        setIsMenuOpen(false);
+    };
 
     return (
         <aside className="w-80 bg-surface-dark border-l border-border-dark flex flex-col shrink-0">
@@ -84,11 +122,41 @@ export default function DeliverablesSidebar({ activeAgentName, productArchitectu
                             <PanelRightClose className="size-4" />
                         </button>
                     )}
-                    <button className="text-slate-400 hover:text-white">
-                        <span className="material-symbols-outlined text-[20px]">
-                            more_vert
-                        </span>
-                    </button>
+                    <div className="relative">
+                        <button
+                            className="text-slate-400 hover:text-white"
+                            onClick={() => setIsMenuOpen(!isMenuOpen)}
+                        >
+                            <span className="material-symbols-outlined text-[20px]">
+                                more_vert
+                            </span>
+                        </button>
+
+                        {isMenuOpen && (
+                            <>
+                                <div
+                                    className="fixed inset-0 z-40"
+                                    onClick={() => setIsMenuOpen(false)}
+                                />
+                                <div className="absolute right-0 mt-2 w-48 bg-surface-dark border border-border-dark rounded-md shadow-lg z-50 py-1">
+                                    <button
+                                        className="w-full text-left px-4 py-2 text-sm text-slate-300 hover:bg-white/5 hover:text-white transition-colors flex items-center gap-2"
+                                        onClick={handleCopy}
+                                    >
+                                        <span className="material-symbols-outlined text-[16px]">content_copy</span>
+                                        Copy as Text
+                                    </button>
+                                    <button
+                                        className="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-colors flex items-center gap-2"
+                                        onClick={handleClear}
+                                    >
+                                        <span className="material-symbols-outlined text-[16px]">clear_all</span>
+                                        Clear Panel
+                                    </button>
+                                </div>
+                            </>
+                        )}
+                    </div>
                 </div>
             </div>
 
@@ -114,14 +182,25 @@ export default function DeliverablesSidebar({ activeAgentName, productArchitectu
 
                     {activeAgentName === "Product Architect Agent" && productArchitecture?.roadmap ? (
                         <div className="space-y-3">
-                            {productArchitecture.roadmap[0]?.key_tasks?.map((task: string, idx: number) => (
-                                <div key={idx} className="flex items-start gap-3 bg-background-dark p-3 rounded-lg border border-border-dark group hover:border-primary/30 transition-all">
-                                    <div className="mt-0.5 size-4 rounded border border-slate-600 flex items-center justify-center shrink-0 group-hover:border-primary transition-colors">
-                                        <div className="size-2 rounded-sm bg-transparent group-hover:bg-primary/50 transition-colors" />
+                            {productArchitecture.roadmap[0]?.key_tasks?.map((task: string, idx: number) => {
+                                const isCompleted = completedTasks.includes(task);
+                                return (
+                                    <div
+                                        key={idx}
+                                        onClick={() => toggleTask(task)}
+                                        className="flex items-start gap-3 bg-background-dark p-3 rounded-lg border border-border-dark group hover:border-primary/30 transition-all cursor-pointer"
+                                    >
+                                        <div className={`mt-0.5 size-4 rounded border flex items-center justify-center shrink-0 transition-colors ${isCompleted ? 'bg-primary border-primary' : 'border-slate-600 group-hover:border-primary'}`}>
+                                            {isCompleted && (
+                                                <span className="material-symbols-outlined text-[12px] text-white font-bold leading-none">check</span>
+                                            )}
+                                        </div>
+                                        <span className={`text-sm leading-tight transition-colors ${isCompleted ? 'text-slate-500 line-through' : 'text-slate-300 group-hover:text-slate-200'}`}>
+                                            {task}
+                                        </span>
                                     </div>
-                                    <span className="text-sm text-slate-300 leading-tight">{task}</span>
-                                </div>
-                            ))}
+                                );
+                            })}
                         </div>
                     ) : activeAgentName === "Product Architect Agent" ? (
                         <div className="flex flex-col items-center justify-center p-6 border border-dashed border-border-dark rounded-xl bg-background-dark/30">
@@ -213,6 +292,16 @@ export default function DeliverablesSidebar({ activeAgentName, productArchitectu
             {/* Footer or Empty space */}
             <div className="p-4 border-t border-border-dark bg-background-dark/30 hidden">
             </div>
+
+            {/* Copied Toast Notification */}
+            {showCopiedToast && (
+                <div className="fixed bottom-6 right-6 z-50 animate-in fade-in slide-in-from-bottom-4 duration-300">
+                    <div className="flex items-center gap-2 bg-green-500/90 text-white px-4 py-2.5 rounded-lg shadow-lg shadow-green-500/20 text-sm font-medium">
+                        <span className="material-symbols-outlined text-[18px]">check_circle</span>
+                        Copied to clipboard!
+                    </div>
+                </div>
+            )}
         </aside>
     );
 }

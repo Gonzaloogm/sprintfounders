@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import React, { useState } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Square, Zap } from "lucide-react";
 
@@ -46,6 +46,7 @@ export default function SprintBoard({
     const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
     const [messageDraft, setMessageDraft] = useState("");
     const [isDebating, setIsDebating] = useState(true);
+    const textareaRef = React.useRef<HTMLTextAreaElement>(null);
 
     const handleConsultArchitect = () => {
         onConsultArchitect();
@@ -62,6 +63,9 @@ export default function SprintBoard({
         }
 
         setMessageDraft("");
+        if (textareaRef.current) {
+            textareaRef.current.style.height = 'auto'; // Reset height
+        }
         onAnalyzeIdea(ideaToSubmit);
     };
 
@@ -354,12 +358,19 @@ export default function SprintBoard({
                         <span className="material-symbols-outlined">attach_file</span>
                     </button>
                     <textarea
-                        className="w-full bg-transparent border-none text-white placeholder:text-slate-600 focus:ring-0 focus:outline-none resize-none py-2 text-sm max-h-32 disabled:opacity-50"
+                        ref={textareaRef}
+                        className="w-full bg-transparent border-none text-white placeholder:text-slate-600 focus:ring-0 focus:outline-none resize-none py-2 text-sm max-h-48 overflow-y-auto disabled:opacity-50"
                         placeholder={marketResearch ? "Add context to refine the project..." : !rawIdea || rawIdea === "New Project" ? "Describe your startup idea to start the sprint..." : "Debate is currently paused."}
                         rows={1}
                         value={messageDraft}
                         disabled={!isDebating || isAnalyzing}
-                        onChange={(e) => setMessageDraft(e.target.value)}
+                        onChange={(e) => {
+                            setMessageDraft(e.target.value);
+                            if (textareaRef.current) {
+                                textareaRef.current.style.height = "auto";
+                                textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`;
+                            }
+                        }}
                         onKeyDown={(e) => {
                             if (e.key === 'Enter' && !e.shiftKey) {
                                 e.preventDefault();

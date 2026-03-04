@@ -5,14 +5,19 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 interface HeaderProps {
-    rawIdea?: string;
+    name?: string;
     activeTab?: string;
     onChangeTab?: (tab: string) => void;
+    onUpdateName?: (newName: string) => void;
 }
 
-export default function Header({ rawIdea, activeTab = 'sprint_board', onChangeTab }: HeaderProps) {
+export default function Header({ name, activeTab = 'sprint_board', onChangeTab, onUpdateName }: HeaderProps) {
     const router = useRouter();
     const [isCreating, setIsCreating] = useState(false);
+
+    // Inline editing state
+    const [isEditing, setIsEditing] = useState(false);
+    const [tempName, setTempName] = useState(name || "Unnamed Project");
 
     const handleCreateSprint = async () => {
         setIsCreating(true);
@@ -48,9 +53,48 @@ export default function Header({ rawIdea, activeTab = 'sprint_board', onChangeTa
                     <h2 className="text-white text-lg font-bold leading-tight tracking-[-0.015em] flex items-center min-w-0">
                         SprintFounders{" "}
                         <span className="text-slate-500 mx-2 shrink-0">|</span>{" "}
-                        <span className="text-accent-cyan truncate max-w-[150px] sm:max-w-[250px] md:max-w-[350px] lg:max-w-[500px]">
-                            {rawIdea && rawIdea !== "New Project" ? `Project: ${rawIdea}` : "New Project"}
-                        </span>
+                        {isEditing ? (
+                            <input
+                                type="text"
+                                autoFocus
+                                className="bg-transparent border-b border-indigo-500 text-accent-cyan outline-none w-48 sm:w-64 md:w-96"
+                                value={tempName}
+                                onChange={(e) => setTempName(e.target.value)}
+                                onBlur={() => {
+                                    setIsEditing(false);
+                                    if (tempName.trim() && tempName !== name && onUpdateName) {
+                                        onUpdateName(tempName.trim());
+                                    } else {
+                                        setTempName(name || "Unnamed Project");
+                                    }
+                                }}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter') {
+                                        e.preventDefault();
+                                        setIsEditing(false);
+                                        if (tempName.trim() && tempName !== name && onUpdateName) {
+                                            onUpdateName(tempName.trim());
+                                        } else {
+                                            setTempName(name || "Unnamed Project");
+                                        }
+                                    } else if (e.key === 'Escape') {
+                                        setIsEditing(false);
+                                        setTempName(name || "Unnamed Project");
+                                    }
+                                }}
+                            />
+                        ) : (
+                            <span
+                                onClick={() => {
+                                    setTempName(name || "Unnamed Project");
+                                    setIsEditing(true);
+                                }}
+                                className="text-accent-cyan truncate max-w-[150px] sm:max-w-[250px] md:max-w-[350px] lg:max-w-[500px] cursor-pointer hover:underline decoration-indigo-500/50 underline-offset-4 transition-all"
+                                title="Click to edit project name"
+                            >
+                                {name || "Unnamed Project"}
+                            </span>
+                        )}
                     </h2>
                 </div>
 

@@ -17,6 +17,7 @@ import { Sparkles, Loader2, ArrowRight, Trash2 } from "lucide-react";
 interface Workspace {
     id: string;
     created_at: string;
+    name?: string;
     raw_idea: string;
 }
 
@@ -33,7 +34,7 @@ export default function DashboardPage() {
             try {
                 const { data, error } = await supabase
                     .from("workspaces")
-                    .select("id, created_at, raw_idea")
+                    .select("id, created_at, name, raw_idea")
                     .order("created_at", { ascending: false });
 
                 if (error) {
@@ -218,9 +219,7 @@ export default function DashboardPage() {
                                     </div>
                                     <div className="mt-4">
                                         <CardTitle className="text-lg text-white font-semibold group-hover:text-indigo-300 transition-colors">
-                                            {ws.raw_idea === "New Project Start" || ws.raw_idea === "New Project" || !ws.raw_idea
-                                                ? "Unnamed Project"
-                                                : ws.raw_idea}
+                                            {ws.name || "Unnamed Project"}
                                         </CardTitle>
                                         <p className="text-sm text-slate-400 mt-1 font-mono">
                                             {format(new Date(ws.created_at), "MMM d, yyyy")}

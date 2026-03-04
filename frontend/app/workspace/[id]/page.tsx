@@ -103,9 +103,25 @@ export default function WorkspacePage() {
     return (
         <div className="flex flex-col h-screen overflow-hidden dark">
             <Header
-                rawIdea={workspace?.raw_idea}
+                name={workspace?.name}
                 activeTab={activeTab}
                 onChangeTab={setActiveTab}
+                onUpdateName={async (newName) => {
+                    // Optimistic update
+                    setWorkspace((prev: any) => ({ ...prev, name: newName }));
+                    try {
+                        const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}`, {
+                            method: "PATCH",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ name: newName }),
+                        });
+                        if (!res.ok) {
+                            console.error("Failed to update workspace name");
+                        }
+                    } catch (error) {
+                        console.error("Error updating name:", error);
+                    }
+                }}
             />
             <div className="flex flex-1 overflow-hidden">
                 {isLeftPanelOpen ? (
@@ -206,6 +222,7 @@ export default function WorkspacePage() {
                     <DeliverablesSidebar
                         activeAgentName={activeAgentName}
                         productArchitecture={workspace?.product_architecture}
+                        marketResearch={workspace?.market_research}
                         onClose={() => setIsDeliverablesOpen(false)}
                     />
                 ) : (
