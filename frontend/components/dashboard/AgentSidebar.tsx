@@ -81,14 +81,13 @@ import { useState } from "react";
 import { PanelLeftClose } from "lucide-react";
 
 interface AgentSidebarProps {
-    isAnalyzing: boolean;
-    isArchitecting: boolean;
+    isOrchestrating: boolean;
     activeAgentName: string;
     onChangeAgentName: (name: string) => void;
     onClose?: () => void;
 }
 
-export default function AgentSidebar({ isAnalyzing, isArchitecting, activeAgentName, onChangeAgentName, onClose }: AgentSidebarProps) {
+export default function AgentSidebar({ isOrchestrating, activeAgentName, onChangeAgentName, onClose }: AgentSidebarProps) {
     const [agents] = useState<Agent[]>(initialAgents);
 
     return (
@@ -131,9 +130,9 @@ export default function AgentSidebar({ isAnalyzing, isArchitecting, activeAgentN
 
                     let displayStatus = agent.status;
                     if (agent.name === "Market Researcher") {
-                        displayStatus = isAnalyzing ? "thinking" : isActive ? "active" : "idle";
+                        displayStatus = isOrchestrating ? "thinking" : isActive ? "active" : "idle";
                     } else if (agent.name === "Product Architect Agent") {
-                        displayStatus = isArchitecting ? "thinking" : "idle";
+                        displayStatus = isOrchestrating ? "thinking" : "idle";
                     } else {
                         displayStatus = "idle";
                     }

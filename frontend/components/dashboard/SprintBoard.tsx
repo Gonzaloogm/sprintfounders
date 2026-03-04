@@ -2,7 +2,6 @@
 
 import React, { useState } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Square, Zap } from "lucide-react";
 
 interface ChatMessage {
     agent: string;
@@ -21,13 +20,9 @@ interface SprintBoardProps {
     rawIdea?: string;
     marketResearch?: any;
     productArchitecture?: any;
-    isAnalyzing: boolean;
-    isArchitecting: boolean;
+    isOrchestrating: boolean;
     activeAgentName: string;
-    onAbort: () => void;
-    onConsultArchitect: () => void;
-    onAnalyzeIdea: (idea: string) => void;
-    onResearchComplete?: (updatedWorkspace: any) => void;
+    onRunSprint: (idea: string) => void;
 }
 
 export default function SprintBoard({
@@ -35,22 +30,14 @@ export default function SprintBoard({
     rawIdea,
     marketResearch,
     productArchitecture,
-    isAnalyzing,
-    isArchitecting,
+    isOrchestrating,
     activeAgentName,
-    onAbort,
-    onConsultArchitect,
-    onAnalyzeIdea,
-    onResearchComplete
+    onRunSprint,
 }: SprintBoardProps) {
     const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
     const [messageDraft, setMessageDraft] = useState("");
     const [isDebating, setIsDebating] = useState(true);
     const textareaRef = React.useRef<HTMLTextAreaElement>(null);
-
-    const handleConsultArchitect = () => {
-        onConsultArchitect();
-    };
 
     const handleSend = () => {
         if (!messageDraft.trim() || !workspaceId) return;
@@ -64,9 +51,9 @@ export default function SprintBoard({
 
         setMessageDraft("");
         if (textareaRef.current) {
-            textareaRef.current.style.height = 'auto'; // Reset height
+            textareaRef.current.style.height = 'auto';
         }
-        onAnalyzeIdea(ideaToSubmit);
+        onRunSprint(ideaToSubmit);
     };
 
     return (
@@ -78,13 +65,13 @@ export default function SprintBoard({
             <div className="flex items-center justify-between px-6 py-4 border-b border-border-dark bg-surface-dark/80 backdrop-blur-sm z-10 sticky top-0">
                 <div>
                     <h2 className="text-white text-xl font-bold leading-tight flex items-center gap-2">
-                        <span className="material-symbols-outlined text-red-500 animate-pulse text-[20px]">
+                        <span className={`material-symbols-outlined text-[20px] ${isOrchestrating ? 'text-red-500 animate-pulse' : 'text-green-500'}`}>
                             fiber_manual_record
                         </span>
-                        Sprint Board: Market Research
+                        {isOrchestrating ? "Sprint Pipeline Running..." : "Sprint Board"}
                     </h2>
                     <p className="text-slate-400 text-sm mt-1">
-                        Phase 1 • Context: Idea Validation
+                        {isOrchestrating ? "LangGraph Orchestration • Market Research → Product Architecture" : "Unified Agent Pipeline"}
                     </p>
                 </div>
                 <div className="flex gap-2">
@@ -100,29 +87,33 @@ export default function SprintBoard({
             {/* Chat Messages */}
             <div className="flex-1 overflow-y-auto p-6 pb-24 space-y-6 flex flex-col relative">
 
-                {isAnalyzing ? (
+                {isOrchestrating ? (
                     <div className="flex-1 flex flex-col items-center justify-center opacity-70 animate-in fade-in zoom-in-95 duration-500">
                         <div className="size-16 rounded-2xl bg-surface-dark border border-border-dark flex items-center justify-center mb-4 shadow-xl">
                             <span className="material-symbols-outlined text-[32px] text-accent-purple animate-spin">
                                 sync
                             </span>
                         </div>
-                        <h3 className="text-white text-lg font-bold mb-2">Agent Team is analyzing the market...</h3>
-                        <p className="text-slate-400 text-sm max-w-sm text-center">
-                            Please wait while the team evaluates the idea, estimates market size, and identifies competitors.
+                        <h3 className="text-white text-lg font-bold mb-2">Agent Team is running the full sprint...</h3>
+                        <p className="text-slate-400 text-sm max-w-sm text-center mb-4">
+                            The LangGraph pipeline is sequentially running Market Research and Product Architecture. Both results will appear once complete.
                         </p>
-                    </div>
-                ) : isArchitecting ? (
-                    <div className="flex-1 flex flex-col items-center justify-center opacity-70 animate-in fade-in zoom-in-95 duration-500">
-                        <div className="size-16 rounded-2xl bg-surface-dark border border-border-dark flex items-center justify-center mb-4 shadow-xl">
-                            <span className="material-symbols-outlined text-[32px] text-primary animate-bounce">
-                                architecture
-                            </span>
+                        <div className="flex items-center gap-4 text-xs text-slate-500">
+                            <div className="flex items-center gap-1.5">
+                                <span className="material-symbols-outlined text-accent-purple text-[14px] animate-pulse">troubleshoot</span>
+                                <span>Market Researcher</span>
+                            </div>
+                            <span className="text-slate-600">→</span>
+                            <div className="flex items-center gap-1.5">
+                                <span className="material-symbols-outlined text-primary text-[14px] animate-pulse">architecture</span>
+                                <span>Product Architect</span>
+                            </div>
+                            <span className="text-slate-600">→</span>
+                            <div className="flex items-center gap-1.5">
+                                <span className="material-symbols-outlined text-green-500 text-[14px]">check_circle</span>
+                                <span>Done</span>
+                            </div>
                         </div>
-                        <h3 className="text-white text-lg font-bold mb-2">Architecting the MVP...</h3>
-                        <p className="text-slate-400 text-sm max-w-sm text-center">
-                            The Product Architect is defining the strict scope, selecting a modern tech stack, and generating the roadmap.
-                        </p>
                     </div>
                 ) : (!marketResearch || !marketResearch.icp) ? (
                     <div className="flex-1 flex flex-col items-center justify-center opacity-70 animate-in fade-in zoom-in-95 duration-500">
@@ -133,7 +124,7 @@ export default function SprintBoard({
                         </div>
                         <h3 className="text-white text-lg font-bold mb-2">Awaiting Sprint Initiation</h3>
                         <p className="text-slate-400 text-sm max-w-sm text-center">
-                            The Agent Team is currently on standby. The debate will commence automatically once the sprint parameters are synchronized.
+                            Submit your startup idea below and the full agent pipeline will automatically run Market Research → Product Architecture.
                         </p>
                     </div>
                 ) : activeAgentName === "Market Researcher" ? (
@@ -222,22 +213,15 @@ export default function SprintBoard({
                     <div className="flex-1 flex flex-col items-center justify-center p-6 w-full relative z-20">
                         {!productArchitecture?.mvp_scope ? (
                             <div className="flex flex-col items-center max-w-lg text-center animate-in fade-in zoom-in-95 duration-500">
-                                <div className="size-20 rounded-3xl bg-primary/10 border border-primary/20 flex items-center justify-center mb-6 shadow-[0_0_30px_rgba(19,91,236,0.15)]">
-                                    <Zap className="size-10 text-primary" />
+                                <div className="size-16 rounded-2xl bg-surface-dark border border-border-dark flex items-center justify-center mb-4 shadow-xl">
+                                    <span className="material-symbols-outlined text-[32px] text-slate-400 animate-pulse">
+                                        hourglass_top
+                                    </span>
                                 </div>
-                                <h3 className="text-white text-2xl font-bold mb-3">Define the Minimum Viable Product</h3>
-                                <p className="text-slate-400 text-sm mb-8 leading-relaxed">
-                                    The Product Architect will analyze your market viability parameters and instantly draft a ruthless MVP scope, recommend a hyper-modern tech stack, and build a measurable delivery roadmap.
+                                <h3 className="text-white text-lg font-bold mb-2">Awaiting Sprint Data</h3>
+                                <p className="text-slate-400 text-sm max-w-sm text-center">
+                                    The Product Architecture will be automatically generated as part of the sprint pipeline. Submit your idea below to start.
                                 </p>
-                                <button
-                                    onClick={handleConsultArchitect}
-                                    disabled={isArchitecting}
-                                    className="px-8 py-4 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-[0_0_25px_rgba(79,70,229,0.4)] transition-all transform hover:scale-[1.02] active:scale-[0.98] flex items-center gap-4 w-full justify-center disabled:opacity-50 disabled:cursor-not-allowed group relative overflow-hidden"
-                                >
-                                    <div className="absolute inset-0 bg-white/20 origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-500 ease-out z-0"></div>
-                                    <span className="material-symbols-outlined text-3xl relative z-10 transition-transform group-hover:rotate-12">architecture</span>
-                                    <span className="text-lg relative z-10">{isArchitecting ? "Architecting MVP..." : "Generate Product Architecture"}</span>
-                                </button>
                             </div>
                         ) : (
                             <div className="w-full space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -360,10 +344,10 @@ export default function SprintBoard({
                     <textarea
                         ref={textareaRef}
                         className="w-full bg-transparent border-none text-white placeholder:text-slate-600 focus:ring-0 focus:outline-none resize-none py-2 text-sm max-h-48 overflow-y-auto disabled:opacity-50"
-                        placeholder={marketResearch ? "Add context to refine the project..." : !rawIdea || rawIdea === "New Project" ? "Describe your startup idea to start the sprint..." : "Debate is currently paused."}
+                        placeholder={isOrchestrating ? "Sprint pipeline is running..." : marketResearch ? "Add context to refine the project..." : !rawIdea || rawIdea === "New Project" ? "Describe your startup idea to start the sprint..." : "Debate is currently paused."}
                         rows={1}
                         value={messageDraft}
-                        disabled={!isDebating || isAnalyzing}
+                        disabled={!isDebating || isOrchestrating}
                         onChange={(e) => {
                             setMessageDraft(e.target.value);
                             if (textareaRef.current) {
@@ -379,14 +363,13 @@ export default function SprintBoard({
                         }}
                     />
 
-                    {(isAnalyzing || isArchitecting) ? (
-                        <button
-                            onClick={onAbort}
-                            className="p-2 bg-red-500 hover:bg-red-600 text-white rounded-lg shadow-[0_0_15px_rgba(239,68,68,0.5)] transition-colors animate-pulse"
-                            title="Abort current operation"
+                    {isOrchestrating ? (
+                        <div
+                            className="p-2 bg-amber-500/80 text-white rounded-lg shadow-[0_0_15px_rgba(245,158,11,0.5)] animate-pulse cursor-not-allowed"
+                            title="Sprint pipeline is running..."
                         >
-                            <Square className="size-5 fill-current" />
-                        </button>
+                            <span className="material-symbols-outlined text-[20px] animate-spin">sync</span>
+                        </div>
                     ) : (
                         <button
                             onClick={handleSend}
@@ -400,7 +383,7 @@ export default function SprintBoard({
                 </div>
                 <div className="flex justify-between mt-2 px-1">
                     <span className="text-[10px] text-slate-600 font-mono">
-                        Model: GPT-4-Turbo-Preview (Context Window: 12k)
+                        Engine: Gemini 2.5 Flash • Pipeline: LangGraph StateGraph
                     </span>
                     <div className="flex gap-3">
                         {/* Clean minimal footer */}
