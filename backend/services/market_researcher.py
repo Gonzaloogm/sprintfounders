@@ -44,18 +44,22 @@ class MarketResearchResult(BaseModel):
         market_size_estimation  — Realistic TAM/SAM estimate with rationale.
         competitors             — At least 3 direct/indirect competitors and
                                   their core weaknesses.
-        strategic_differentiators — Viable ways to stand out in the market.
-        viability_score         — 0 to 100 ruthless viability assessment.
-        viability_level         — 'High', 'Moderate', or 'Low'.
-        viability_notes         — 1-2 sentence blunt explanation of the score.
+    Strategic Differentiators (technical, GTM, or operational).
+        pain_score              — 0 to 25 evaluation of B2B/B2C pain vs vitamin.
+        saturation_score        — 0 to 25 evaluation of market crowdedness.
+        technical_score         — 0 to 25 evaluation of tech complexity/R&D.
+        monetization_score      — 0 to 25 evaluation of revenue clarity.
+        viability_notes         — 1-2 sentence blunt explanation of the scores.
     """
 
     icp: str
     market_size_estimation: str
     competitors: list[Competitor]
     strategic_differentiators: list[str]
-    viability_score: int
-    viability_level: str
+    pain_score: int
+    saturation_score: int
+    technical_score: int
+    monetization_score: int
     viability_notes: str
 
 
@@ -73,11 +77,13 @@ _SYSTEM_PROMPT = (
     "4. `competitors`: Identify at least 3 direct or indirect competitors, doing a deep dive into their core weaknesses and tech debt. CRITICAL RULE 1: You MUST identify at least 3 REAL, SPECIFIC competitor companies by their actual names (e.g., 'Devin by Cognition', 'AutoGPT', 'Y Combinator'). Generic categories like 'Traditional Consultancies' or 'No-code platforms' are strictly forbidden.\n"
     "5. `strategic_differentiators`: Propose highly viable, specific strategic differentiators (technical, GTM, or operational).\n"
     "6. VIABILITY SCORING (CRITICAL):\n"
-    "   - `viability_score`: An integer from 0 to 100. Start at 100 points. Deduct 10-20 points for highly saturated markets. Deduct 10-20 points for high technical complexity/AI R&D. Deduct 10-20 points for unclear monetization or B2C social networks. Justify the final score mathematically in your internal reasoning before outputting.\n"
-    "   - `viability_level`: MUST be strictly one of 'High', 'Moderate', or 'Low'. No other values. A score above 70 is High, 40-69 is Moderate, below 40 is Low.\n"
-    "   - `viability_notes`: A blunt, 1-2 sentence explanation justifying the mathematical deductions and the final score.\n"
-    "   - You MUST return 'Low' if: the market is hyper-saturated (>10 well-funded competitors), the idea lacks clear monetization, or there is no meaningful technical or operational differentiation.\n"
-    "   - Do NOT inflate scores to be encouraging. A generic idea in a crowded market is a 20-35. Only genuinely novel ideas with clear moats deserve 70+.\n"
+    "   - You are a ruthless VC analyst. You do NOT guess a global score. You MUST evaluate 4 specific variables from 0 to 25.\n"
+    "   - `pain_score` (0-25): 25 = Critical B2B painkiller. 0 = Unnecessary B2C vitamin.\n"
+    "   - `saturation_score` (0-25): 25 = Blue ocean, no direct competitors. 0 = Hyper-saturated (like dating apps or generic CRMs).\n"
+    "   - `technical_score` (0-25): 25 = Easy MVP (CRUD/APIs). 0 = Deep tech R&D, hardware, or complex AI training required.\n"
+    "   - `monetization_score` (0-25): 25 = Clear day-1 subscription or transaction fee. 0 = Vague B2C ad-based future revenue.\n"
+    "   - `viability_notes`: A blunt, 1-2 sentence explanation justifying the point distributions.\n"
+    "   - ANCHOR EXAMPLES: 'Example 1: A B2B SaaS for dental accounting is Pain: 20, Saturation: 15, Tech: 20, Monetization: 25.' 'Example 2: A social network for toasts is Pain: 2, Saturation: 2, Tech: 15, Monetization: 2.'\n"
     "Output EXCLUSIVELY in the requested structured JSON format."
 )
 
@@ -139,6 +145,20 @@ async def market_researcher_node(state: dict) -> dict:
         # 1. Run the AI agent
         result = await run_market_research(raw_idea)
         market_data = result.model_dump()
+        
+        # Calculate derived viability score and level
+        total_score = (
+            market_data["pain_score"] +
+            market_data["saturation_score"] +
+            market_data["technical_score"] +
+            market_data["monetization_score"]
+        )
+        
+        viability_level = "High" if total_score > 75 else ("Moderate" if total_score >= 40 else "Low")
+        
+        # Inject the computed fields into the final market_data dict
+        market_data["viability_score"] = total_score
+        market_data["viability_level"] = viability_level
 
         update_payload: dict = {"market_research": market_data, "raw_idea": raw_idea}
 

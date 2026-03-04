@@ -23,6 +23,10 @@ function ViabilityGate({
     viabilityScore,
     viabilityLevel,
     viabilityNotes,
+    painScore,
+    saturationScore,
+    technicalScore,
+    monetizationScore,
     isArchitecting,
     onProceed,
     onAutoPivot,
@@ -34,6 +38,10 @@ function ViabilityGate({
     viabilityScore: number;
     viabilityLevel: string;
     viabilityNotes: string;
+    painScore?: number;
+    saturationScore?: number;
+    technicalScore?: number;
+    monetizationScore?: number;
     isArchitecting: boolean;
     onProceed: () => void;
     onAutoPivot: () => void;
@@ -90,6 +98,56 @@ function ViabilityGate({
                         />
                     </div>
                 </div>
+
+                {/* Sub-Scores Grid */}
+                {(painScore !== undefined || saturationScore !== undefined) && (
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-2">
+                        {painScore !== undefined && (
+                            <div className="bg-background-dark p-2.5 rounded-lg border border-border-dark flex flex-col justify-center">
+                                <div className="flex justify-between items-end mb-1">
+                                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Pain</span>
+                                    <span className="text-xs font-mono text-slate-300">{painScore}/25</span>
+                                </div>
+                                <div className="w-full h-1.5 bg-surface-dark rounded-full overflow-hidden">
+                                    <div className="h-full bg-slate-400 rounded-full" style={{ width: `${(painScore / 25) * 100}%` }} />
+                                </div>
+                            </div>
+                        )}
+                        {saturationScore !== undefined && (
+                            <div className="bg-background-dark p-2.5 rounded-lg border border-border-dark flex flex-col justify-center">
+                                <div className="flex justify-between items-end mb-1">
+                                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Niche</span>
+                                    <span className="text-xs font-mono text-slate-300">{saturationScore}/25</span>
+                                </div>
+                                <div className="w-full h-1.5 bg-surface-dark rounded-full overflow-hidden">
+                                    <div className="h-full bg-slate-400 rounded-full" style={{ width: `${(saturationScore / 25) * 100}%` }} />
+                                </div>
+                            </div>
+                        )}
+                        {technicalScore !== undefined && (
+                            <div className="bg-background-dark p-2.5 rounded-lg border border-border-dark flex flex-col justify-center">
+                                <div className="flex justify-between items-end mb-1">
+                                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Tech</span>
+                                    <span className="text-xs font-mono text-slate-300">{technicalScore}/25</span>
+                                </div>
+                                <div className="w-full h-1.5 bg-surface-dark rounded-full overflow-hidden">
+                                    <div className="h-full bg-slate-400 rounded-full" style={{ width: `${(technicalScore / 25) * 100}%` }} />
+                                </div>
+                            </div>
+                        )}
+                        {monetizationScore !== undefined && (
+                            <div className="bg-background-dark p-2.5 rounded-lg border border-border-dark flex flex-col justify-center">
+                                <div className="flex justify-between items-end mb-1">
+                                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Revenue</span>
+                                    <span className="text-xs font-mono text-slate-300">{monetizationScore}/25</span>
+                                </div>
+                                <div className="w-full h-1.5 bg-surface-dark rounded-full overflow-hidden">
+                                    <div className="h-full bg-slate-400 rounded-full" style={{ width: `${(monetizationScore / 25) * 100}%` }} />
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                )}
 
                 {/* Notes */}
                 <p className="text-sm text-slate-300 leading-relaxed italic border-l-2 border-slate-700 pl-3">
@@ -434,6 +492,10 @@ export default function SprintBoard({
                                     viabilityScore={marketResearch.viability_score}
                                     viabilityLevel={marketResearch.viability_level}
                                     viabilityNotes={marketResearch.viability_notes}
+                                    painScore={marketResearch.pain_score}
+                                    saturationScore={marketResearch.saturation_score}
+                                    technicalScore={marketResearch.technical_score}
+                                    monetizationScore={marketResearch.monetization_score}
                                     isArchitecting={isArchitecting}
                                     onProceed={onRunArchitect}
                                     onAutoPivot={handleAutoPivot}
