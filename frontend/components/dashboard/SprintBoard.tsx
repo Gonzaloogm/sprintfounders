@@ -9,6 +9,7 @@ interface SprintBoardProps {
     rawIdea?: string;
     marketResearch?: any;
     productArchitecture?: any;
+    ideaHistory?: any[];
     isResearching: boolean;
     isArchitecting: boolean;
     activeAgentName: string;
@@ -24,12 +25,22 @@ function ViabilityGate({
     viabilityNotes,
     isArchitecting,
     onProceed,
+    onAutoPivot,
+    isRefining,
+    refinedIdea,
+    onRejectPivot,
+    onAcceptPivot,
 }: {
     viabilityScore: number;
     viabilityLevel: string;
     viabilityNotes: string;
     isArchitecting: boolean;
     onProceed: () => void;
+    onAutoPivot: () => void;
+    isRefining: boolean;
+    refinedIdea: any;
+    onRejectPivot: () => void;
+    onAcceptPivot: (idea: string) => void;
 }) {
     const isHigh = viabilityLevel === "High";
     const isMod = viabilityLevel === "Moderate";
@@ -85,30 +96,96 @@ function ViabilityGate({
                     &ldquo;{viabilityNotes}&rdquo;
                 </p>
 
-                {/* CTA */}
-                {isLow ? (
-                    <div className="space-y-3">
-                        <div className="flex items-start gap-2 p-3 bg-red-500/5 border border-red-500/20 rounded-lg">
-                            <AlertTriangle className="size-4 text-red-400 mt-0.5 shrink-0" />
-                            <p className="text-xs text-red-300">
-                                <span className="font-bold">Warning:</span> This idea scored below the viability threshold. Consider refining your value proposition, narrowing the target market, or identifying a stronger technical moat before proceeding.
+                {/* Auto-Pivot CTA (Available for all levels) */}
+                <div className="pt-2 border-t border-border-dark/50">
+                    {refinedIdea ? (
+                        <div className="bg-background-dark border border-border-dark rounded-xl p-4 space-y-4 animate-in fade-in slide-in-from-top-4">
+                            <div className="flex items-center gap-2 border-b border-border-dark pb-2 mb-2">
+                                <span className="material-symbols-outlined text-accent-purple text-[20px]">auto_awesome</span>
+                                <h4 className="text-white font-bold text-sm">AI Strategic Pivot</h4>
+                            </div>
+                            <div className="space-y-3">
+                                <div>
+                                    <span className="text-xs font-bold text-slate-500 uppercase tracking-wide">Improved Idea</span>
+                                    <p className="text-sm text-white mt-1 leading-relaxed bg-surface-dark p-3 rounded-lg border border-border-dark">
+                                        {refinedIdea.improved_idea}
+                                    </p>
+                                </div>
+                                <div>
+                                    <span className="text-xs font-bold text-slate-500 uppercase tracking-wide">Pivot Rationale</span>
+                                    <p className="text-sm text-slate-300 mt-1 italic leading-relaxed border-l-2 border-accent-purple pl-3">
+                                        {refinedIdea.pivot_rationale}
+                                    </p>
+                                </div>
+                            </div>
+                            <div className="flex gap-3 pt-2">
+                                <button
+                                    onClick={onRejectPivot}
+                                    className="flex-1 px-4 py-2 border border-slate-700 text-slate-400 hover:text-white hover:bg-slate-800 font-semibold rounded-xl transition-colors text-sm"
+                                >
+                                    Reject Pivot
+                                </button>
+                                <button
+                                    onClick={() => onAcceptPivot(refinedIdea.improved_idea)}
+                                    className="flex-1 px-4 py-2 bg-accent-purple hover:bg-accent-purple/90 text-white font-bold rounded-xl shadow-lg shadow-accent-purple/20 transition-all text-sm flex items-center justify-center gap-2"
+                                >
+                                    Accept & Re-Analyze
+                                </button>
+                            </div>
+                        </div>
+                    ) : (
+                        <button
+                            onClick={() => {
+                                if (isHigh) {
+                                    if (window.confirm("Your idea already has a High viability score. Pivoting might alter the core concept and lower the score. Are you sure you want the AI to alter your idea?")) {
+                                        onAutoPivot();
+                                    }
+                                } else {
+                                    onAutoPivot();
+                                }
+                            }}
+                            disabled={isArchitecting || isRefining}
+                            className="w-full px-4 py-3 bg-surface-dark border border-accent-purple/50 text-accent-purple hover:bg-accent-purple/10 font-bold rounded-xl transition-all shadow-[0_0_15px_rgba(168,85,247,0.1)] hover:shadow-[0_0_20px_rgba(168,85,247,0.2)] disabled:opacity-50 flex items-center justify-center gap-2 text-sm"
+                        >
+                            {isRefining ? (
+                                <>
+                                    <span className="material-symbols-outlined text-[18px] animate-spin">sync</span>
+                                    Strategizing Pivot...
+                                </>
+                            ) : (
+                                <>
+                                    ✨ Auto-Pivot Idea with AI
+                                </>
+                            )}
+                        </button>
+                    )}
+                </div>
+
+                {/* Primary Proceed CTA / Warnings */}
+                {(isLow || isMod) ? (
+                    <div className="space-y-4 pt-2">
+                        <div className={`flex items-start gap-2 p-3 border rounded-lg ${isLow ? 'bg-red-500/5 border-red-500/20' : 'bg-amber-500/5 border-amber-500/20'}`}>
+                            <AlertTriangle className={`size-4 mt-0.5 shrink-0 ${isLow ? 'text-red-400' : 'text-amber-400'}`} />
+                            <p className={`text-xs ${isLow ? 'text-red-300' : 'text-amber-300'}`}>
+                                <span className="font-bold">{isLow ? 'Warning:' : 'Notice:'}</span> {isLow ? 'This idea scored below the viability threshold. Consider refining your value proposition, narrowing the target market, or identifying a stronger technical moat before proceeding.' : 'This idea has moderate viability. Consider pivoting to a stronger moat or niche to improve your chances.'}
                             </p>
                         </div>
+
                         <div className="flex gap-3">
                             <button
                                 onClick={onProceed}
-                                disabled={isArchitecting}
-                                className="flex-1 px-4 py-3 border border-red-500/30 text-red-400 hover:bg-red-500/10 font-semibold rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+                                disabled={isArchitecting || isRefining}
+                                className={`flex-1 px-4 py-3 border ${isLow ? 'border-red-500/30 text-red-400 hover:bg-red-500/10' : 'border-slate-700 text-slate-400 hover:text-white hover:bg-slate-800'} font-semibold rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed text-sm`}
                             >
                                 {isArchitecting ? (
                                     <span className="flex items-center justify-center gap-2">
                                         <span className="material-symbols-outlined text-[16px] animate-spin">sync</span>
                                         Architecting...
                                     </span>
-                                ) : "Proceed Anyway (Override)"}
+                                ) : (isLow ? "Proceed Anyway (Override)" : "Proceed Anyway")}
                             </button>
-                            <div className="flex-1 px-4 py-3 bg-surface-dark border border-border-dark text-slate-400 font-medium rounded-xl text-sm text-center">
-                                💡 Refine your idea in the chat below
+                            <div className="flex-1 px-4 py-3 bg-surface-dark border border-border-dark text-slate-400 font-medium rounded-xl text-sm justify-center items-center flex">
+                                💡 Refine idea below
                             </div>
                         </div>
                     </div>
@@ -144,6 +221,7 @@ export default function SprintBoard({
     rawIdea,
     marketResearch,
     productArchitecture,
+    ideaHistory = [],
     isResearching,
     isArchitecting,
     activeAgentName,
@@ -153,6 +231,47 @@ export default function SprintBoard({
     const [messageDraft, setMessageDraft] = useState("");
     const [isDebating] = useState(true);
     const textareaRef = React.useRef<HTMLTextAreaElement>(null);
+    const [isRefining, setIsRefining] = useState(false);
+    const [refinedIdea, setRefinedIdea] = useState<any>(null);
+
+    const handleAutoPivot = async () => {
+        if (!workspaceId) return;
+        setIsRefining(true);
+        try {
+            const res = await fetch(`http://localhost:8000/api/v1/workspaces/${workspaceId}/auto-pivot`, {
+                method: "POST",
+            });
+            if (res.ok) {
+                const data = await res.json();
+                setRefinedIdea(data);
+            } else {
+                console.error("Auto-pivot failed");
+            }
+        } catch (err) {
+            console.error(err);
+        } finally {
+            setIsRefining(false);
+        }
+    };
+
+    const handleAcceptPivot = async (improvedIdea: string) => {
+        if (!workspaceId) return;
+        setRefinedIdea(null);
+
+        try {
+            await fetch(`http://localhost:8000/api/v1/workspaces/${workspaceId}`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    raw_idea: improvedIdea,
+                    market_research: {}
+                }),
+            });
+            onRunResearch(improvedIdea);
+        } catch (err) {
+            console.error(err);
+        }
+    };
 
     const handleSend = () => {
         if (!messageDraft.trim() || !workspaceId) return;
@@ -317,6 +436,11 @@ export default function SprintBoard({
                                     viabilityNotes={marketResearch.viability_notes}
                                     isArchitecting={isArchitecting}
                                     onProceed={onRunArchitect}
+                                    onAutoPivot={handleAutoPivot}
+                                    isRefining={isRefining}
+                                    refinedIdea={refinedIdea}
+                                    onRejectPivot={() => setRefinedIdea(null)}
+                                    onAcceptPivot={handleAcceptPivot}
                                 />
                             )}
 

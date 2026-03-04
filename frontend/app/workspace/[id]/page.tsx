@@ -8,17 +8,83 @@ import DeliverablesSidebar from "@/components/dashboard/DeliverablesSidebar";
 import { useParams } from "next/navigation";
 import { PanelLeftOpen, PanelRightOpen, Archive, Settings as SettingsIcon } from "lucide-react";
 
-const ArchivesView = () => (
-    <div className="flex-1 flex flex-col items-center justify-center bg-background-dark animate-in fade-in duration-500">
-        <div className="size-16 rounded-2xl bg-surface-dark border border-border-dark flex items-center justify-center mb-4 shadow-xl">
-            <Archive className="text-slate-400 size-8" />
+const ArchivesView = ({ ideaHistory }: { ideaHistory: Record<string, unknown>[] }) => {
+    if (!ideaHistory || ideaHistory.length === 0) {
+        return (
+            <div className="flex-1 flex flex-col items-center justify-center bg-background-dark animate-in fade-in duration-500">
+                <div className="size-16 rounded-2xl bg-surface-dark border border-border-dark flex items-center justify-center mb-4 shadow-xl">
+                    <Archive className="text-slate-400 size-8" />
+                </div>
+                <h3 className="text-white text-lg font-bold mb-2">No iteration history yet</h3>
+                <p className="text-slate-400 text-sm max-w-sm text-center">
+                    Refine your idea manually or accept an AI Pivot in the Sprint Board to see previous versions here.
+                </p>
+            </div>
+        );
+    }
+
+    // Sort descending by timestamp (newest at the top)
+    const sortedHistory = [...ideaHistory].sort((a, b) => new Date(b.timestamp as string).getTime() - new Date(a.timestamp as string).getTime());
+
+    return (
+        <div className="flex-1 overflow-y-auto bg-background-dark p-8 animate-in fade-in duration-500 custom-scrollbar">
+            <div className="max-w-3xl mx-auto space-y-8">
+                <div className="flex items-center gap-3 border-b border-border-dark pb-4">
+                    <div className="size-10 rounded-xl bg-surface-dark border border-border-dark flex items-center justify-center">
+                        <span className="material-symbols-outlined text-slate-400 text-[20px]">history</span>
+                    </div>
+                    <div>
+                        <h2 className="text-white text-xl font-bold">Iteration History</h2>
+                        <p className="text-sm text-slate-400">Track the evolution of your startup idea over time.</p>
+                    </div>
+                </div>
+
+                <div className="relative border-l-2 border-slate-800 ml-4 pl-8 space-y-8">
+                    {sortedHistory.map((entry, idx) => {
+                        const isAI = entry.author === 'AI';
+                        const date = new Date(entry.timestamp as string);
+                        const formattedDate = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                        const formattedTime = date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+
+                        return (
+                            <div key={idx} className="relative group">
+                                {/* Timeline Node */}
+                                <div className={`absolute -left-[41px] size-5 rounded-full border-4 border-background-dark flex items-center justify-center mt-1.5 ${isAI ? 'bg-accent-purple' : 'bg-slate-500'}`}>
+                                </div>
+
+                                {/* Content Card */}
+                                <div className="bg-surface-dark border border-border-dark rounded-xl p-5 shadow-lg group-hover:border-slate-600 transition-colors">
+                                    <div className="flex items-center justify-between mb-3 border-b border-border-dark pb-3">
+                                        <div className="flex items-center gap-2">
+                                            {isAI ? (
+                                                <span className="inline-flex items-center gap-1.5 rounded-full border border-accent-purple/30 bg-accent-purple/10 text-accent-purple px-2.5 py-0.5 text-xs font-bold">
+                                                    <span className="material-symbols-outlined text-[14px]">auto_awesome</span>
+                                                    AI Pivot
+                                                </span>
+                                            ) : (
+                                                <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-600 bg-slate-800 text-slate-300 px-2.5 py-0.5 text-xs font-bold">
+                                                    <span className="material-symbols-outlined text-[14px]">person</span>
+                                                    User Input
+                                                </span>
+                                            )}
+                                        </div>
+                                        <div className="text-xs font-mono text-slate-500">
+                                            {formattedDate} - {formattedTime}
+                                        </div>
+                                    </div>
+
+                                    <p className="text-slate-300 text-sm leading-relaxed whitespace-pre-wrap">
+                                        {entry.idea as string}
+                                    </p>
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
+            </div>
         </div>
-        <h3 className="text-white text-lg font-bold mb-2">No archives yet</h3>
-        <p className="text-slate-400 text-sm max-w-sm text-center">
-            Completed sprints and generated assets will appear here for future reference.
-        </p>
-    </div>
-);
+    );
+};
 
 const SettingsView = () => (
     <div className="flex-1 flex flex-col items-center justify-center bg-background-dark animate-in fade-in duration-500">
@@ -55,7 +121,7 @@ export default function WorkspacePage() {
     const params = useParams();
     const id = params?.id as string;
 
-    const [workspace, setWorkspace] = useState<any>(null);
+    const [workspace, setWorkspace] = useState<Record<string, unknown> | null>(null);
     const [loading, setLoading] = useState(true);
     const [activeTab, setActiveTab] = useState("sprint_board");
     const [isDeliverablesOpen, setIsDeliverablesOpen] = useState(true);
@@ -120,7 +186,7 @@ export default function WorkspacePage() {
             } else {
                 console.error("Market research failed");
             }
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error("Error running market research:", error);
         } finally {
             setIsResearching(false);
@@ -143,7 +209,7 @@ export default function WorkspacePage() {
             } else {
                 console.error("Product architect failed");
             }
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error("Error running product architect:", error);
         } finally {
             setIsArchitecting(false);
@@ -162,11 +228,11 @@ export default function WorkspacePage() {
     return (
         <div className="flex flex-col h-screen overflow-hidden dark">
             <Header
-                name={workspace?.name}
+                name={workspace?.name as string | undefined}
                 activeTab={activeTab}
                 onChangeTab={setActiveTab}
                 onUpdateName={async (newName) => {
-                    setWorkspace((prev: any) => ({ ...prev, name: newName }));
+                    setWorkspace((prev: Record<string, unknown> | null) => prev ? { ...prev, name: newName } : null);
                     try {
                         const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}`, {
                             method: "PATCH",
@@ -202,9 +268,10 @@ export default function WorkspacePage() {
                     {activeTab === "sprint_board" && (
                         <SprintBoard
                             workspaceId={id}
-                            rawIdea={workspace?.raw_idea}
+                            rawIdea={workspace?.raw_idea as string | undefined}
                             marketResearch={workspace?.market_research}
                             productArchitecture={workspace?.product_architecture}
+                            ideaHistory={workspace?.idea_history as Record<string, unknown>[]}
                             activeAgentName={activeAgentName}
                             isResearching={isResearching}
                             isArchitecting={isArchitecting}
@@ -212,7 +279,7 @@ export default function WorkspacePage() {
                             onRunArchitect={handleRunArchitect}
                         />
                     )}
-                    {activeTab === "archives" && <ArchivesView />}
+                    {activeTab === "archives" && <ArchivesView ideaHistory={workspace?.idea_history as Record<string, unknown>[] || []} />}
                     {activeTab === "settings" && <SettingsView />}
                 </div>
 

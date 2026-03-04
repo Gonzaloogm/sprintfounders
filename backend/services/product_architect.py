@@ -83,6 +83,7 @@ async def run_product_architect(raw_idea: str, market_research: dict) -> Product
             "system_instruction": _SYSTEM_PROMPT,
             "response_mime_type": "application/json",
             "response_json_schema": ProductArchitectureResult.model_json_schema(),
+            "temperature": 0.1,
         },
     )
 
