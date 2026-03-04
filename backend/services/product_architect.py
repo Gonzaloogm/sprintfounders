@@ -90,3 +90,45 @@ async def run_product_architect(raw_idea: str, market_research: dict) -> Product
         raise ValueError("Gemini returned an empty response for product architecture.")
 
     return ProductArchitectureResult.model_validate_json(response.text)
+
+
+# ─── LangGraph Node ───────────────────────────────────────────────────────────
+
+async def product_architect_node(state: dict) -> dict:
+    """
+    LangGraph node wrapper for the Product Architect agent.
+    Reads raw_idea and market_research from state, runs the agent,
+    persists results to Supabase, and returns updated state fields.
+    """
+    from core.database import supabase, db_execute
+
+    workspace_id = state["workspace_id"]
+    raw_idea = state["raw_idea"]
+    market_research = state.get("market_research", {})
+
+    if not market_research:
+        return {
+            "errors": state.get("errors", []) + ["ProductArchitect: market_research is empty, cannot proceed."],
+        }
+
+    try:
+        # 1. Run the AI agent
+        result = await run_product_architect(raw_idea, market_research)
+        arch_data = result.model_dump()
+
+        # 2. Persist to Supabase (non-blocking)
+        await db_execute(
+            lambda: supabase.table("workspaces")
+            .update({"product_architecture": arch_data})
+            .eq("id", workspace_id)
+            .execute()
+        )
+
+        return {
+            "product_architecture": arch_data,
+        }
+
+    except Exception as exc:
+        return {
+            "errors": state.get("errors", []) + [f"ProductArchitect: {str(exc)}"],
+        }

@@ -106,3 +106,65 @@ async def run_market_research(raw_idea: str) -> MarketResearchResult:
         )
 
     return MarketResearchResult.model_validate_json(response.text)
+
+
+# ─── LangGraph Node ───────────────────────────────────────────────────────────
+
+async def market_researcher_node(state: dict) -> dict:
+    """
+    LangGraph node wrapper for the Market Research agent.
+    Reads raw_idea from state, runs the agent, persists results to Supabase,
+    auto-generates a project name if needed, and returns updated state fields.
+    """
+    from services.state import AgentState
+    from core.database import supabase, db_execute
+
+    workspace_id = state["workspace_id"]
+    raw_idea = state["raw_idea"]
+
+    try:
+        # 1. Run the AI agent
+        result = await run_market_research(raw_idea)
+        market_data = result.model_dump()
+
+        update_payload: dict = {"market_research": market_data, "raw_idea": raw_idea}
+
+        # 2. Auto-generate name if missing
+        current_name = state.get("name")
+        if not current_name or current_name in ["Unnamed Project", "New Project", "New Project Start"]:
+            api_key = os.getenv("GEMINI_API_KEY")
+            client = genai.Client(api_key=api_key)
+            title_prompt = (
+                f"Generate a concise, catchy 3-to-5 word project title for this startup idea. "
+                f"Return ONLY the title with no quotes or extra text: {raw_idea}"
+            )
+            name_response = await client.aio.models.generate_content(
+                model="gemini-2.5-flash",
+                contents=title_prompt,
+            )
+            if name_response.text:
+                generated_name = name_response.text.strip().strip('"')
+                update_payload["name"] = generated_name
+                state_update_name = generated_name
+            else:
+                state_update_name = current_name
+        else:
+            state_update_name = current_name
+
+        # 3. Persist to Supabase (non-blocking)
+        await db_execute(
+            lambda: supabase.table("workspaces")
+            .update(update_payload)
+            .eq("id", workspace_id)
+            .execute()
+        )
+
+        return {
+            "market_research": market_data,
+            "name": state_update_name,
+        }
+
+    except Exception as exc:
+        return {
+            "errors": state.get("errors", []) + [f"MarketResearcher: {str(exc)}"],
+        }
