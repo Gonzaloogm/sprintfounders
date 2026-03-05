@@ -267,6 +267,12 @@ export default function WorkspacePage() {
                 // Always hydrate the component with whatever state we got
                 setWorkspace(data);
 
+                if (data.current_phase === "Product Architect") {
+                    setActiveAgentName("Product Architect Agent");
+                } else {
+                    setActiveAgentName("Market Researcher");
+                }
+
                 const hasIdea = data.raw_idea && data.raw_idea !== 'New Project' && data.raw_idea.trim() !== '';
                 const missingResearch = !data.market_research || Object.keys(data.market_research).length === 0;
 
@@ -383,6 +389,18 @@ export default function WorkspacePage() {
         setIsArchitecting(true);
         setActiveAgentName("Product Architect Agent"); // Instantly swap UI view to Phase 2
         sessionStorage.setItem(`isArchitecting_${id}`, "true"); // Persist hydration flag
+
+        // Persist phase local state immediately
+        try {
+            await fetch(`http://localhost:8000/api/v1/workspaces/${id}/phase`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ current_phase: "Product Architect" })
+            });
+        } catch (error) {
+            console.error("Failed to persist phase transition:", error);
+        }
+
         architectAbortControllerRef.current = new AbortController();
         try {
             const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/architect`, {

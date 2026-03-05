@@ -25,6 +25,7 @@ router = APIRouter()
 class WorkspaceCreateResponse(BaseModel):
     id: str
     created_at: str
+    current_phase: str = "Market Research"
     idea_history: list[Dict[str, Any]] = []
 
 class RawIdeaRequest(BaseModel):
@@ -38,11 +39,15 @@ class WorkspaceUpdateRequest(BaseModel):
 class WorkspaceResponse(BaseModel):
     id: str
     created_at: str
+    current_phase: str = "Market Research"
     name: Optional[str] = None
     raw_idea: str
     market_research: Dict[str, Any]
     product_architecture: Optional[Dict[str, Any]] = None
     idea_history: list[Dict[str, Any]] = []
+
+class PhaseUpdateRequest(BaseModel):
+    current_phase: str
 
 class RestoreSnapshotRequest(BaseModel):
     raw_idea: str
@@ -61,11 +66,21 @@ async def create_workspace() -> WorkspaceCreateResponse:
     try:
         db_response = await db_execute(
             lambda: supabase.table("workspaces")
-            .insert({"raw_idea": "New Project", "market_research": {}, "idea_history": []})
+            .insert({
+                "raw_idea": "New Project", 
+                "market_research": {}, 
+                "idea_history": [],
+                "current_phase": "Market Research"
+            })
             .execute()
         )
         row = db_response.data[0]
-        return WorkspaceCreateResponse(id=row["id"], created_at=row["created_at"], idea_history=row.get("idea_history", []))
+        return WorkspaceCreateResponse(
+            id=row["id"], 
+            created_at=row["created_at"], 
+            current_phase=row.get("current_phase", "Market Research"),
+            idea_history=row.get("idea_history", [])
+        )
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
@@ -261,6 +276,34 @@ async def run_architect(
         if not db_response.data:
             raise HTTPException(status_code=404, detail="Workspace not found after architect")
 
+        return WorkspaceResponse(**db_response.data[0])
+    except Exception as exc:
+        if isinstance(exc, HTTPException):
+            raise exc
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+# ─── PUT /{id}/phase — Update Phase ──────────────────────────────────────────
+
+@router.put(
+    "/{workspace_id}/phase",
+    response_model=WorkspaceResponse,
+    summary="Update the active phase of the workspace locally in DB",
+)
+async def update_workspace_phase(
+    body: PhaseUpdateRequest,
+    workspace_id: str = Path(...)
+) -> WorkspaceResponse:
+    try:
+        db_response = await db_execute(
+            lambda: supabase.table("workspaces")
+            .update({"current_phase": body.current_phase})
+            .eq("id", workspace_id)
+            .execute()
+        )
+        if not db_response.data:
+            raise HTTPException(status_code=404, detail="Workspace not found")
+            
         return WorkspaceResponse(**db_response.data[0])
     except Exception as exc:
         if isinstance(exc, HTTPException):

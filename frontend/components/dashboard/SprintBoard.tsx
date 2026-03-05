@@ -670,10 +670,27 @@ export default function SprintBoard({
                                 <div className="size-16 rounded-2xl bg-surface-dark border border-border-dark flex items-center justify-center mb-4 shadow-xl">
                                     <span className="material-symbols-outlined text-[32px] text-slate-400 animate-pulse">hourglass_top</span>
                                 </div>
-                                <h3 className="text-white text-lg font-bold mb-2">Awaiting Viability Approval</h3>
-                                <p className="text-slate-400 text-sm max-w-sm text-center">
-                                    Switch to the Market Researcher tab to review the viability assessment and approve proceeding to architecture.
+                                <h3 className="text-white text-lg font-bold mb-2">Awaiting Architecture Generation</h3>
+                                <p className="text-slate-400 text-sm max-w-sm text-center mb-6">
+                                    Switch to the Market Researcher tab to review viability, or trigger the architecture generation manually if the process was interrupted.
                                 </p>
+                                <button
+                                    onClick={onRunArchitect}
+                                    disabled={isArchitecting}
+                                    className="px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg shadow-indigo-500/20 transition-all active:scale-[0.98] disabled:opacity-50 flex items-center gap-2"
+                                >
+                                    {isArchitecting ? (
+                                        <>
+                                            <span className="material-symbols-outlined animate-spin text-[18px]">sync</span>
+                                            Architecting MVP...
+                                        </>
+                                    ) : (
+                                        <>
+                                            <span className="material-symbols-outlined text-[18px]">architecture</span>
+                                            Generate Architecture
+                                        </>
+                                    )}
+                                </button>
                             </div>
                         ) : (
                             <div className="w-full space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
