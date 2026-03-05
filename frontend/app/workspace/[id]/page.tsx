@@ -20,7 +20,15 @@ interface MarketResearchData {
     viability_notes?: string;
 }
 
-const ArchivesView = ({ ideaHistory }: { ideaHistory: Record<string, unknown>[] }) => {
+const ArchivesView = ({
+    workspaceId,
+    ideaHistory,
+    onRestoreVersion
+}: {
+    workspaceId: string,
+    ideaHistory: Record<string, unknown>[],
+    onRestoreVersion: (snapshot: Record<string, unknown>) => void
+}) => {
 
     const mdComponents: Record<string, React.ElementType> = {
         h1: ({ node, ...props }: Record<string, unknown>) => <h1 className="text-white font-bold text-xl mt-4 mb-2" {...props} />,
@@ -85,38 +93,52 @@ const ArchivesView = ({ ideaHistory }: { ideaHistory: Record<string, unknown>[] 
                                 key={entry.timestamp as string}
                                 className="bg-surface-dark border border-border-dark rounded-xl overflow-hidden shadow-lg"
                             >
-                                <AccordionTrigger className="px-5 py-4 hover:no-underline hover:bg-white/[0.02] transition-colors">
-                                    <div className="flex items-center justify-between w-full pr-4">
-                                        <div className="flex items-center gap-4">
-                                            <div className="text-left">
-                                                <h3 className="text-white font-bold text-base">Iteration {chronologicalNumber}</h3>
-                                                <div className="text-xs font-mono text-slate-500 mt-1">
-                                                    {formattedDate} - {formattedTime}
+                                <div className="flex items-center w-full pr-4 group">
+                                    <AccordionTrigger className="px-5 py-4 hover:no-underline hover:bg-white/[0.02] transition-colors flex-1">
+                                        <div className="flex items-center justify-between w-full pr-4">
+                                            <div className="flex items-center gap-4">
+                                                <div className="text-left">
+                                                    <h3 className="text-white font-bold text-base">Iteration {chronologicalNumber}</h3>
+                                                    <div className="text-xs font-mono text-slate-500 mt-1">
+                                                        {formattedDate} - {formattedTime}
+                                                    </div>
                                                 </div>
+                                                {isAI ? (
+                                                    <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-500/40 bg-violet-500/15 text-violet-300 px-2.5 py-0.5 text-xs font-bold">
+                                                        <span className="material-symbols-outlined text-[14px]">auto_awesome</span>
+                                                        {entry.author as string || '✨ AI Pivot'}
+                                                    </span>
+                                                ) : (
+                                                    <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-600 bg-slate-800/80 text-slate-400 px-2.5 py-0.5 text-xs font-bold">
+                                                        <span className="material-symbols-outlined text-[14px]">person</span>
+                                                        {entry.author as string || '👤 Manual Input'}
+                                                    </span>
+                                                )}
                                             </div>
-                                            {isAI ? (
-                                                <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-500/40 bg-violet-500/15 text-violet-300 px-2.5 py-0.5 text-xs font-bold">
-                                                    <span className="material-symbols-outlined text-[14px]">auto_awesome</span>
-                                                    {entry.author as string || '✨ AI Pivot'}
-                                                </span>
-                                            ) : (
-                                                <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-600 bg-slate-800/80 text-slate-400 px-2.5 py-0.5 text-xs font-bold">
-                                                    <span className="material-symbols-outlined text-[14px]">person</span>
-                                                    {entry.author as string || '👤 Manual Input'}
-                                                </span>
+
+                                            {score !== undefined && (
+                                                <div className={`px-3 py-1 rounded-md text-sm font-bold border ${score > 75 ? 'bg-green-500/10 text-green-400 border-green-500/20' :
+                                                    score >= 40 ? 'bg-amber-500/10 text-amber-400 border-amber-500/20' :
+                                                        'bg-red-500/10 text-red-400 border-red-500/20'
+                                                    }`}>
+                                                    Score: {score}/100
+                                                </div>
                                             )}
                                         </div>
+                                    </AccordionTrigger>
 
-                                        {score !== undefined && (
-                                            <div className={`px-3 py-1 rounded-md text-sm font-bold border ${score > 75 ? 'bg-green-500/10 text-green-400 border-green-500/20' :
-                                                score >= 40 ? 'bg-amber-500/10 text-amber-400 border-amber-500/20' :
-                                                    'bg-red-500/10 text-red-400 border-red-500/20'
-                                                }`}>
-                                                Score: {score}/100
-                                            </div>
-                                        )}
-                                    </div>
-                                </AccordionTrigger>
+                                    {reversedIdx !== 0 && (
+                                        <button
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                onRestoreVersion(entry);
+                                            }}
+                                            className="ml-4 z-10 px-3 py-1 bg-surface-dark border border-slate-600 hover:border-slate-400 text-slate-300 hover:text-white rounded-md text-sm font-bold transition-colors shadow-sm"
+                                        >
+                                            Restore this Version
+                                        </button>
+                                    )}
+                                </div>
 
                                 <AccordionContent className="px-5 pb-5 border-t border-border-dark pt-5 bg-background-dark/30">
                                     <div className="space-y-6">
@@ -283,6 +305,33 @@ export default function WorkspacePage() {
         setIsResearching(false); // Immediate UI release
     };
 
+    const handleRestoreVersion = async (snapshot: Record<string, unknown>) => {
+        setIsWorkspaceBusy(true);
+        try {
+            const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/restore`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    raw_idea: snapshot.raw_idea || snapshot.idea,
+                    market_research: snapshot.market_research || {},
+                    total_viability_score: snapshot.total_viability_score
+                })
+            });
+
+            if (res.ok) {
+                const updatedWorkspace = await res.json();
+                setWorkspace(updatedWorkspace);
+                setActiveTab("sprint_board");
+            } else {
+                console.error("Failed to restore version.");
+            }
+        } catch (error) {
+            console.error("Error restoring version:", error);
+        } finally {
+            setIsWorkspaceBusy(false);
+        }
+    };
+
     // HITL Phase 1: Run Market Research only
     const handleRunResearch = async (idea: string): Promise<void> => {
         setIsResearching(true);
@@ -427,7 +476,13 @@ export default function WorkspacePage() {
                             setIsWorkspaceBusy={setIsWorkspaceBusy}
                         />
                     )}
-                    {activeTab === "archives" && <ArchivesView ideaHistory={workspace?.idea_history as Record<string, unknown>[] || []} />}
+                    {activeTab === "archives" && (
+                        <ArchivesView
+                            workspaceId={id}
+                            ideaHistory={workspace?.idea_history as Record<string, unknown>[] || []}
+                            onRestoreVersion={handleRestoreVersion}
+                        />
+                    )}
                     {activeTab === "settings" && <SettingsView />}
                 </div>
 

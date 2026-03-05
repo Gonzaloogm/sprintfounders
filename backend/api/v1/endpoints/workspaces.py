@@ -44,6 +44,11 @@ class WorkspaceResponse(BaseModel):
     product_architecture: Optional[Dict[str, Any]] = None
     idea_history: list[Dict[str, Any]] = []
 
+class RestoreSnapshotRequest(BaseModel):
+    raw_idea: str
+    market_research: Dict[str, Any]
+    total_viability_score: Optional[int] = None
+
 
 # ─── POST / — Create empty workspace ─────────────────────────────────────────
 
@@ -586,6 +591,69 @@ async def run_sprint(
             raise HTTPException(status_code=404, detail="Workspace not found after sprint")
 
         return WorkspaceResponse(**db_response.data[0])
+    except Exception as exc:
+        if isinstance(exc, HTTPException):
+            raise exc
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+# ─── POST /{id}/restore — Restore a previous iteration ───────────────────────
+
+@router.post(
+    "/{workspace_id}/restore",
+    response_model=WorkspaceResponse,
+    summary="Restore a previous iteration from history",
+)
+async def restore_workspace_version(
+    body: RestoreSnapshotRequest,
+    workspace_id: str = Path(...)
+) -> WorkspaceResponse:
+    """
+    Overwrites the current active state with a historical snapshot, 
+    and immutably appends a new restore-tagged iteration to the history.
+    """
+    try:
+        # Fetch current workspace to get the history
+        db_fetch = await db_execute(
+            lambda: supabase.table("workspaces")
+            .select("*")
+            .eq("id", workspace_id)
+            .execute()
+        )
+        if not db_fetch.data:
+            raise HTTPException(status_code=404, detail="Workspace not found")
+        
+        workspace_data = db_fetch.data[0]
+        idea_history = workspace_data.get("idea_history", [])
+
+        # Create the new immutable restored snapshot entry
+        import datetime
+        restored_entry = {
+            "timestamp": datetime.datetime.utcnow().isoformat() + "Z",
+            "author": "🔄 Restored Version",
+            "raw_idea": body.raw_idea,
+            "total_viability_score": body.total_viability_score,
+            "market_research": body.market_research
+        }
+        idea_history.append(restored_entry)
+
+        # Update the database
+        await db_execute(
+            lambda: supabase.table("workspaces")
+            .update({
+                "raw_idea": body.raw_idea,
+                "market_research": body.market_research,
+                "idea_history": idea_history
+            })
+            .eq("id", workspace_id)
+            .execute()
+        )
+
+        workspace_data["raw_idea"] = body.raw_idea
+        workspace_data["market_research"] = body.market_research
+        workspace_data["idea_history"] = idea_history
+
+        return WorkspaceResponse(**workspace_data)
     except Exception as exc:
         if isinstance(exc, HTTPException):
             raise exc
