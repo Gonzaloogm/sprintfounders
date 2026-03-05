@@ -294,6 +294,7 @@ export default function SprintBoard({
     const [isDebating] = useState(true);
     const textareaRef = React.useRef<HTMLTextAreaElement>(null);
     const [isRefining, setIsRefining] = useState(false);
+    const [isAcceptingPivot, setIsAcceptingPivot] = useState(false);
     const [refinedIdea, setRefinedIdea] = useState<any>(null);
 
     const handleAutoPivot = async () => {
@@ -318,7 +319,7 @@ export default function SprintBoard({
 
     const handleAcceptPivot = async (improvedIdea: string) => {
         if (!workspaceId) return;
-        setRefinedIdea(null);
+        setIsAcceptingPivot(true);
 
         try {
             const res = await fetch(`http://localhost:8000/api/v1/workspaces/${workspaceId}/accept-pivot`, {
@@ -331,12 +332,15 @@ export default function SprintBoard({
 
             if (res.ok) {
                 const data = await res.json();
+                setRefinedIdea(null);
                 if (onUpdateWorkspace) onUpdateWorkspace(data);
             } else {
                 console.error("Failed to accept pivot:", await res.text());
             }
         } catch (err) {
             console.error(err);
+        } finally {
+            setIsAcceptingPivot(false);
         }
     };
 
@@ -412,7 +416,11 @@ export default function SprintBoard({
         URL.revokeObjectURL(url);
     };
 
-    const isProcessing = isResearching || isArchitecting;
+    const isFullReanalyzing = isAcceptingPivot;
+    const isPivoting = isRefining;
+    const isInitialLoading = isResearching && (!marketResearch || !marketResearch.icp);
+    const isManualRefining = isResearching && !!marketResearch?.icp;
+    const isProcessing = isResearching || isArchitecting || isPivoting || isFullReanalyzing;
     const hasViability = marketResearch?.viability_score !== undefined;
 
     return (
@@ -440,26 +448,35 @@ export default function SprintBoard({
             </div>
 
             {/* Content Area */}
-            <div className="flex-1 overflow-y-auto p-6 pb-24 space-y-6 flex flex-col relative">
+            <div className="flex-1 overflow-y-auto p-6 pb-24 space-y-6 flex flex-col relative w-full items-center">
 
-                {isResearching ? (
+                {/* Strictly Isolated Overlays */}
+                {isArchitecting && (
+                    <div className="sticky top-0 z-20 w-full max-w-3xl mx-auto flex items-center justify-center gap-3 bg-surface-dark border border-border-dark p-3 rounded-xl shadow-2xl mb-4 text-sm font-bold text-white animate-in slide-in-from-top-4 duration-500">
+                        <span className="material-symbols-outlined text-[20px] text-primary animate-spin">architecture</span>
+                        Architecting the MVP...
+                    </div>
+                )}
+
+                {isPivoting && (
+                    <div className="sticky top-0 z-20 w-full max-w-3xl mx-auto flex items-center justify-center gap-3 bg-surface-dark border border-border-dark p-3 rounded-xl shadow-2xl mb-4 text-sm font-bold text-white animate-in slide-in-from-top-4 duration-500">
+                        <span className="material-symbols-outlined text-[20px] text-accent-purple animate-spin">sync</span>
+                        Strategizing Pivot...
+                    </div>
+                )}
+
+                {isInitialLoading || isFullReanalyzing ? (
                     <div className="flex-1 flex flex-col items-center justify-center opacity-70 animate-in fade-in zoom-in-95 duration-500">
                         <div className="size-16 rounded-2xl bg-surface-dark border border-border-dark flex items-center justify-center mb-4 shadow-xl">
                             <span className="material-symbols-outlined text-[32px] text-accent-purple animate-spin">sync</span>
                         </div>
-                        <h3 className="text-white text-lg font-bold mb-2">Running Market Research...</h3>
+                        <h3 className="text-white text-lg font-bold mb-2">
+                            {isFullReanalyzing ? "Re-Analyzing Market Viability..." : "Analyzing Market Viability..."}
+                        </h3>
                         <p className="text-slate-400 text-sm max-w-sm text-center">
-                            Analyzing competitors, estimating market size, and calculating viability score.
-                        </p>
-                    </div>
-                ) : isArchitecting ? (
-                    <div className="flex-1 flex flex-col items-center justify-center opacity-70 animate-in fade-in zoom-in-95 duration-500">
-                        <div className="size-16 rounded-2xl bg-surface-dark border border-border-dark flex items-center justify-center mb-4 shadow-xl">
-                            <span className="material-symbols-outlined text-[32px] text-primary animate-bounce">architecture</span>
-                        </div>
-                        <h3 className="text-white text-lg font-bold mb-2">Architecting the MVP...</h3>
-                        <p className="text-slate-400 text-sm max-w-sm text-center">
-                            Defining strict scope, selecting tech stack, and generating the roadmap.
+                            {isFullReanalyzing
+                                ? "Re-evaluating competitors, estimating market size, and calculating a new viability score for your pivot."
+                                : "Analyzing competitors, estimating market size, and calculating viability score."}
                         </p>
                     </div>
                 ) : (!marketResearch || !marketResearch.icp) ? (
@@ -674,17 +691,7 @@ export default function SprintBoard({
                             </div>
                         )}
                     </div>
-                ) : (
-                    <div className="flex-1 flex flex-col items-center justify-center opacity-70 animate-in fade-in zoom-in-95 duration-500">
-                        <div className="size-16 rounded-2xl bg-surface-dark border border-border-dark flex items-center justify-center mb-4 shadow-xl">
-                            <span className="material-symbols-outlined text-[32px] text-slate-400">visibility_off</span>
-                        </div>
-                        <h3 className="text-white text-lg font-bold mb-2">Detailed View Not Available</h3>
-                        <p className="text-slate-400 text-sm max-w-sm text-center">
-                            This agent has not published any specific dashboard blocks yet.
-                        </p>
-                    </div>
-                )}
+                ) : null}
             </div>
 
             {/* Input Area */}
