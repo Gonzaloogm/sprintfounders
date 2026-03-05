@@ -14,7 +14,7 @@ interface SprintBoardProps {
     isResearching: boolean;
     isArchitecting: boolean;
     activeAgentName: string;
-    onRunResearch: (idea: string) => void;
+    onRunResearch: (idea: string) => Promise<void> | void;
     onRunArchitect: () => void;
     onUpdateWorkspace?: (workspace: any) => void;
 }
@@ -296,6 +296,7 @@ export default function SprintBoard({
     const [isRefining, setIsRefining] = useState(false);
     const [isAcceptingPivot, setIsAcceptingPivot] = useState(false);
     const [refinedIdea, setRefinedIdea] = useState<any>(null);
+    const [inputError, setInputError] = useState("");
 
     const handleAutoPivot = async () => {
         if (!workspaceId) return;
@@ -308,10 +309,16 @@ export default function SprintBoard({
                 const data = await res.json();
                 setRefinedIdea(data);
             } else {
-                console.error("Auto-pivot failed");
+                const errData = await res.json().catch(() => ({}));
+                const errorMessage = errData.detail || "Auto-pivot failed";
+                if (res.status === 400) {
+                    console.warn(`Auto-pivot validation: ${errorMessage}`);
+                } else {
+                    console.error(`Auto-pivot error: ${res.status}`);
+                }
             }
-        } catch (err) {
-            console.error(err);
+        } catch (err: any) {
+            console.error("Auto-pivot network error:", err.message || err);
         } finally {
             setIsRefining(false);
         }
@@ -335,23 +342,45 @@ export default function SprintBoard({
                 setRefinedIdea(null);
                 if (onUpdateWorkspace) onUpdateWorkspace(data);
             } else {
-                console.error("Failed to accept pivot:", await res.text());
+                const errData = await res.json().catch(() => ({}));
+                const errorMessage = errData.detail || "Failed to accept pivot";
+                if (res.status === 400) {
+                    console.warn(`Accept pivot validation: ${errorMessage}`);
+                } else {
+                    console.error(`Accept pivot error: ${res.status} - ${errorMessage}`);
+                }
             }
-        } catch (err) {
-            console.error(err);
+        } catch (err: any) {
+            console.error("Accept pivot network error:", err.message || err);
         } finally {
             setIsAcceptingPivot(false);
         }
     };
 
-    const handleSend = () => {
-        if (!messageDraft.trim() || !workspaceId) return;
+    const handleSend = async () => {
+        const text = messageDraft.trim();
+        if (!text || !workspaceId) return;
+
+        // Frontend Fast-Fail Validation
+        const distinctWords = new Set(text.toLowerCase().split(/\s+/)).size;
+        if (text.length < 10 || distinctWords < 2) {
+            setInputError("Please enter a valid, descriptive input.");
+            return;
+        }
+
         const ideaToSubmit = (marketResearch && rawIdea)
             ? `${rawIdea}\n\nAdditional Context: ${messageDraft}`
             : messageDraft;
-        setMessageDraft("");
-        if (textareaRef.current) textareaRef.current.style.height = 'auto';
-        onRunResearch(ideaToSubmit);
+
+        if (inputError) setInputError("");
+
+        try {
+            await onRunResearch(ideaToSubmit);
+            setMessageDraft("");
+            if (textareaRef.current) textareaRef.current.style.height = 'auto';
+        } catch (err: any) {
+            setInputError(err.message || "An unexpected error occurred.");
+        }
     };
 
     const handleExport = () => {
@@ -696,6 +725,12 @@ export default function SprintBoard({
 
             {/* Input Area */}
             <div className="p-4 border-t border-border-dark bg-surface-dark z-10">
+                {inputError && (
+                    <div className="mb-3 px-4 py-3 bg-red-500/10 border border-red-500/20 text-red-500 text-sm rounded-xl animate-in fade-in slide-in-from-bottom-2 flex items-center gap-3">
+                        <span className="material-symbols-outlined text-[18px]">error</span>
+                        <span className="font-medium">{inputError}</span>
+                    </div>
+                )}
                 <div className="flex items-end gap-3 bg-background-dark p-2 rounded-xl border border-border-dark focus-within:border-primary/50 transition-colors">
                     <textarea
                         ref={textareaRef}
@@ -706,6 +741,7 @@ export default function SprintBoard({
                         disabled={!isDebating || isProcessing}
                         onChange={(e) => {
                             setMessageDraft(e.target.value);
+                            if (inputError) setInputError("");
                             if (textareaRef.current) {
                                 textareaRef.current.style.height = "auto";
                                 textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`;

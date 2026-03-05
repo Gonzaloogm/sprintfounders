@@ -274,7 +274,7 @@ export default function WorkspacePage() {
     }, [id]);
 
     // HITL Phase 1: Run Market Research only
-    const handleRunResearch = async (idea: string) => {
+    const handleRunResearch = async (idea: string): Promise<void> => {
         setIsResearching(true);
         try {
             const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/research`, {
@@ -286,14 +286,28 @@ export default function WorkspacePage() {
                 const data = await res.json();
                 setWorkspace(data);
             } else {
-                const errorData = await res.text();
-                console.error(`Market research failed: ${res.status} - ${errorData}`);
+                const errorData = await res.json().catch(() => ({}));
+                const errorMessage = errorData.detail || `Market research failed: ${res.status}`;
+
+                // If it's our 400 Guardrail validation error, warn silently and throw to UI
+                if (res.status === 400) {
+                    console.warn("Guardrail Validation Blocked:", errorMessage);
+                    const err = new Error(errorMessage);
+                    (err as any).isValidation = true;
+                    throw err;
+                }
+
+                console.error(errorMessage);
+                throw new Error("An unexpected error occurred during research.");
             }
         } catch (error: any) {
-            console.error("Error running market research:", error.message || error);
-            if (error.response) {
-                console.error("Backend Error Data:", error.response);
+            if (!error.isValidation) {
+                console.error("Error running market research:", error.message || error);
+                if (error.response) {
+                    console.error("Backend Error Data:", error.response);
+                }
             }
+            throw error;
         } finally {
             setIsResearching(false);
         }

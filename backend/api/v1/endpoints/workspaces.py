@@ -15,6 +15,7 @@ from services.strategist import run_auto_pivot, IdeaRefinement
 from services.market_researcher import market_researcher_node
 from services.product_architect import product_architect_node
 from services.orchestrator import run_sprint_graph
+from services.guardrail import validate_input
 
 router = APIRouter()
 
@@ -101,11 +102,14 @@ async def run_research(
 ) -> WorkspaceResponse:
     """
     HITL Phase 1: Runs the Market Researcher node only.
-    Returns the workspace with viability_score/level/notes for the user
-    to review before deciding whether to proceed to Product Architecture.
     """
     if not body.raw_idea.strip():
         raise HTTPException(status_code=422, detail="raw_idea cannot be empty.")
+
+    # 1. LLM Guardrail Check
+    validation = await validate_input(body.raw_idea)
+    if not validation.valid:
+        raise HTTPException(status_code=400, detail=validation.message)
 
     try:
         # IMMEDIATELY Persist the incoming state so the frontend doesn't F5 into a blank project
