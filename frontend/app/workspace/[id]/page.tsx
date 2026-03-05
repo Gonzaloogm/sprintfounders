@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Header from "@/components/dashboard/Header";
 import AgentSidebar from "@/components/dashboard/AgentSidebar";
 import SprintBoard from "@/components/dashboard/SprintBoard";
@@ -273,14 +273,26 @@ export default function WorkspacePage() {
         return () => clearTimeout(timeoutId);
     }, [id]);
 
+    const researchAbortControllerRef = React.useRef<AbortController | null>(null);
+    const architectAbortControllerRef = React.useRef<AbortController | null>(null);
+
+    const [isWorkspaceBusy, setIsWorkspaceBusy] = useState(false);
+
+    const handleCancelResearch = () => {
+        if (researchAbortControllerRef.current) researchAbortControllerRef.current.abort();
+        setIsResearching(false); // Immediate UI release
+    };
+
     // HITL Phase 1: Run Market Research only
     const handleRunResearch = async (idea: string): Promise<void> => {
         setIsResearching(true);
+        researchAbortControllerRef.current = new AbortController();
         try {
             const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/research`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ raw_idea: idea }),
+                signal: researchAbortControllerRef.current.signal
             });
             if (res.ok) {
                 const data = await res.json();
@@ -301,6 +313,10 @@ export default function WorkspacePage() {
                 throw new Error("An unexpected error occurred during research.");
             }
         } catch (error: any) {
+            if (error.name === 'AbortError') {
+                console.log("Market research cancelled by user.");
+                return;
+            }
             if (!error.isValidation) {
                 console.error("Error running market research:", error.message || error);
                 if (error.response) {
@@ -316,21 +332,27 @@ export default function WorkspacePage() {
     // HITL Phase 2: User approved viability → run Product Architect
     const handleRunArchitect = async () => {
         setIsArchitecting(true);
+        setActiveAgentName("Product Architect Agent"); // Instantly swap UI view to Phase 2
         sessionStorage.setItem(`isArchitecting_${id}`, "true"); // Persist hydration flag
+        architectAbortControllerRef.current = new AbortController();
         try {
             const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/architect`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
+                signal: architectAbortControllerRef.current.signal
             });
             if (res.ok) {
                 const data = await res.json();
                 setWorkspace(data);
-                setActiveAgentName("Product Architect Agent");
             } else {
                 console.error("Product architect failed");
             }
-        } catch (error: unknown) {
-            console.error("Error running product architect:", error);
+        } catch (error: any) {
+            if (error.name === 'AbortError') {
+                console.log("Product architecture cancelled by user.");
+            } else {
+                console.error("Error running product architect:", error);
+            }
         } finally {
             setIsArchitecting(false);
             sessionStorage.removeItem(`isArchitecting_${id}`);
@@ -350,6 +372,7 @@ export default function WorkspacePage() {
             <Header
                 name={workspace?.name as string | undefined}
                 activeTab={activeTab}
+                isBusy={isWorkspaceBusy || isResearching || isArchitecting}
                 onChangeTab={setActiveTab}
                 onUpdateName={async (newName) => {
                     setWorkspace((prev: Record<string, unknown> | null) => prev ? { ...prev, name: newName } : null);
@@ -400,6 +423,8 @@ export default function WorkspacePage() {
                             onRunResearch={handleRunResearch}
                             onRunArchitect={handleRunArchitect}
                             onUpdateWorkspace={setWorkspace}
+                            onCancelResearch={handleCancelResearch}
+                            setIsWorkspaceBusy={setIsWorkspaceBusy}
                         />
                     )}
                     {activeTab === "archives" && <ArchivesView ideaHistory={workspace?.idea_history as Record<string, unknown>[] || []} />}

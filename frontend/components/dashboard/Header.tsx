@@ -7,11 +7,12 @@ import { useState } from 'react';
 interface HeaderProps {
     name?: string;
     activeTab?: string;
+    isBusy?: boolean;
     onChangeTab?: (tab: string) => void;
     onUpdateName?: (newName: string) => void;
 }
 
-export default function Header({ name, activeTab = 'sprint_board', onChangeTab, onUpdateName }: HeaderProps) {
+export default function Header({ name, activeTab = 'sprint_board', isBusy = false, onChangeTab, onUpdateName }: HeaderProps) {
     const router = useRouter();
     const [isCreating, setIsCreating] = useState(false);
 
@@ -99,7 +100,7 @@ export default function Header({ name, activeTab = 'sprint_board', onChangeTab, 
                 </div>
 
                 {/* Navigation — Dashboard text button + workspace tabs */}
-                <nav className="hidden lg:flex items-center gap-1 bg-background-dark/50 p-1 rounded-lg border border-border-dark">
+                <nav className={`hidden lg:flex items-center gap-1 bg-background-dark/50 p-1 rounded-lg border border-border-dark ${isBusy ? 'pointer-events-none opacity-50 cursor-not-allowed select-none transition-opacity' : ''}`}>
                     <Link
                         href="/dashboard"
                         className="px-3 py-1.5 rounded-md text-sm font-medium border border-border-dark text-slate-300 hover:text-white hover:bg-white/5 transition-colors mr-1"

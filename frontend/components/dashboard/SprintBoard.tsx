@@ -17,6 +17,8 @@ interface SprintBoardProps {
     onRunResearch: (idea: string) => Promise<void> | void;
     onRunArchitect: () => void;
     onUpdateWorkspace?: (workspace: any) => void;
+    onCancelResearch?: () => void;
+    setIsWorkspaceBusy: (busy: boolean) => void;
 }
 
 // ─── Viability Traffic Light Component ───────────────────────────────────────
@@ -289,21 +291,39 @@ export default function SprintBoard({
     onRunResearch,
     onRunArchitect,
     onUpdateWorkspace,
+    onCancelResearch,
+    setIsWorkspaceBusy,
 }: SprintBoardProps) {
     const [messageDraft, setMessageDraft] = useState("");
     const [isDebating] = useState(true);
     const textareaRef = React.useRef<HTMLTextAreaElement>(null);
+    const pivotAbortControllerRef = React.useRef<AbortController | null>(null);
+
     const [isRefining, setIsRefining] = useState(false);
     const [isAcceptingPivot, setIsAcceptingPivot] = useState(false);
     const [refinedIdea, setRefinedIdea] = useState<any>(null);
     const [inputError, setInputError] = useState("");
 
+    const handleCancelGeneration = () => {
+        if (isResearching && onCancelResearch) {
+            onCancelResearch();
+        } else if (isRefining || isAcceptingPivot) {
+            if (pivotAbortControllerRef.current) pivotAbortControllerRef.current.abort();
+            setIsRefining(false);
+            setIsAcceptingPivot(false);
+            setIsWorkspaceBusy(false);
+        }
+    };
+
     const handleAutoPivot = async () => {
         if (!workspaceId) return;
         setIsRefining(true);
+        setIsWorkspaceBusy(true);
+        pivotAbortControllerRef.current = new AbortController();
         try {
             const res = await fetch(`http://localhost:8000/api/v1/workspaces/${workspaceId}/auto-pivot`, {
                 method: "POST",
+                signal: pivotAbortControllerRef.current.signal
             });
             if (res.ok) {
                 const data = await res.json();
@@ -318,15 +338,22 @@ export default function SprintBoard({
                 }
             }
         } catch (err: any) {
-            console.error("Auto-pivot network error:", err.message || err);
+            if (err.name === 'AbortError') {
+                console.log("Auto-pivot cancelled by user.");
+            } else {
+                console.error("Auto-pivot network error:", err.message || err);
+            }
         } finally {
             setIsRefining(false);
+            setIsWorkspaceBusy(false);
         }
     };
 
     const handleAcceptPivot = async (improvedIdea: string) => {
         if (!workspaceId) return;
         setIsAcceptingPivot(true);
+        setIsWorkspaceBusy(true);
+        pivotAbortControllerRef.current = new AbortController();
 
         try {
             const res = await fetch(`http://localhost:8000/api/v1/workspaces/${workspaceId}/accept-pivot`, {
@@ -335,6 +362,7 @@ export default function SprintBoard({
                 body: JSON.stringify({
                     raw_idea: improvedIdea
                 }),
+                signal: pivotAbortControllerRef.current.signal
             });
 
             if (res.ok) {
@@ -351,9 +379,14 @@ export default function SprintBoard({
                 }
             }
         } catch (err: any) {
-            console.error("Accept pivot network error:", err.message || err);
+            if (err.name === 'AbortError') {
+                console.log("Accept pivot cancelled by user.");
+            } else {
+                console.error("Accept pivot network error:", err.message || err);
+            }
         } finally {
             setIsAcceptingPivot(false);
+            setIsWorkspaceBusy(false);
         }
     };
 
@@ -724,59 +757,65 @@ export default function SprintBoard({
             </div>
 
             {/* Input Area */}
-            <div className="p-4 border-t border-border-dark bg-surface-dark z-10">
-                {inputError && (
-                    <div className="mb-3 px-4 py-3 bg-red-500/10 border border-red-500/20 text-red-500 text-sm rounded-xl animate-in fade-in slide-in-from-bottom-2 flex items-center gap-3">
-                        <span className="material-symbols-outlined text-[18px]">error</span>
-                        <span className="font-medium">{inputError}</span>
-                    </div>
-                )}
-                <div className="flex items-end gap-3 bg-background-dark p-2 rounded-xl border border-border-dark focus-within:border-primary/50 transition-colors">
-                    <textarea
-                        ref={textareaRef}
-                        className="w-full bg-transparent border-none text-white placeholder:text-slate-600 focus:ring-0 focus:outline-none resize-none py-2 text-sm max-h-48 overflow-y-auto disabled:opacity-50"
-                        placeholder={isProcessing ? "Agent is working..." : marketResearch?.icp ? "Refine your idea or add more context..." : !rawIdea || rawIdea === "New Project" ? "Describe your startup idea to start the sprint..." : "Submit to analyze..."}
-                        rows={1}
-                        value={messageDraft}
-                        disabled={!isDebating || isProcessing}
-                        onChange={(e) => {
-                            setMessageDraft(e.target.value);
-                            if (inputError) setInputError("");
-                            if (textareaRef.current) {
-                                textareaRef.current.style.height = "auto";
-                                textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`;
-                            }
-                        }}
-                        onKeyDown={(e) => {
-                            if (e.key === 'Enter' && !e.shiftKey) {
-                                e.preventDefault();
-                                handleSend();
-                            }
-                        }}
-                    />
-
-                    {isProcessing ? (
-                        <div className="p-2 bg-amber-500/80 text-white rounded-lg shadow-[0_0_15px_rgba(245,158,11,0.5)] animate-pulse cursor-not-allowed" title="Processing...">
-                            <span className="material-symbols-outlined text-[20px] animate-spin">sync</span>
+            {activeAgentName === "Market Researcher" && (
+                <div className="p-4 border-t border-border-dark bg-surface-dark z-10">
+                    {inputError && (
+                        <div className="mb-3 px-4 py-3 bg-red-500/10 border border-red-500/20 text-red-500 text-sm rounded-xl animate-in fade-in slide-in-from-bottom-2 flex items-center gap-3">
+                            <span className="material-symbols-outlined text-[18px]">error</span>
+                            <span className="font-medium">{inputError}</span>
                         </div>
-                    ) : (
-                        <button
-                            onClick={handleSend}
-                            disabled={!messageDraft.trim() || !isDebating}
-                            className="p-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg shadow-lg shadow-indigo-500/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                            title="Send context"
-                        >
-                            <span className="material-symbols-outlined text-[20px]">send</span>
-                        </button>
                     )}
+                    <div className="flex items-end gap-3 bg-background-dark p-2 rounded-xl border border-border-dark focus-within:border-primary/50 transition-colors">
+                        <textarea
+                            ref={textareaRef}
+                            className="w-full bg-transparent border-none text-white placeholder:text-slate-600 focus:ring-0 focus:outline-none resize-none py-2 text-sm max-h-48 overflow-y-auto disabled:opacity-50"
+                            placeholder={isProcessing ? "Agent is working..." : marketResearch?.icp ? "Refine your idea or add more context..." : !rawIdea || rawIdea === "New Project" ? "Describe your startup idea to start the sprint..." : "Submit to analyze..."}
+                            rows={1}
+                            value={messageDraft}
+                            disabled={!isDebating || isProcessing}
+                            onChange={(e) => {
+                                setMessageDraft(e.target.value);
+                                if (inputError) setInputError("");
+                                if (textareaRef.current) {
+                                    textareaRef.current.style.height = "auto";
+                                    textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`;
+                                }
+                            }}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter' && !e.shiftKey) {
+                                    e.preventDefault();
+                                    handleSend();
+                                }
+                            }}
+                        />
+
+                        {isProcessing ? (
+                            <button
+                                onClick={handleCancelGeneration}
+                                className="p-2 bg-red-600 hover:bg-red-500 text-white rounded-lg shadow-lg shadow-red-500/20 transition-colors animate-pulse"
+                                title="Stop Generation"
+                            >
+                                <span className="material-symbols-outlined text-[20px]" style={{ fontVariationSettings: "'FILL' 1" }}>stop</span>
+                            </button>
+                        ) : (
+                            <button
+                                onClick={handleSend}
+                                disabled={!messageDraft.trim() || !isDebating}
+                                className="p-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg shadow-lg shadow-indigo-500/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                title="Send context"
+                            >
+                                <span className="material-symbols-outlined text-[20px]">send</span>
+                            </button>
+                        )}
+                    </div>
+                    <div className="flex justify-between mt-2 px-1">
+                        <span className="text-[10px] text-slate-600 font-mono">
+                            Engine: Gemini 2.5 Flash • Pipeline: LangGraph HITL
+                        </span>
+                        <div className="flex gap-3" />
+                    </div>
                 </div>
-                <div className="flex justify-between mt-2 px-1">
-                    <span className="text-[10px] text-slate-600 font-mono">
-                        Engine: Gemini 2.5 Flash • Pipeline: LangGraph HITL
-                    </span>
-                    <div className="flex gap-3" />
-                </div>
-            </div>
+            )}
         </main >
     );
 }
