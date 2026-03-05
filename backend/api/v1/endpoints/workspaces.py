@@ -109,32 +109,11 @@ async def run_research(
 
     try:
         # IMMEDIATELY Persist the incoming state so the frontend doesn't F5 into a blank project
-        # Retrieve current raw_idea to save it to history before updating (unless it's empty/New Project)
-        current_db = await db_execute(
-            lambda: supabase.table("workspaces")
-            .select("raw_idea, idea_history")
-            .eq("id", workspace_id)
-            .execute()
-        )
-        current_data = current_db.data[0] if current_db.data else {}
-        old_idea = current_data.get("raw_idea", "")
-        idea_history = current_data.get("idea_history") or []
-
-        # Only track history if the old idea and new idea are different and not just "New Project"
-        import datetime
-        if old_idea and old_idea != "New Project" and old_idea != body.raw_idea:
-            idea_history.append({
-                "idea": old_idea,
-                "author": "User" if "AI" not in old_idea else "Agent", # Simplified check
-                "timestamp": datetime.datetime.utcnow().isoformat() + "Z"
-            })
-        
         await db_execute(
             lambda: supabase.table("workspaces")
             .update({
                 "raw_idea": body.raw_idea,
-                "name": "Processing...",
-                "idea_history": idea_history
+                "name": "Processing..."
             })
             .eq("id", workspace_id)
             .execute()
@@ -179,7 +158,29 @@ async def run_research(
         if not db_response.data:
             raise HTTPException(status_code=404, detail="Workspace not found after research")
 
-        return WorkspaceResponse(**db_response.data[0])
+        workspace_data = db_response.data[0]
+        idea_history = workspace_data.get("idea_history")
+        if idea_history is None:
+            idea_history = []
+
+        import datetime
+        idea_history.append({
+            "timestamp": datetime.datetime.utcnow().isoformat() + "Z",
+            "author": "👤 Manual Input",
+            "raw_idea": workspace_data.get("raw_idea", ""),
+            "total_viability_score": workspace_data.get("market_research", {}).get("viability_score"),
+            "market_research": workspace_data.get("market_research", {})
+        })
+
+        await db_execute(
+            lambda: supabase.table("workspaces")
+            .update({"idea_history": idea_history})
+            .eq("id", workspace_id)
+            .execute()
+        )
+
+        workspace_data["idea_history"] = idea_history
+        return WorkspaceResponse(**workspace_data)
     except Exception as exc:
         if isinstance(exc, HTTPException):
             raise exc
@@ -281,6 +282,105 @@ async def delete_workspace(workspace_id: str = Path(...)) -> Dict[str, str]:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
+# ─── POST /{id}/rewrite-idea — LLM-powered idea rewrite ─────────────────────
+
+class RewriteIdeaRequest(BaseModel):
+    instruction: str  # The user's refinement instruction from the chat box
+
+class RewriteIdeaResponse(BaseModel):
+    rewritten_idea: str
+
+@router.post(
+    "/{workspace_id}/rewrite-idea",
+    response_model=RewriteIdeaResponse,
+    summary="Use Gemini Flash to rewrite the current raw_idea with the user's instruction",
+)
+async def rewrite_idea(
+    body: RewriteIdeaRequest,
+    workspace_id: str = Path(...),
+) -> RewriteIdeaResponse:
+    """
+    Fetches the current raw_idea, calls Gemini Flash to rewrite it incorporating
+    the user's instruction, archives the old snapshot with author 'User Prompted Rewrite',
+    persists the new idea to Supabase, and returns the rewritten idea.
+    """
+    import os
+    import datetime
+    from google import genai
+
+    if not body.instruction.strip():
+        raise HTTPException(status_code=422, detail="instruction cannot be empty.")
+
+    try:
+        # 1. Fetch current state
+        current_db = await db_execute(
+            lambda: supabase.table("workspaces")
+            .select("raw_idea, idea_history, market_research")
+            .eq("id", workspace_id)
+            .execute()
+        )
+        if not current_db.data:
+            raise HTTPException(status_code=404, detail="Workspace not found")
+
+        current_data = current_db.data[0]
+        old_idea = current_data.get("raw_idea", "")
+        idea_history = current_data.get("idea_history") or []
+        old_market_research = current_data.get("market_research") or {}
+
+        # 2. Call Gemini Flash to produce a clean rewrite
+        api_key = os.getenv("GEMINI_API_KEY")
+        client = genai.Client(api_key=api_key)
+
+        rewrite_prompt = (
+            f"You are an expert startup idea writer. Below is a startup idea and a user instruction.\n\n"
+            f"CURRENT IDEA:\n{old_idea}\n\n"
+            f"USER INSTRUCTION:\n{body.instruction}\n\n"
+            f"Rewrite the startup idea as a single, smooth, professional paragraph that incorporates the user's "
+            f"instruction naturally. Do NOT prefix with 'Updated idea:' or any label. Output only the rewritten idea text."
+        )
+
+        response = await client.aio.models.generate_content(
+            model="gemini-2.0-flash",
+            contents=rewrite_prompt,
+            config={"temperature": 0.4},
+        )
+
+        if not response.text:
+            raise HTTPException(status_code=500, detail="LLM returned an empty rewrite.")
+
+        rewritten_idea = response.text.strip()
+
+        # 3. Archive old state before overwriting
+        if old_idea and old_idea != "New Project":
+            idea_history.append({
+                "timestamp": datetime.datetime.utcnow().isoformat() + "Z",
+                "author": "✏️ User Prompted Rewrite",
+                "raw_idea": old_idea,
+                "total_viability_score": old_market_research.get("viability_score"),
+                "market_research": old_market_research,
+            })
+
+        # 4. Persist the rewritten idea
+        await db_execute(
+            lambda: supabase.table("workspaces")
+            .update({
+                "raw_idea": rewritten_idea,
+                "idea_history": idea_history,
+            })
+            .eq("id", workspace_id)
+            .execute()
+        )
+
+        return RewriteIdeaResponse(rewritten_idea=rewritten_idea)
+
+    except Exception as exc:
+        if isinstance(exc, HTTPException):
+            raise exc
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+
+
 # ─── PATCH /{id} — Partial update (e.g., rename) ─────────────────────────────
 
 @router.patch(
@@ -294,29 +394,9 @@ async def update_workspace(
 ) -> WorkspaceResponse:
     try:
         update_payload = body.model_dump(exclude_unset=True)
+
         if not update_payload:
             raise HTTPException(status_code=400, detail="No valid update fields provided")
-
-        if "raw_idea" in update_payload:
-            current_db = await db_execute(
-                lambda: supabase.table("workspaces")
-                .select("raw_idea, idea_history")
-                .eq("id", workspace_id)
-                .execute()
-            )
-            current_data = current_db.data[0] if current_db.data else {}
-            old_idea = current_data.get("raw_idea", "")
-            idea_history = current_data.get("idea_history") or []
-
-            import datetime
-            if old_idea and old_idea != "New Project" and old_idea != update_payload["raw_idea"]:
-                 # We mark it as an AI pivot if it's hit through this generic patch when a user accepts the AI output
-                 idea_history.append({
-                     "idea": old_idea,
-                     "author": "User", 
-                     "timestamp": datetime.datetime.utcnow().isoformat() + "Z"
-                 })
-                 update_payload["idea_history"] = idea_history
 
         db_response = await db_execute(
             lambda: supabase.table("workspaces")
@@ -359,7 +439,7 @@ async def auto_pivot(workspace_id: str = Path(...)) -> IdeaRefinement:
         raw_idea = workspace.get("raw_idea")
         market_research = workspace.get("market_research")
 
-        if not raw_idea or not market_research:
+        if not raw_idea or market_research is None:
             raise HTTPException(
                 status_code=400,
                 detail="Workspace is missing raw_idea or market_research."
@@ -367,6 +447,85 @@ async def auto_pivot(workspace_id: str = Path(...)) -> IdeaRefinement:
 
         result = await run_auto_pivot(raw_idea, market_research)
         return result
+    except Exception as exc:
+        if isinstance(exc, HTTPException):
+            raise exc
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+class AcceptPivotRequest(BaseModel):
+    raw_idea: str
+
+@router.post(
+    "/{workspace_id}/accept-pivot",
+    response_model=WorkspaceResponse,
+    summary="Accept an AI-suggested pivot and generate research",
+)
+async def accept_pivot(
+    body: AcceptPivotRequest,
+    workspace_id: str = Path(...)
+) -> WorkspaceResponse:
+    if not body.raw_idea.strip():
+        raise HTTPException(status_code=422, detail="raw_idea cannot be empty.")
+
+    try:
+        # Immediately overwrite existing idea & start processing
+        await db_execute(
+            lambda: supabase.table("workspaces")
+            .update({
+                "raw_idea": body.raw_idea,
+                "name": "Processing...",
+                "market_research": {}
+            })
+            .eq("id", workspace_id)
+            .execute()
+        )
+
+        state = {
+            "workspace_id": workspace_id,
+            "raw_idea": body.raw_idea,
+            "name": "Processing...",
+            "market_research": None,
+            "product_architecture": None,
+            "errors": [],
+        }
+
+        result = await market_researcher_node(state)
+
+        if result.get("errors"):
+            raise HTTPException(
+                status_code=500,
+                detail=f"Market Research errors: {'; '.join(result['errors'])}"
+            )
+
+        db_response = await db_execute(
+            lambda: supabase.table("workspaces").select("*").eq("id", workspace_id).execute()
+        )
+        if not db_response.data:
+            raise HTTPException(status_code=404, detail="Workspace not found after pivot")
+
+        workspace_data = db_response.data[0]
+        idea_history = workspace_data.get("idea_history")
+        if idea_history is None:
+            idea_history = []
+
+        import datetime
+        idea_history.append({
+            "timestamp": datetime.datetime.utcnow().isoformat() + "Z",
+            "author": "✨ AI Pivot",
+            "raw_idea": workspace_data.get("raw_idea", ""),
+            "total_viability_score": workspace_data.get("market_research", {}).get("viability_score"),
+            "market_research": workspace_data.get("market_research", {})
+        })
+
+        await db_execute(
+            lambda: supabase.table("workspaces")
+            .update({"idea_history": idea_history})
+            .eq("id", workspace_id)
+            .execute()
+        )
+
+        workspace_data["idea_history"] = idea_history
+        return WorkspaceResponse(**workspace_data)
     except Exception as exc:
         if isinstance(exc, HTTPException):
             raise exc

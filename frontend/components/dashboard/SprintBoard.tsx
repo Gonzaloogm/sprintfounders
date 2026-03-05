@@ -16,6 +16,7 @@ interface SprintBoardProps {
     activeAgentName: string;
     onRunResearch: (idea: string) => void;
     onRunArchitect: () => void;
+    onUpdateWorkspace?: (workspace: any) => void;
 }
 
 // ─── Viability Traffic Light Component ───────────────────────────────────────
@@ -287,6 +288,7 @@ export default function SprintBoard({
     activeAgentName,
     onRunResearch,
     onRunArchitect,
+    onUpdateWorkspace,
 }: SprintBoardProps) {
     const [messageDraft, setMessageDraft] = useState("");
     const [isDebating] = useState(true);
@@ -319,15 +321,20 @@ export default function SprintBoard({
         setRefinedIdea(null);
 
         try {
-            await fetch(`http://localhost:8000/api/v1/workspaces/${workspaceId}`, {
-                method: "PATCH",
+            const res = await fetch(`http://localhost:8000/api/v1/workspaces/${workspaceId}/accept-pivot`, {
+                method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
-                    raw_idea: improvedIdea,
-                    market_research: {}
+                    raw_idea: improvedIdea
                 }),
             });
-            onRunResearch(improvedIdea);
+
+            if (res.ok) {
+                const data = await res.json();
+                if (onUpdateWorkspace) onUpdateWorkspace(data);
+            } else {
+                console.error("Failed to accept pivot:", await res.text());
+            }
         } catch (err) {
             console.error(err);
         }
@@ -335,10 +342,9 @@ export default function SprintBoard({
 
     const handleSend = () => {
         if (!messageDraft.trim() || !workspaceId) return;
-        let ideaToSubmit = messageDraft;
-        if (marketResearch && rawIdea) {
-            ideaToSubmit = `${rawIdea}\n\nAdditional Context: ${messageDraft}`;
-        }
+        const ideaToSubmit = (marketResearch && rawIdea)
+            ? `${rawIdea}\n\nAdditional Context: ${messageDraft}`
+            : messageDraft;
         setMessageDraft("");
         if (textareaRef.current) textareaRef.current.style.height = 'auto';
         onRunResearch(ideaToSubmit);

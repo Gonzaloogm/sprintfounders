@@ -8,7 +8,30 @@ import DeliverablesSidebar from "@/components/dashboard/DeliverablesSidebar";
 import { useParams } from "next/navigation";
 import { PanelLeftOpen, PanelRightOpen, Archive, Settings as SettingsIcon } from "lucide-react";
 
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import ReactMarkdown from "react-markdown";
+
+interface MarketResearchData {
+    viability_score?: number;
+    icp?: string;
+    market_size_estimation?: string;
+    competitors?: Array<{ name: string, weakness: string }>;
+    strategic_differentiators?: string[];
+    viability_notes?: string;
+}
+
 const ArchivesView = ({ ideaHistory }: { ideaHistory: Record<string, unknown>[] }) => {
+
+    const mdComponents: Record<string, React.ElementType> = {
+        h1: ({ node, ...props }: Record<string, unknown>) => <h1 className="text-white font-bold text-xl mt-4 mb-2" {...props} />,
+        h2: ({ node, ...props }: Record<string, unknown>) => <h2 className="text-gray-100 font-bold text-lg mt-4 mb-2 uppercase tracking-wide" {...props} />,
+        h3: ({ node, ...props }: Record<string, unknown>) => <h3 className="text-gray-200 font-semibold text-base mt-3 mb-1" {...props} />,
+        strong: ({ node, ...props }: Record<string, unknown>) => <strong className="text-white font-bold" {...props} />,
+        p: ({ node, ...props }: Record<string, unknown>) => <p className="text-gray-300 leading-relaxed mb-4" {...props} />,
+        li: ({ node, ...props }: Record<string, unknown>) => <li className="text-gray-300 ml-4 list-disc mb-1" {...props} />,
+        ul: ({ node, ...props }: Record<string, unknown>) => <ul className="mb-3 space-y-1" {...props} />,
+    };
+
     if (!ideaHistory || ideaHistory.length === 0) {
         return (
             <div className="flex-1 flex flex-col items-center justify-center bg-background-dark animate-in fade-in duration-500">
@@ -23,64 +46,143 @@ const ArchivesView = ({ ideaHistory }: { ideaHistory: Record<string, unknown>[] 
         );
     }
 
-    // Sort descending by timestamp (newest at the top)
-    const sortedHistory = [...ideaHistory].sort((a, b) => new Date(b.timestamp as string).getTime() - new Date(a.timestamp as string).getTime());
+    // Reverse a copy so the newest iteration shows at the top.
+    // The original array is appended in strict chronological order by the backend,
+    // so reversing gives us newest-first without an unstable timestamp sort.
+    const displayHistory = [...ideaHistory].reverse();
 
     return (
         <div className="flex-1 overflow-y-auto bg-background-dark p-8 animate-in fade-in duration-500 custom-scrollbar">
-            <div className="max-w-3xl mx-auto space-y-8">
+            <div className="max-w-4xl mx-auto space-y-8">
                 <div className="flex items-center gap-3 border-b border-border-dark pb-4">
                     <div className="size-10 rounded-xl bg-surface-dark border border-border-dark flex items-center justify-center">
                         <span className="material-symbols-outlined text-slate-400 text-[20px]">history</span>
                     </div>
                     <div>
-                        <h2 className="text-white text-xl font-bold">Iteration History</h2>
-                        <p className="text-sm text-slate-400">Track the evolution of your startup idea over time.</p>
+                        <h2 className="text-white text-xl font-bold">Version Control</h2>
+                        <p className="text-sm text-slate-400">Track the evolution of your startup idea and market analysis.</p>
                     </div>
                 </div>
 
-                <div className="relative border-l-2 border-slate-800 ml-4 pl-8 space-y-8">
-                    {sortedHistory.map((entry, idx) => {
-                        const isAI = entry.author === 'AI';
+                <Accordion type="single" collapsible className="w-full space-y-4">
+                    {displayHistory.map((entry, reversedIdx) => {
+                        // Chronological number = original position in the un-reversed array + 1
+                        const chronologicalNumber = ideaHistory.length - reversedIdx;
+                        // Author badge — read directly from the immutable stored value
+                        const isAI = (entry.author as string)?.includes('AI');
                         const date = new Date(entry.timestamp as string);
                         const formattedDate = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
                         const formattedTime = date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+                        const score = entry.total_viability_score as number | undefined;
+
+                        // Fallback to legacy structure if needed
+                        const ideaText = (entry.raw_idea || entry.idea) as string;
+                        const marketData = entry.market_research as MarketResearchData | undefined;
 
                         return (
-                            <div key={idx} className="relative group">
-                                {/* Timeline Node */}
-                                <div className={`absolute -left-[41px] size-5 rounded-full border-4 border-background-dark flex items-center justify-center mt-1.5 ${isAI ? 'bg-accent-purple' : 'bg-slate-500'}`}>
-                                </div>
-
-                                {/* Content Card */}
-                                <div className="bg-surface-dark border border-border-dark rounded-xl p-5 shadow-lg group-hover:border-slate-600 transition-colors">
-                                    <div className="flex items-center justify-between mb-3 border-b border-border-dark pb-3">
-                                        <div className="flex items-center gap-2">
+                            <AccordionItem
+                                value={entry.timestamp as string}
+                                key={entry.timestamp as string}
+                                className="bg-surface-dark border border-border-dark rounded-xl overflow-hidden shadow-lg"
+                            >
+                                <AccordionTrigger className="px-5 py-4 hover:no-underline hover:bg-white/[0.02] transition-colors">
+                                    <div className="flex items-center justify-between w-full pr-4">
+                                        <div className="flex items-center gap-4">
+                                            <div className="text-left">
+                                                <h3 className="text-white font-bold text-base">Iteration {chronologicalNumber}</h3>
+                                                <div className="text-xs font-mono text-slate-500 mt-1">
+                                                    {formattedDate} - {formattedTime}
+                                                </div>
+                                            </div>
                                             {isAI ? (
-                                                <span className="inline-flex items-center gap-1.5 rounded-full border border-accent-purple/30 bg-accent-purple/10 text-accent-purple px-2.5 py-0.5 text-xs font-bold">
+                                                <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-500/40 bg-violet-500/15 text-violet-300 px-2.5 py-0.5 text-xs font-bold">
                                                     <span className="material-symbols-outlined text-[14px]">auto_awesome</span>
-                                                    AI Pivot
+                                                    {entry.author as string || '✨ AI Pivot'}
                                                 </span>
                                             ) : (
-                                                <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-600 bg-slate-800 text-slate-300 px-2.5 py-0.5 text-xs font-bold">
+                                                <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-600 bg-slate-800/80 text-slate-400 px-2.5 py-0.5 text-xs font-bold">
                                                     <span className="material-symbols-outlined text-[14px]">person</span>
-                                                    User Input
+                                                    {entry.author as string || '👤 Manual Input'}
                                                 </span>
                                             )}
                                         </div>
-                                        <div className="text-xs font-mono text-slate-500">
-                                            {formattedDate} - {formattedTime}
-                                        </div>
-                                    </div>
 
-                                    <p className="text-slate-300 text-sm leading-relaxed whitespace-pre-wrap">
-                                        {entry.idea as string}
-                                    </p>
-                                </div>
-                            </div>
+                                        {score !== undefined && (
+                                            <div className={`px-3 py-1 rounded-md text-sm font-bold border ${score > 75 ? 'bg-green-500/10 text-green-400 border-green-500/20' :
+                                                score >= 40 ? 'bg-amber-500/10 text-amber-400 border-amber-500/20' :
+                                                    'bg-red-500/10 text-red-400 border-red-500/20'
+                                                }`}>
+                                                Score: {score}/100
+                                            </div>
+                                        )}
+                                    </div>
+                                </AccordionTrigger>
+
+                                <AccordionContent className="px-5 pb-5 border-t border-border-dark pt-5 bg-background-dark/30">
+                                    <div className="space-y-6">
+                                        {/* SECTION: The Input */}
+                                        <div>
+                                            <h4 className="text-xs uppercase tracking-wider text-slate-500 font-bold mb-3 flex items-center gap-2">
+                                                <span className="material-symbols-outlined text-[16px]">lightbulb</span>
+                                                The Input
+                                            </h4>
+                                            <p className="text-slate-300 text-sm leading-relaxed whitespace-pre-wrap bg-surface-dark border border-border-dark p-4 rounded-lg">
+                                                {ideaText}
+                                            </p>
+                                        </div>
+
+                                        {/* SECTION: The Analysis (if available) */}
+                                        {marketData && Object.keys(marketData).length > 0 && (
+                                            <div>
+                                                <h4 className="text-xs uppercase tracking-wider text-slate-500 font-bold mb-3 flex items-center gap-2">
+                                                    <span className="material-symbols-outlined text-[16px]">analytics</span>
+                                                    The Analysis
+                                                </h4>
+
+                                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                                    {/* ICP */}
+                                                    {marketData.icp && (
+                                                        <div className="bg-surface-dark border border-border-dark p-4 rounded-lg">
+                                                            <div className="text-xs text-white font-bold mb-2 uppercase tracking-wide">Ideal Customer</div>
+                                                            <div className="text-sm space-y-1">
+                                                                <ReactMarkdown components={mdComponents}>{marketData.icp}</ReactMarkdown>
+                                                            </div>
+                                                        </div>
+                                                    )}
+
+                                                    {/* Market Size */}
+                                                    {marketData.market_size_estimation && (
+                                                        <div className="bg-surface-dark border border-border-dark p-4 rounded-lg">
+                                                            <div className="text-xs text-white font-bold mb-2 uppercase tracking-wide">Market Size</div>
+                                                            <div className="text-sm space-y-1">
+                                                                <ReactMarkdown components={mdComponents}>{marketData.market_size_estimation}</ReactMarkdown>
+                                                            </div>
+                                                        </div>
+                                                    )}
+
+                                                    {/* Competitors */}
+                                                    {marketData.competitors && marketData.competitors.length > 0 && (
+                                                        <div className="bg-surface-dark border border-border-dark p-4 rounded-lg md:col-span-2">
+                                                            <div className="text-xs text-white font-bold mb-2 uppercase tracking-wide">Competitors</div>
+                                                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-3">
+                                                                {marketData.competitors.map((comp, cIdx) => (
+                                                                    <div key={cIdx} className="bg-background-dark border border-border-dark p-3 rounded-md">
+                                                                        <div className="font-bold text-white text-sm mb-1">{comp.name}</div>
+                                                                        <div className="text-xs text-gray-300">Weakness: {comp.weakness}</div>
+                                                                    </div>
+                                                                ))}
+                                                            </div>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+                                </AccordionContent>
+                            </AccordionItem>
                         );
                     })}
-                </div>
+                </Accordion>
             </div>
         </div>
     );
@@ -184,10 +286,14 @@ export default function WorkspacePage() {
                 const data = await res.json();
                 setWorkspace(data);
             } else {
-                console.error("Market research failed");
+                const errorData = await res.text();
+                console.error(`Market research failed: ${res.status} - ${errorData}`);
             }
-        } catch (error: unknown) {
-            console.error("Error running market research:", error);
+        } catch (error: any) {
+            console.error("Error running market research:", error.message || error);
+            if (error.response) {
+                console.error("Backend Error Data:", error.response);
+            }
         } finally {
             setIsResearching(false);
         }
@@ -279,6 +385,7 @@ export default function WorkspacePage() {
                             isArchitecting={isArchitecting}
                             onRunResearch={handleRunResearch}
                             onRunArchitect={handleRunArchitect}
+                            onUpdateWorkspace={setWorkspace}
                         />
                     )}
                     {activeTab === "archives" && <ArchivesView ideaHistory={workspace?.idea_history as Record<string, unknown>[] || []} />}

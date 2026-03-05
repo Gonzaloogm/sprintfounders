@@ -43,7 +43,7 @@ export default function Header({ name, activeTab = 'sprint_board', onChangeTab, 
     return (
         <header className="flex items-center justify-between whitespace-nowrap border-b border-solid border-border-dark bg-surface-dark px-6 py-3 shrink-0 z-20">
             <div className="flex items-center gap-8">
-                {/* Logo + Project Name */}
+                {/* Back to Dashboard + Logo + Project Name */}
                 <div className="flex items-center gap-3 text-white">
                     <div className="size-8 flex items-center justify-center rounded bg-gradient-to-br from-primary to-accent-purple">
                         <span className="material-symbols-outlined text-white text-[20px]">
@@ -98,14 +98,15 @@ export default function Header({ name, activeTab = 'sprint_board', onChangeTab, 
                     </h2>
                 </div>
 
-                {/* Navigation */}
+                {/* Navigation — Dashboard text button + workspace tabs */}
                 <nav className="hidden lg:flex items-center gap-1 bg-background-dark/50 p-1 rounded-lg border border-border-dark">
                     <Link
                         href="/dashboard"
-                        className="text-slate-400 hover:text-white hover:bg-white/5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors"
+                        className="px-3 py-1.5 rounded-md text-sm font-medium border border-border-dark text-slate-300 hover:text-white hover:bg-white/5 transition-colors mr-1"
                     >
                         Dashboard
                     </Link>
+                    <div className="w-px h-4 bg-border-dark mx-1" />
                     <button
                         onClick={() => onChangeTab && onChangeTab('sprint_board')}
                         className={`px-3 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'sprint_board'
