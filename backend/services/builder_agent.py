@@ -10,7 +10,8 @@ import json
 from google import genai
 from e2b_code_interpreter import Sandbox
 from pydantic import BaseModel
-from typing import Dict, Any, Optional
+import time
+from typing import Dict, Any, Optional, List
 
 # ─── System Prompt ────────────────────────────────────────────────────────────
 
@@ -88,14 +89,21 @@ async def run_builder(workspace_id: str, raw_idea: str, architecture_data: Dict[
             print(f"Starting Full-Stack Server in E2B Sandbox...")
             sandbox.files.write("main.py", generated_code)
             
-            # Run uvicorn in background
-            sandbox.commands.run("uvicorn main:app --host 0.0.0.0 --port 8000", background=True)
+            # Run uvicorn in background and pipe logs
+            sandbox.commands.run("uvicorn main:app --host 0.0.0.0 --port 8000 > server.log 2>&1", background=True)
             
-            # 4. Get the public live URL and prefix with https://
-            live_url = f"https://{sandbox.get_host(8000)}"
+            # Wait to check for instant crashes
+            time.sleep(3)
+            server_logs = sandbox.files.read("server.log")
             
-            execution_logs = f"--- INSTALLATION LOGS ---\n{install_logs}\n\n--- SERVER STATUS ---\nServer started successfully. Live URL: {live_url}"
-            status = "success"
+            if "Traceback" in server_logs or "Error" in server_logs:
+                execution_logs = f"--- INSTALLATION LOGS ---\n{install_logs}\n\n--- SERVER CRASHED ON STARTUP ---\n{server_logs}"
+                status = "failed"
+                live_url = None
+            else:
+                live_url = f"https://{sandbox.get_host(8000)}"
+                execution_logs = f"--- INSTALLATION LOGS ---\n{install_logs}\n\n--- SERVER STATUS ---\nRunning successfully. Live URL: {live_url}\n\n--- SERVER LOGS ---\n{server_logs}"
+                status = "success"
 
         except Exception as e:
             execution_logs = f"E2B Cloud Execution failed: {str(e)}"
@@ -103,11 +111,18 @@ async def run_builder(workspace_id: str, raw_idea: str, architecture_data: Dict[
             live_url = None
             print(f"E2B implementation failed: {str(e)}")
 
+        # Generate AI suggestions for next steps
+        suggestions = []
+        if status == "success":
+            suggestions = await generate_suggestions(generated_code)
+
         return {
             "generated_code": generated_code,
             "execution_logs": execution_logs,
             "status": status,
-            "live_url": live_url
+            "live_url": live_url,
+            "suggestions": suggestions,
+            "current_phase_index": 1 if status == "success" else 0
         }
 
     except Exception as exc:
@@ -172,22 +187,40 @@ async def run_builder_iteration(workspace_id: str, current_code: str, user_promp
             
             print(f"Starting Updated Full-Stack Server in E2B Sandbox...")
             sandbox.files.write("main.py", updated_code)
-            sandbox.commands.run("uvicorn main:app --host 0.0.0.0 --port 8000", background=True)
             
-            live_url = f"https://{sandbox.get_host(8000)}"
-            execution_logs = f"--- ITERATION INSTALLATION LOGS ---\n{install_logs}\n\n--- SERVER STATUS ---\nServer started successfully with modifications. Live URL: {live_url}"
-            status = "success"
+            # Run uvicorn in background and pipe logs
+            sandbox.commands.run("uvicorn main:app --host 0.0.0.0 --port 8000 > server.log 2>&1", background=True)
+            
+            # Wait to check for instant crashes
+            time.sleep(3)
+            server_logs = sandbox.files.read("server.log")
+            
+            if "Traceback" in server_logs or "Error" in server_logs:
+                execution_logs = f"--- ITERATION INSTALLATION LOGS ---\n{install_logs}\n\n--- SERVER CRASHED ON STARTUP ---\n{server_logs}"
+                status = "failed"
+                live_url = None
+            else:
+                live_url = f"https://{sandbox.get_host(8000)}"
+                execution_logs = f"--- ITERATION INSTALLATION LOGS ---\n{install_logs}\n\n--- SERVER STATUS ---\nServer started successfully with modifications. Live URL: {live_url}\n\n--- SERVER LOGS ---\n{server_logs}"
+                status = "success"
 
         except Exception as e:
             execution_logs = f"E2B Cloud Iteration failed: {str(e)}"
             status = "failed"
             live_url = None
 
+        # Generate AI suggestions for next steps
+        suggestions = []
+        if status == "success":
+            suggestions = await generate_suggestions(updated_code)
+
         return {
             "generated_code": updated_code,
             "execution_logs": execution_logs,
             "status": status,
-            "live_url": live_url
+            "live_url": live_url,
+            "suggestions": suggestions,
+            "current_phase_index": 1 # Iteration stays on the same phase track usually
         }
 
     except Exception as exc:
@@ -196,3 +229,159 @@ async def run_builder_iteration(workspace_id: str, current_code: str, user_promp
             "execution_logs": f"Iteration Agent Error: {str(exc)}",
             "status": "failed"
         }
+
+async def run_builder_phase(workspace_id: str, current_code: str, roadmap: List[Dict[str, Any]], phase_index: int) -> Dict[str, Any]:
+    """
+    Executes a specific phase of the product roadmap, integrating it into the existing code.
+    """
+    api_key = os.getenv("GEMINI_API_KEY")
+    client = genai.Client(api_key=api_key)
+
+    phase = roadmap[phase_index]
+    phase_name = phase.get("phase_name", f"Phase {phase_index + 1}")
+    key_tasks = phase.get("key_tasks", [])
+
+    # 1. Prepare Phased Prompt
+    phased_prompt = (
+        f"You are an Expert Full-Stack Python Engineer. Below is the current functional FastAPI code for an MVP.\n\n"
+        f"CURRENT CODE:\n```python\n{current_code}\n```\n\n"
+        f"YOUR TASK: Implement {phase_name}.\n"
+        f"STRICT REQUIREMENTS FOR THIS PHASE:\n" + "\n".join([f"- {task}" for task in key_tasks]) + "\n\n"
+        f"Integrate these new features flawlessly into the existing code. "
+        f"Maintain all existing functionality. Ensure the GET '/' root endpoint still returns the beautiful HTMLResponse with updated frontend UI.\n"
+        f"OUTPUT ONLY RAW PYTHON CODE. Do not include markdown blocks or explanations."
+    )
+
+    # 2. Generate Phased Code
+    try:
+        response = await client.aio.models.generate_content(
+            model="gemini-2.0-flash",
+            contents=phased_prompt,
+            config={
+                "system_instruction": _BUILDER_SYSTEM_PROMPT,
+                "temperature": 0.1,
+            },
+        )
+
+        if not response.text:
+            return {
+                "generated_code": current_code,
+                "execution_logs": f"Error: Gemini returned empty response for {phase_name}.",
+                "status": "failed"
+            }
+
+        updated_code = response.text.strip()
+        if updated_code.startswith("```python"):
+            updated_code = updated_code[9:-3].strip()
+        elif updated_code.startswith("```"):
+            updated_code = updated_code[3:-3].strip()
+
+        # 3. Execute in E2B Sandbox
+        execution_logs = ""
+        status = "success"
+        live_url = None
+        
+        try:
+            sandbox = Sandbox.create(timeout=900)
+            print(f"Installing dependencies for {phase_name} in Workspace {workspace_id}...")
+            install_result = sandbox.commands.run("pip install fastapi pydantic httpx sqlalchemy uvicorn")
+            install_logs = f"STDOUT:\n{install_result.stdout}\nSTDERR:\n{install_result.stderr}"
+            
+            print(f"Starting Phased Server in E2B Sandbox...")
+            sandbox.files.write("main.py", updated_code)
+            
+            # Run uvicorn in background and pipe logs
+            sandbox.commands.run("uvicorn main:app --host 0.0.0.0 --port 8000 > server.log 2>&1", background=True)
+            
+            # Wait to check for instant crashes
+            time.sleep(3)
+            server_logs = sandbox.files.read("server.log")
+            
+            if "Traceback" in server_logs or "Error" in server_logs:
+                execution_logs = f"--- PHASE INSTALLATION LOGS ---\n{install_logs}\n\n--- SERVER CRASHED ON STARTUP ---\n{server_logs}"
+                status = "failed"
+                live_url = None
+            else:
+                live_url = f"https://{sandbox.get_host(8000)}"
+                execution_logs = f"--- PHASE INSTALLATION LOGS ---\n{install_logs}\n\n--- SERVER STATUS ---\nSuccessfully implemented {phase_name}. Live URL: {live_url}\n\n--- SERVER LOGS ---\n{server_logs}"
+                status = "success"
+
+        except Exception as e:
+            execution_logs = f"E2B Cloud Phased Build failed: {str(e)}"
+            status = "failed"
+            live_url = None
+
+        # Generate AI suggestions for next steps
+        suggestions = []
+        if status == "success":
+            suggestions = await generate_suggestions(updated_code)
+
+        return {
+            "generated_code": updated_code,
+            "execution_logs": execution_logs,
+            "status": status,
+            "live_url": live_url,
+            "suggestions": suggestions,
+            "current_phase_index": phase_index + 1
+        }
+
+    except Exception as exc:
+        return {
+            "generated_code": current_code,
+            "execution_logs": f"Phased Builder Error: {str(exc)}",
+            "status": "failed"
+        }
+async def generate_suggestions(code: str) -> List[str]:
+    """
+    Generates 3 actionable next steps for the user based on the generated code.
+    """
+    api_key = os.getenv("GEMINI_API_KEY")
+    client = genai.Client(api_key=api_key)
+    
+    prompt = (
+        "Review this FastAPI code and suggest 3 short, distinct, 1-sentence features a user could ask to add next "
+        "(e.g., 'Add a dark mode toggle', 'Add user authentication'). "
+        "Return ONLY a Python list of 3 strings. DO NOT include emojis in the suggests."
+    )
+    
+    try:
+        response = await client.aio.models.generate_content(
+            model="gemini-2.0-flash",
+            contents=f"CODE:\n{code}\n\n{prompt}",
+            config={"temperature": 0.5}
+        )
+        
+        if not response.text:
+            return []
+            
+        text = response.text.strip()
+        # Clean up any potential markdown formatting
+        if text.startswith("```python"):
+            text = text[9:-3].strip()
+        elif text.startswith("```"):
+            text = text[3:-3].strip()
+            
+        # Try to eval the list string
+        import ast
+        import re
+        try:
+            suggestions = ast.literal_eval(text)
+            if isinstance(suggestions, list):
+                # Programmatically strip emojis and clean up strings
+                cleaned = []
+                for s in suggestions[:3]:
+                    # Remove common emojis and trim
+                    s_clean = re.sub(r'[^\x00-\x7F]+', '', str(s)).strip()
+                    if s_clean:
+                        cleaned.append(s_clean)
+                return cleaned
+        except:
+            # Fallback: split by lines if eval fails
+            lines = [re.sub(r'[^\x00-\x7F]+', '', line).strip("'\"- ").strip() for line in text.split('\n') if line.strip()]
+            return lines[:3]
+            
+    except Exception as e:
+        print(f"Error generating suggestions: {e}")
+        return []
+    
+    return []

@@ -514,6 +514,74 @@ async def iterate_build_endpoint(
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
+@router.post(
+    "/{workspace_id}/build/next-phase",
+    response_model=WorkspaceResponse,
+    summary="Execute the next phase of the product roadmap",
+)
+async def iterate_build_next_phase_endpoint(
+    workspace_id: str = Path(...)
+) -> WorkspaceResponse:
+    """
+    Sequential Phased Building: Executes the next phase of the roadmap.
+    """
+    from services.builder_agent import run_builder_phase
+
+    try:
+        # 1. Fetch current workspace data
+        db_fetch = await db_execute(
+            lambda: supabase.table("workspaces")
+            .select("*")
+            .eq("id", workspace_id)
+            .execute()
+        )
+        if not db_fetch.data:
+            raise HTTPException(status_code=404, detail="Workspace not found")
+
+        workspace = db_fetch.data[0]
+        builder_data = workspace.get("builder_data") or {}
+        current_code = builder_data.get("generated_code", "")
+        current_phase_index = builder_data.get("current_phase_index", 0)
+
+        product_architecture = workspace.get("product_architecture") or {}
+        roadmap = product_architecture.get("roadmap") or []
+
+        if current_phase_index >= len(roadmap):
+            raise HTTPException(
+                status_code=400,
+                detail="All roadmap phases have already been executed."
+            )
+
+        # 2. Run the phased build logic
+        result = await run_builder_phase(workspace_id, current_code, roadmap, current_phase_index)
+
+        # 3. Update the database
+        await db_execute(
+            lambda: supabase.table("workspaces")
+            .update({
+                "builder_data": result,
+            })
+            .eq("id", workspace_id)
+            .execute()
+        )
+
+        # 4. Return updated workspace
+        db_response = await db_execute(
+            lambda: supabase.table("workspaces")
+            .select("*")
+            .eq("id", workspace_id)
+            .execute()
+        )
+        return WorkspaceResponse(**db_response.data[0])
+
+    except Exception as exc:
+        if isinstance(exc, HTTPException):
+            raise exc
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
 # ─── POST /{id}/vc — Run VC Simulator (HITL Phase 4) ─────────
 
 @router.post(

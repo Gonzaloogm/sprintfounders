@@ -103,7 +103,7 @@ export const ArchivesView = ({
                                                 {isAI ? (
                                                     <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-500/40 bg-violet-500/15 text-violet-300 px-2.5 py-0.5 text-xs font-bold">
                                                         <span className="material-symbols-outlined text-[14px]">auto_awesome</span>
-                                                        {entry.author as string || '✨ AI Pivot'}
+                                                        {entry.author as string || 'AI Pivot'}
                                                     </span>
                                                 ) : (
                                                     <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-600 bg-slate-800/80 text-slate-400 px-2.5 py-0.5 text-xs font-bold">

@@ -15,24 +15,37 @@ interface MVPBuilderViewProps {
         execution_logs?: string;
         live_url?: string;
         status?: string;
+        suggestions?: string[];
+        current_phase_index?: number;
     };
+    roadmap?: {
+        phase_name: string;
+        duration: string;
+        key_tasks: string[];
+    }[];
     isBuilding: boolean;
     onRunBuild: () => void;
     onRunIteration: (prompt: string) => void;
+    onRunNextPhase: () => void;
     onStop: () => void;
 }
 
 export default function MVPBuilderView({
     workspaceId,
     builderData,
+    roadmap,
     isBuilding,
     onRunBuild,
     onRunIteration,
+    onRunNextPhase,
     onStop
 }: MVPBuilderViewProps) {
     const [iterationPrompt, setIterationPrompt] = React.useState("");
     const hasResults = !!builderData?.generated_code;
     const isSuccess = builderData?.status === "success";
+    const suggestions = builderData?.suggestions || [];
+    const currentPhaseIndex = builderData?.current_phase_index || 0;
+    const nextPhase = roadmap && currentPhaseIndex < roadmap.length ? roadmap[currentPhaseIndex] : null;
 
     return (
         <div className="w-full max-w-4xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -91,12 +104,65 @@ export default function MVPBuilderView({
                                 </p>
                             </div>
 
+                            {nextPhase && isSuccess && (
+                                <div className="bg-amber-500/5 border border-amber-500/20 rounded-xl p-6 border-dashed animate-in fade-in slide-in-from-top-4 duration-700">
+                                    <div className="flex items-center justify-between mb-4">
+                                        <div className="flex items-center gap-2">
+                                            <span className="material-symbols-outlined text-amber-500">flag</span>
+                                            <h5 className="text-sm font-bold text-amber-200 uppercase tracking-widest">Next Milestone</h5>
+                                        </div>
+                                        <span className="text-[10px] font-mono text-amber-500/60 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
+                                            Phase {currentPhaseIndex + 1} of {roadmap?.length}
+                                        </span>
+                                    </div>
+
+                                    <div className="mb-6">
+                                        <h6 className="text-lg font-bold text-white mb-2">{nextPhase.phase_name}</h6>
+                                        <ul className="space-y-2">
+                                            {nextPhase.key_tasks.map((task, i) => (
+                                                <li key={i} className="flex gap-2 text-sm text-slate-400">
+                                                    <span className="text-amber-500 mt-1">▹</span>
+                                                    <span>{task}</span>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
+
+                                    <button
+                                        disabled={isBuilding}
+                                        onClick={onRunNextPhase}
+                                        className="w-full py-3 bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-white font-bold rounded-xl transition-all shadow-lg shadow-amber-900/20 flex items-center justify-center gap-2"
+                                    >
+                                        {isBuilding ? <Loader2 className="animate-spin size-4" /> : <span className="material-symbols-outlined text-[20px]">play_circle</span>}
+                                        {isBuilding ? "Executing Phase..." : `Build Phase ${currentPhaseIndex + 1}`}
+                                    </button>
+                                </div>
+                            )}
+
                             <div className="bg-background-dark/30 border border-border-dark rounded-xl p-6 space-y-4 group/chat">
                                 <div className="flex items-center gap-2">
                                     <span className="material-symbols-outlined text-amber-500 text-[20px]">smart_toy</span>
                                     <h5 className="text-sm font-bold text-slate-300 uppercase tracking-wider">Iterate with AI</h5>
                                 </div>
+
+                                {suggestions.length > 0 && (
+                                    <div className="flex flex-wrap gap-2 mb-3 mt-3 animate-in fade-in slide-in-from-right-4 duration-500">
+                                        {suggestions.map((s: string, idx: number) => (
+                                            <button
+                                                key={idx}
+                                                onClick={() => {
+                                                    setIterationPrompt(s);
+                                                    document.getElementById('iteration-textarea')?.focus();
+                                                }}
+                                                className="bg-transparent border border-gray-600 text-gray-300 hover:bg-white/5 hover:text-white rounded-md px-3 py-1.5 text-sm transition-colors duration-200 cursor-pointer whitespace-nowrap"
+                                            >
+                                                {s}
+                                            </button>
+                                        ))}
+                                    </div>
+                                )}
                                 <textarea
+                                    id="iteration-textarea"
                                     value={iterationPrompt}
                                     onChange={(e) => setIterationPrompt(e.target.value)}
                                     placeholder="Need changes? Prompt the AI (e.g., 'Add a dark mode toggle' or 'Add a users database')"

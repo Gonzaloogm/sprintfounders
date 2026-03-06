@@ -365,6 +365,15 @@ export default function WorkspacePage() {
         setIsWorkspaceBusy(true);
         setActiveAgentName("MVP Builder Agent");
 
+        setWorkspace(prev => prev ? {
+            ...prev,
+            builder_data: {
+                ...((prev.builder_data as any) || {}),
+                status: 'building',
+                execution_logs: 'Provisioning E2B Cloud Sandbox and installing system dependencies...'
+            }
+        } : null);
+
         buildAbortControllerRef.current = new AbortController();
         try {
             const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/build`, {
@@ -391,6 +400,15 @@ export default function WorkspacePage() {
     };
 
     const handleRunIteration = async (prompt: string) => {
+        setWorkspace(prev => prev ? {
+            ...prev,
+            builder_data: {
+                ...((prev.builder_data as any) || {}),
+                status: 'building',
+                execution_logs: 'Modifying MVP source code and rebooting sandbox...'
+            }
+        } : null);
+
         setIsBuilding(true);
         setIsWorkspaceBusy(true);
         setIsDeliverablesOpen(true);
@@ -413,6 +431,43 @@ export default function WorkspacePage() {
             }
         } catch (error) {
             console.error("Error running iteration:", error);
+        } finally {
+            setIsBuilding(false);
+            setIsWorkspaceBusy(false);
+        }
+    };
+
+    const handleRunNextPhase = async () => {
+        setWorkspace((prev: any) => prev ? {
+            ...prev,
+            builder_data: {
+                ...(prev.builder_data || {}),
+                status: 'building',
+                execution_logs: 'Implementing next roadmap phase and updating codebase...'
+            }
+        } : null);
+
+        setIsBuilding(true);
+        setIsWorkspaceBusy(true);
+        setIsDeliverablesOpen(true);
+        setActiveDeliverableTab('terminal');
+
+        try {
+            const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/build/next-phase`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" }
+            });
+            const data = await res.json();
+            if (res.ok) {
+                setWorkspace(data);
+                if (data.builder_data?.status === 'success') {
+                    setActiveDeliverableTab('preview');
+                }
+            } else {
+                console.error("Phased Build failed:", data.detail);
+            }
+        } catch (error) {
+            console.error("Error executing next phase:", error);
         } finally {
             setIsBuilding(false);
             setIsWorkspaceBusy(false);
@@ -497,6 +552,7 @@ export default function WorkspacePage() {
                             onRunVCPivot={handleRunVCPivot}
                             onRunBuild={handleRunBuild}
                             onRunIteration={handleRunIteration}
+                            onRunNextPhase={handleRunNextPhase}
                             onUpdateWorkspace={(workspace) => setWorkspace(workspace)}
                             onCancelResearch={() => researchAbortControllerRef.current?.abort()}
                             onStopCurrentAgent={handleAbortCurrentAgent}

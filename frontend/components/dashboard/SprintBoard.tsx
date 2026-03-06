@@ -31,6 +31,7 @@ interface SprintBoardProps {
     onRunVCPivot?: () => void;
     onRunBuild?: () => void;
     onRunIteration?: (prompt: string) => void;
+    onRunNextPhase?: () => void;
     onUpdateWorkspace?: (workspace: any) => void;
     onCancelResearch?: () => void;
     onStopCurrentAgent?: () => void;
@@ -232,7 +233,7 @@ function ViabilityGate({
                                 </>
                             ) : (
                                 <>
-                                    ✨ Auto-Pivot Idea with AI
+                                    Auto-Pivot Idea with AI
                                 </>
                             )}
                         </button>
@@ -317,6 +318,7 @@ export default function SprintBoard({
     onRunVCPivot,
     onRunBuild,
     onRunIteration,
+    onRunNextPhase,
     onUpdateWorkspace,
     onCancelResearch,
     onStopCurrentAgent,
@@ -755,9 +757,11 @@ export default function SprintBoard({
                     <MVPBuilderView
                         workspaceId={workspaceId}
                         builderData={builderData}
-                        isBuilding={!!isBuilding}
+                        roadmap={productArchitecture?.roadmap}
+                        isBuilding={isBuilding || false}
                         onRunBuild={onRunBuild || (() => { })}
                         onRunIteration={onRunIteration || (() => { })}
+                        onRunNextPhase={onRunNextPhase || (() => { })}
                         onStop={onStopCurrentAgent || (() => { })}
                     />
                 ) : null}
