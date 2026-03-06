@@ -446,6 +446,74 @@ async def run_build_endpoint(
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
+class BuildIterateRequest(BaseModel):
+    user_prompt: str
+
+@router.post(
+    "/{workspace_id}/build/iterate",
+    response_model=WorkspaceResponse,
+    summary="Iterate on the generated MVP code based on a user prompt",
+)
+async def iterate_build_endpoint(
+    body: BuildIterateRequest,
+    workspace_id: str = Path(...)
+) -> WorkspaceResponse:
+    """
+    HITL Iteration: Modifies existing code based on user feedback.
+    """
+    from services.builder_agent import run_builder_iteration
+
+    try:
+        # 1. Fetch current workspace data
+        db_fetch = await db_execute(
+            lambda: supabase.table("workspaces")
+            .select("*")
+            .eq("id", workspace_id)
+            .execute()
+        )
+        if not db_fetch.data:
+            raise HTTPException(status_code=404, detail="Workspace not found")
+
+        workspace = db_fetch.data[0]
+        builder_data = workspace.get("builder_data") or {}
+        current_code = builder_data.get("generated_code", "")
+
+        if not current_code:
+            raise HTTPException(
+                status_code=400,
+                detail="Cannot iterate: no existing code found in builder_data."
+            )
+
+        # 2. Run the iteration logic
+        result = await run_builder_iteration(workspace_id, current_code, body.user_prompt)
+
+        # 3. Update the database
+        await db_execute(
+            lambda: supabase.table("workspaces")
+            .update({
+                "builder_data": result,
+            })
+            .eq("id", workspace_id)
+            .execute()
+        )
+
+        # 4. Return updated workspace
+        db_response = await db_execute(
+            lambda: supabase.table("workspaces")
+            .select("*")
+            .eq("id", workspace_id)
+            .execute()
+        )
+        return WorkspaceResponse(**db_response.data[0])
+
+    except Exception as exc:
+        if isinstance(exc, HTTPException):
+            raise exc
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
 # ─── POST /{id}/vc — Run VC Simulator (HITL Phase 4) ─────────
 
 @router.post(

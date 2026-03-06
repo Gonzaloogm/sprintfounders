@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import { PanelRightClose } from "lucide-react";
+import { useState, useEffect } from "react";
+import { PanelRightClose, Check, Copy, Maximize2, Minimize2 } from "lucide-react";
+import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
+import { vscDarkPlus } from "react-syntax-highlighter/dist/esm/styles/prism";
 import { formatDataForClipboard } from "@/lib/formatDataForClipboard";
 
 interface Workstream {
@@ -58,36 +60,68 @@ function ProgressBar({
     );
 }
 
-interface DeliverablesSidebarProps {
+interface E2BTerminalProps {
     activeAgentName?: string;
     productArchitecture?: any;
     marketResearch?: any;
     builderData?: {
         generated_code?: string;
         execution_logs?: string;
+        live_url?: string;
         status?: string;
     };
+    activeTab?: "terminal" | "preview" | "code";
+    setActiveTab?: (tab: "terminal" | "preview" | "code") => void;
     onClose?: () => void;
 }
 
-export default function DeliverablesSidebar({
+export default function E2BTerminal({
     activeAgentName,
     productArchitecture,
     marketResearch,
     builderData,
-    onClose
-}: DeliverablesSidebarProps = {}) {
-    // ... existing states ...
-    const [activeTab, setActiveTab] = useState<"terminal" | "preview" | "code">("terminal");
+    onClose,
+    activeTab: propActiveTab,
+    setActiveTab: propSetActiveTab
+}: E2BTerminalProps = {}) {
+    const [isExpanded, setIsExpanded] = useState(false);
+    const [localActiveTab, setLocalActiveTab] = useState<"terminal" | "preview" | "code">("terminal");
+
+    // Use prop if available, otherwise use local state
+    const activeTab = propActiveTab || localActiveTab;
+    const setActiveTab = propSetActiveTab || setLocalActiveTab;
+
+    const [copied, setCopied] = useState(false);
+
+    useEffect(() => {
+        if (copied) {
+            const timer = setTimeout(() => setCopied(false), 2000);
+            return () => clearTimeout(timer);
+        }
+    }, [copied]);
+
+    const handleCopy = () => {
+        if (builderData?.generated_code) {
+            navigator.clipboard.writeText(builderData.generated_code);
+            setCopied(true);
+        }
+    };
 
     return (
-        <aside className="w-80 bg-surface-dark border-l border-border-dark flex flex-col shrink-0">
+        <aside className={`${isExpanded ? "w-[800px]" : "w-80"} bg-surface-dark border-l border-border-dark flex flex-col shrink-0 transition-all duration-300 ease-in-out`}>
             {/* Header */}
             <div className="p-5 border-b border-border-dark flex justify-between items-center">
                 <h2 className="text-white text-xs font-bold uppercase tracking-widest text-slate-400">
                     E2B Cloud Terminal
                 </h2>
                 <div className="flex gap-2">
+                    <button
+                        onClick={() => setIsExpanded(!isExpanded)}
+                        className="p-1.5 text-slate-400 hover:text-white hover:bg-background-dark rounded-md transition-colors"
+                        title={isExpanded ? "Minimize Panel" : "Maximize Panel"}
+                    >
+                        {isExpanded ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
+                    </button>
                     {onClose && (
                         <button
                             onClick={onClose}
@@ -153,33 +187,70 @@ export default function DeliverablesSidebar({
                     </div>
                 ) : activeTab === "code" ? (
                     <div className="flex-1 bg-[#0d1117] rounded-xl border border-white/5 shadow-2xl overflow-hidden flex flex-col">
-                        <div className="px-4 py-2 bg-background-dark/50 border-b border-white/5 flex justify-between items-center">
-                            <span className="text-[10px] font-mono text-slate-500">main.py</span>
+                        <div className="px-4 py-2 bg-background-dark/50 border-b border-white/5 flex justify-between items-center shrink-0">
+                            <span className="text-[10px] font-mono text-slate-500 uppercase tracking-widest">main.py</span>
                             <button
-                                onClick={() => navigator.clipboard.writeText(builderData?.generated_code || "")}
-                                className="text-slate-500 hover:text-white transition-colors"
+                                onClick={handleCopy}
+                                className={`flex items-center gap-1.5 px-2 py-1 rounded-md transition-all ${copied ? "text-green-400 bg-green-400/10" : "text-slate-500 hover:text-white hover:bg-white/5"}`}
                             >
-                                <span className="material-symbols-outlined text-[14px]">content_copy</span>
+                                {copied ? (
+                                    <>
+                                        <Check className="size-3" />
+                                        <span className="text-[10px] font-bold">Copied!</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <Copy className="size-3" />
+                                        <span className="text-[10px] font-bold uppercase tracking-wider">Copy</span>
+                                    </>
+                                )}
                             </button>
                         </div>
-                        <div className="flex-1 p-4 overflow-y-auto custom-scrollbar font-mono text-[11px]">
+                        <div className="flex-1 overflow-y-auto custom-scrollbar bg-[#1e1e1e]">
                             {builderData?.generated_code ? (
-                                <pre className="text-blue-300">
-                                    <code>{builderData.generated_code}</code>
-                                </pre>
+                                <SyntaxHighlighter
+                                    language="python"
+                                    style={vscDarkPlus}
+                                    customStyle={{
+                                        margin: 0,
+                                        padding: '1.5rem',
+                                        fontSize: '11px',
+                                        backgroundColor: 'transparent',
+                                        lineHeight: '1.6',
+                                    }}
+                                    wrapLines={true}
+                                    codeTagProps={{
+                                        style: {
+                                            fontFamily: 'var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
+                                        }
+                                    }}
+                                >
+                                    {builderData.generated_code}
+                                </SyntaxHighlighter>
                             ) : (
-                                <div className="flex flex-col items-center justify-center h-full text-slate-600 opacity-50">
+                                <div className="flex flex-col items-center justify-center h-full text-slate-600 opacity-50 p-6">
                                     <span className="material-symbols-outlined text-[32px]">code_off</span>
-                                    <p className="text-[10px] mt-2">No code generated yet</p>
+                                    <p className="text-[11px] mt-2 font-mono uppercase tracking-widest">No code generated yet</p>
                                 </div>
                             )}
                         </div>
                     </div>
                 ) : (
-                    <div className="flex-1 bg-background-dark border border-dashed border-border-dark rounded-xl flex flex-col items-center justify-center p-6 text-center">
-                        <span className="material-symbols-outlined text-slate-600 text-[32px] mb-2 font-light">visibility_off</span>
-                        <p className="text-slate-500 text-xs font-medium">Preview Inactive</p>
-                        <p className="text-slate-600 text-[10px] mt-1 max-w-[150px]">Deploy an app via the terminal to see a live preview here.</p>
+                    <div className="flex-1 bg-background-dark border border-border-dark rounded-xl overflow-hidden flex flex-col">
+                        {builderData?.live_url ? (
+                            <iframe
+                                src={builderData.live_url}
+                                className="w-full h-full border-0 bg-white"
+                                title="MVP Live Preview"
+                                sandbox="allow-scripts allow-forms allow-same-origin"
+                            />
+                        ) : (
+                            <div className="flex-1 border border-dashed border-border-dark rounded-xl flex flex-col items-center justify-center p-6 text-center">
+                                <span className="material-symbols-outlined text-slate-600 text-[32px] mb-2 font-light">visibility_off</span>
+                                <p className="text-slate-500 text-xs font-medium">Preview Inactive</p>
+                                <p className="text-slate-600 text-[10px] mt-1 max-w-[150px]">Deploy an app via the terminal to see a live preview here.</p>
+                            </div>
+                        )}
                     </div>
                 )}
             </div>

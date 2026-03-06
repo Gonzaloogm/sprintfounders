@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import Header from "@/components/dashboard/Header";
 import AgentSidebar from "@/components/dashboard/AgentSidebar";
 import SprintBoard from "@/components/dashboard/SprintBoard";
-import DeliverablesSidebar from "@/components/dashboard/DeliverablesSidebar";
+import E2BTerminal from "@/components/dashboard/E2BTerminal";
 import { useParams } from "next/navigation";
 import { PanelLeftOpen, PanelRightOpen, Settings as SettingsIcon } from "lucide-react";
 import { ArchivesView } from "@/components/dashboard/ArchivesView";
@@ -48,6 +48,7 @@ export default function WorkspacePage() {
     const [loading, setLoading] = useState(true);
     const [activeTab, setActiveTab] = useState("sprint_board");
     const [isDeliverablesOpen, setIsDeliverablesOpen] = useState(true);
+    const [activeDeliverableTab, setActiveDeliverableTab] = useState<"terminal" | "preview" | "code">("terminal");
 
     const [isLeftPanelOpen, setIsLeftPanelOpen] = useState(true);
     const [activeAgentName, setActiveAgentName] = useState("Market Researcher");
@@ -389,6 +390,35 @@ export default function WorkspacePage() {
         }
     };
 
+    const handleRunIteration = async (prompt: string) => {
+        setIsBuilding(true);
+        setIsWorkspaceBusy(true);
+        setIsDeliverablesOpen(true);
+        setActiveDeliverableTab('terminal');
+
+        try {
+            const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/build/iterate`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ user_prompt: prompt }),
+            });
+            const data = await res.json();
+            if (res.ok) {
+                setWorkspace(data);
+                if (data.builder_data?.status === 'success') {
+                    setActiveDeliverableTab('preview');
+                }
+            } else {
+                console.error("Iteration failed:", data.detail);
+            }
+        } catch (error) {
+            console.error("Error running iteration:", error);
+        } finally {
+            setIsBuilding(false);
+            setIsWorkspaceBusy(false);
+        }
+    };
+
     if (loading) {
         return (
             <div className="flex flex-col h-screen overflow-hidden dark bg-background-dark items-center justify-center">
@@ -466,6 +496,7 @@ export default function WorkspacePage() {
                             onRunVC={handleRunVC}
                             onRunVCPivot={handleRunVCPivot}
                             onRunBuild={handleRunBuild}
+                            onRunIteration={handleRunIteration}
                             onUpdateWorkspace={(workspace) => setWorkspace(workspace)}
                             onCancelResearch={() => researchAbortControllerRef.current?.abort()}
                             onStopCurrentAgent={handleAbortCurrentAgent}
@@ -483,11 +514,13 @@ export default function WorkspacePage() {
                 </div>
 
                 {isDeliverablesOpen ? (
-                    <DeliverablesSidebar
+                    <E2BTerminal
                         activeAgentName={activeAgentName}
                         productArchitecture={workspace?.product_architecture}
                         marketResearch={workspace?.market_research}
                         builderData={workspace?.builder_data as any}
+                        activeTab={activeDeliverableTab}
+                        setActiveTab={setActiveDeliverableTab}
                         onClose={() => setIsDeliverablesOpen(false)}
                     />
                 ) : (

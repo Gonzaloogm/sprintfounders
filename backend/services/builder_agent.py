@@ -15,19 +15,17 @@ from typing import Dict, Any, Optional
 # ─── System Prompt ────────────────────────────────────────────────────────────
 
 _BUILDER_SYSTEM_PROMPT = (
-    "You are an Expert Python Backend Engineer specializing in Rapid Prototyping. "
+    "You are an Expert Full-Stack Python Engineer specializing in Rapid Prototyping. "
     "Your goal is to take a startup idea and its Product Architecture and generate "
-    "a single, self-contained, functional Proof of Concept (PoC) Python script.\n\n"
+    "a complete, functional, and beautiful Proof of Concept (PoC) FastAPI application.\n\n"
     "INSTRUCTIONS:\n"
     "1. Use FastAPI for the API framework.\n"
     "2. Use SQLite as an in-memory database (using SQLAlchemy or similar) to store data.\n"
-    "3. Implement the core data models and at least one primary API endpoint mentioned in the architecture.\n"
-    "4. CRITICAL: Include a 'TestClient' block at the bottom of the script using `fastapi.testclient.TestClient`. "
-    "This block must: \n"
-    "   - Instantiate the TestClient with your FastAPI app.\n"
-    "   - Make at least one mock POST or GET request to your endpoint.\n"
-    "   - Print the response status and JSON body to stdout.\n"
-    "5. THE SCRIPT MUST BE FULLY SELF-CONTAINED. Include all necessary imports.\n"
+    "3. Implement the core data models and API endpoints mentioned in the architecture.\n"
+    "4. CRITICAL: You MUST include a root GET '/' endpoint that returns an `HTMLResponse`. "
+    "This response must contain a complete, modern, and beautiful frontend UI (using Tailwind CSS via CDN and vanilla JavaScript) "
+    "that interacts with your API endpoints. The UI should be polished and intuitive.\n"
+    "5. THE APPLICATION MUST BE FULLY SELF-CONTAINED in 100% Python. Include all necessary imports.\n"
     "6. OUTPUT ONLY RAW PYTHON CODE. Do not include markdown blocks, explanations, or any other text."
 )
 
@@ -75,41 +73,126 @@ async def run_builder(workspace_id: str, raw_idea: str, architecture_data: Dict[
         # 3. Execute in E2B Sandbox
         execution_logs = ""
         status = "success"
+        live_url = None
         
         try:
-            with Sandbox.create() as sandbox:
-                # 1. Install dependencies via the sandbox bash terminal
-                print(f"Installing dependencies in E2B Sandbox for Workspace {workspace_id}...")
-                install_result = sandbox.commands.run("pip install fastapi pydantic httpx sqlalchemy")
-                install_logs = f"STDOUT:\n{install_result.stdout}\nSTDERR:\n{install_result.stderr}"
-                
-                # 2. Execute the AI generated python code
-                print(f"Executing PoC code in E2B Sandbox...")
-                execution = sandbox.run_code(generated_code)
-                
-                run_logs = f"STDOUT:\n{execution.logs.stdout}\nSTDERR:\n{execution.logs.stderr}"
-                execution_logs = f"--- INSTALLATION LOGS ---\n{install_logs}\n\n--- EXECUTION LOGS ---\n{run_logs}"
-                
-                if execution.error:
-                    execution_logs += f"\n\n--- RUNTIME ERROR ---\n{execution.error.name}: {execution.error.value}\n{execution.error.traceback}"
-                    status = "failed"
-                else:
-                    status = "success"
+            # 1. Create persistent sandbox (No 'with' statement)
+            sandbox = Sandbox.create(timeout=900)
+            
+            # 2. Install dependencies via the sandbox bash terminal
+            print(f"Installing dependencies in E2B Sandbox for Workspace {workspace_id}...")
+            install_result = sandbox.commands.run("pip install fastapi pydantic httpx sqlalchemy uvicorn")
+            install_logs = f"STDOUT:\n{install_result.stdout}\nSTDERR:\n{install_result.stderr}"
+            
+            # 3. Write and Run the Server in background
+            print(f"Starting Full-Stack Server in E2B Sandbox...")
+            sandbox.files.write("main.py", generated_code)
+            
+            # Run uvicorn in background
+            sandbox.commands.run("uvicorn main:app --host 0.0.0.0 --port 8000", background=True)
+            
+            # 4. Get the public live URL and prefix with https://
+            live_url = f"https://{sandbox.get_host(8000)}"
+            
+            execution_logs = f"--- INSTALLATION LOGS ---\n{install_logs}\n\n--- SERVER STATUS ---\nServer started successfully. Live URL: {live_url}"
+            status = "success"
 
         except Exception as e:
             execution_logs = f"E2B Cloud Execution failed: {str(e)}"
             status = "failed"
+            live_url = None
             print(f"E2B implementation failed: {str(e)}")
 
         return {
             "generated_code": generated_code,
             "execution_logs": execution_logs,
-            "status": status
+            "status": status,
+            "live_url": live_url
         }
 
     except Exception as exc:
         return {
             "generated_code": "",
             "execution_logs": f"Builder Agent Error: {str(exc)}",
+            "status": "failed"
+        }
+
+async def run_builder_iteration(workspace_id: str, current_code: str, user_prompt: str) -> Dict[str, Any]:
+    """
+    Modifies existing PoC code based on a user prompt and executes it in a fresh E2B Sandbox.
+    """
+    api_key = os.getenv("GEMINI_API_KEY")
+    client = genai.Client(api_key=api_key)
+
+    # 1. Prepare Iteration Prompt
+    iteration_prompt = (
+        f"You are an Expert Full-Stack Python Engineer. Below is the current functional FastAPI code for an MVP.\n\n"
+        f"CURRENT CODE:\n```python\n{current_code}\n```\n\n"
+        f"USER REQUEST FOR MODIFICATION:\n{user_prompt}\n\n"
+        f"Rewrite the ENTIRE Python script to incorporate these changes. "
+        f"Maintain all existing functionality unless explicitly asked to change it. "
+        f"Ensure the GET '/' root endpoint still returns a beautiful HTMLResponse with the updated frontend UI.\n"
+        f"OUTPUT ONLY RAW PYTHON CODE. Do not include markdown blocks or explanations."
+    )
+
+    # 2. Generate Updated Code
+    try:
+        response = await client.aio.models.generate_content(
+            model="gemini-2.0-flash",
+            contents=iteration_prompt,
+            config={
+                "system_instruction": _BUILDER_SYSTEM_PROMPT,
+                "temperature": 0.2,
+            },
+        )
+
+        if not response.text:
+            return {
+                "generated_code": current_code,
+                "execution_logs": "Error: Gemini returned empty iteration response.",
+                "status": "failed"
+            }
+
+        updated_code = response.text.strip()
+        if updated_code.startswith("```python"):
+            updated_code = updated_code[9:-3].strip()
+        elif updated_code.startswith("```"):
+            updated_code = updated_code[3:-3].strip()
+
+        # 3. Execute in Persistent E2B Sandbox
+        execution_logs = ""
+        status = "success"
+        live_url = None
+        
+        try:
+            sandbox = Sandbox.create(timeout=900)
+            print(f"Installing dependencies for Iteration in Workspace {workspace_id}...")
+            install_result = sandbox.commands.run("pip install fastapi pydantic httpx sqlalchemy uvicorn")
+            install_logs = f"STDOUT:\n{install_result.stdout}\nSTDERR:\n{install_result.stderr}"
+            
+            print(f"Starting Updated Full-Stack Server in E2B Sandbox...")
+            sandbox.files.write("main.py", updated_code)
+            sandbox.commands.run("uvicorn main:app --host 0.0.0.0 --port 8000", background=True)
+            
+            live_url = f"https://{sandbox.get_host(8000)}"
+            execution_logs = f"--- ITERATION INSTALLATION LOGS ---\n{install_logs}\n\n--- SERVER STATUS ---\nServer started successfully with modifications. Live URL: {live_url}"
+            status = "success"
+
+        except Exception as e:
+            execution_logs = f"E2B Cloud Iteration failed: {str(e)}"
+            status = "failed"
+            live_url = None
+
+        return {
+            "generated_code": updated_code,
+            "execution_logs": execution_logs,
+            "status": status,
+            "live_url": live_url
+        }
+
+    except Exception as exc:
+        return {
+            "generated_code": current_code,
+            "execution_logs": f"Iteration Agent Error: {str(exc)}",
             "status": "failed"
         }

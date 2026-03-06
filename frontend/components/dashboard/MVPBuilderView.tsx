@@ -9,19 +9,30 @@ interface BuilderData {
 }
 
 interface MVPBuilderViewProps {
-    builderData?: BuilderData;
+    workspaceId: string;
+    builderData?: {
+        generated_code?: string;
+        execution_logs?: string;
+        live_url?: string;
+        status?: string;
+    };
     isBuilding: boolean;
     onRunBuild: () => void;
+    onRunIteration: (prompt: string) => void;
     onStop: () => void;
 }
 
 export default function MVPBuilderView({
+    workspaceId,
     builderData,
     isBuilding,
     onRunBuild,
+    onRunIteration,
     onStop
 }: MVPBuilderViewProps) {
+    const [iterationPrompt, setIterationPrompt] = React.useState("");
     const hasResults = !!builderData?.generated_code;
+    const isSuccess = builderData?.status === "success";
 
     return (
         <div className="w-full max-w-4xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -45,29 +56,75 @@ export default function MVPBuilderView({
                     </div>
                 </CardHeader>
                 <CardContent className="space-y-6 pb-8">
-                    <div className="bg-background-dark/50 border border-border-dark rounded-xl p-6">
-                        <h4 className="text-sm font-bold text-slate-300 mb-3 flex items-center gap-2">
-                            <span className="material-symbols-outlined text-[18px] text-amber-500">info</span>
-                            Agent Objectives
-                        </h4>
-                        <ul className="space-y-3">
-                            <li className="flex gap-3 text-sm text-slate-400">
-                                <span className="text-amber-500/50 mt-1">•</span>
-                                <span>Translate technical architecture into functional Python/FastAPI code.</span>
-                            </li>
-                            <li className="flex gap-3 text-sm text-slate-400">
-                                <span className="text-amber-500/50 mt-1">•</span>
-                                <span>Provision a secure, isolated cloud sandbox for immediate execution.</span>
-                            </li>
-                            <li className="flex gap-3 text-sm text-slate-400">
-                                <span className="text-amber-500/50 mt-1">•</span>
-                                <span>Validate the core API endpoints with automated test clients.</span>
-                            </li>
-                        </ul>
-                    </div>
+                    {!isSuccess && (
+                        <div className="bg-background-dark/50 border border-border-dark rounded-xl p-6">
+                            <h4 className="text-sm font-bold text-slate-300 mb-3 flex items-center gap-2">
+                                <span className="material-symbols-outlined text-[18px] text-amber-500">info</span>
+                                Agent Objectives
+                            </h4>
+                            <ul className="space-y-3">
+                                <li className="flex gap-3 text-sm text-slate-400">
+                                    <span className="text-amber-500/50 mt-1">•</span>
+                                    <span>Translate technical architecture into functional Python/FastAPI code.</span>
+                                </li>
+                                <li className="flex gap-3 text-sm text-slate-400">
+                                    <span className="text-amber-500/50 mt-1">•</span>
+                                    <span>Provision a secure, isolated cloud sandbox for immediate execution.</span>
+                                </li>
+                                <li className="flex gap-3 text-sm text-slate-400">
+                                    <span className="text-amber-500/50 mt-1">•</span>
+                                    <span>Validate the core API endpoints with automated test clients.</span>
+                                </li>
+                            </ul>
+                        </div>
+                    )}
+
+                    {isSuccess && (
+                        <div className="space-y-4 animate-in fade-in zoom-in-95 duration-500">
+                            <div className="bg-green-500/10 border border-green-500/20 rounded-xl p-6 flex flex-col items-center text-center">
+                                <div className="size-12 rounded-full bg-green-500/20 flex items-center justify-center text-green-500 mb-4">
+                                    <span className="material-symbols-outlined text-[32px]">check_circle</span>
+                                </div>
+                                <h4 className="text-lg font-bold text-white mb-1">MVP Full-Stack Prototype Ready</h4>
+                                <p className="text-sm text-slate-400 max-w-md">
+                                    Your application is now running in a secure cloud sandbox. Open the **Live Preview** tab in the sidebar to interact with it.
+                                </p>
+                            </div>
+
+                            <div className="bg-background-dark/30 border border-border-dark rounded-xl p-6 space-y-4 group/chat">
+                                <div className="flex items-center gap-2">
+                                    <span className="material-symbols-outlined text-amber-500 text-[20px]">smart_toy</span>
+                                    <h5 className="text-sm font-bold text-slate-300 uppercase tracking-wider">Iterate with AI</h5>
+                                </div>
+                                <textarea
+                                    value={iterationPrompt}
+                                    onChange={(e) => setIterationPrompt(e.target.value)}
+                                    placeholder="Need changes? Prompt the AI (e.g., 'Add a dark mode toggle' or 'Add a users database')"
+                                    className="w-full h-24 bg-background-dark border border-border-dark rounded-lg p-3 text-sm text-slate-300 focus:outline-none focus:border-amber-500/50 transition-colors resize-none placeholder:text-slate-600"
+                                />
+                                <div className="flex justify-end">
+                                    <button
+                                        disabled={!iterationPrompt.trim() || isBuilding}
+                                        onClick={() => {
+                                            onRunIteration(iterationPrompt);
+                                            setIterationPrompt("");
+                                        }}
+                                        className="px-6 py-2 bg-slate-800 hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold rounded-lg border border-border-dark transition-all flex items-center gap-2"
+                                    >
+                                        {isBuilding ? (
+                                            <Loader2 className="animate-spin size-3" />
+                                        ) : (
+                                            <span className="material-symbols-outlined text-[16px]">refresh</span>
+                                        )}
+                                        {isBuilding ? "Rebuilding App..." : "Iterate App"}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
 
                     <div className="flex flex-col items-center justify-center pt-4">
-                        {isBuilding ? (
+                        {isBuilding && !isSuccess ? (
                             <button
                                 onClick={onStop}
                                 className="px-8 py-4 bg-red-600 hover:bg-red-500 text-white font-bold rounded-2xl shadow-xl shadow-red-500/20 transition-all active:scale-[0.98] flex items-center gap-3 group"
@@ -75,7 +132,7 @@ export default function MVPBuilderView({
                                 <Loader2 className="animate-spin size-5" />
                                 Stop Cloud Execution
                             </button>
-                        ) : (
+                        ) : !isSuccess ? (
                             <button
                                 onClick={onRunBuild}
                                 className="px-8 py-4 bg-amber-600 hover:bg-amber-500 text-white font-bold rounded-2xl shadow-xl shadow-amber-500/20 transition-all active:scale-[0.98] flex items-center gap-3 group"
@@ -83,10 +140,12 @@ export default function MVPBuilderView({
                                 <span className="material-symbols-outlined text-[24px] group-hover:rotate-12 transition-transform">rocket_launch</span>
                                 {hasResults ? "Rebuild MVP Sandbox" : "Start MVP Build"}
                             </button>
+                        ) : null}
+                        {!isBuilding && (
+                            <p className="text-[10px] text-slate-600 mt-4 font-mono tracking-wider uppercase">
+                                {isSuccess ? "Sandbox active for 15 minutes" : "Estimated Execution Time: ~15-30 seconds"}
+                            </p>
                         )}
-                        <p className="text-[10px] text-slate-600 mt-4 font-mono tracking-wider uppercase">
-                            Estimated Execution Time: ~15-30 seconds
-                        </p>
                     </div>
                 </CardContent>
             </Card>

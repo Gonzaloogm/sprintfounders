@@ -30,6 +30,7 @@ interface SprintBoardProps {
     onRunVC?: () => void;
     onRunVCPivot?: () => void;
     onRunBuild?: () => void;
+    onRunIteration?: (prompt: string) => void;
     onUpdateWorkspace?: (workspace: any) => void;
     onCancelResearch?: () => void;
     onStopCurrentAgent?: () => void;
@@ -315,6 +316,7 @@ export default function SprintBoard({
     onRunVC,
     onRunVCPivot,
     onRunBuild,
+    onRunIteration,
     onUpdateWorkspace,
     onCancelResearch,
     onStopCurrentAgent,
@@ -751,9 +753,11 @@ export default function SprintBoard({
                     />
                 ) : activeAgentName === "MVP Builder Agent" ? (
                     <MVPBuilderView
+                        workspaceId={workspaceId}
                         builderData={builderData}
                         isBuilding={!!isBuilding}
                         onRunBuild={onRunBuild || (() => { })}
+                        onRunIteration={onRunIteration || (() => { })}
                         onStop={onStopCurrentAgent || (() => { })}
                     />
                 ) : null}
