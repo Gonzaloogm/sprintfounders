@@ -257,6 +257,7 @@ export default function WorkspacePage() {
     const [isResearching, setIsResearching] = useState(false);
     const [isArchitecting, setIsArchitecting] = useState(false);
     const [isCFOing, setIsCFOing] = useState(false);
+    const [isVCing, setIsVCing] = useState(false);
 
     useEffect(() => {
         let timeoutId: NodeJS.Timeout;
@@ -268,7 +269,9 @@ export default function WorkspacePage() {
                 // Always hydrate the component with whatever state we got
                 setWorkspace(data);
 
-                if (data.current_phase === "Virtual CFO") {
+                if (data.current_phase === "VC Simulator") {
+                    setActiveAgentName("VC Simulator");
+                } else if (data.current_phase === "Virtual CFO") {
                     setActiveAgentName("Virtual CFO");
                 } else if (data.current_phase === "Product Architect") {
                     setActiveAgentName("Product Architect Agent");
@@ -307,6 +310,7 @@ export default function WorkspacePage() {
     const researchAbortControllerRef = React.useRef<AbortController | null>(null);
     const architectAbortControllerRef = React.useRef<AbortController | null>(null);
     const cfoAbortControllerRef = React.useRef<AbortController | null>(null);
+    const vcAbortControllerRef = React.useRef<AbortController | null>(null);
 
     const [isWorkspaceBusy, setIsWorkspaceBusy] = useState(false);
 
@@ -461,6 +465,40 @@ export default function WorkspacePage() {
         }
     };
 
+    // HITL Phase 4: Run VC Simulator
+    const handleRunVC = async () => {
+        setIsVCing(true);
+        setIsWorkspaceBusy(true);
+        setActiveAgentName("VC Simulator");
+
+        vcAbortControllerRef.current = new AbortController();
+        try {
+            const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/vc`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                signal: vcAbortControllerRef.current.signal
+            });
+            if (res.ok) {
+                const data = await res.json();
+                setWorkspace(data);
+            } else {
+                const errData = await res.json().catch(() => ({}));
+                const errorMessage = errData.detail || "VC Simulator failed";
+                console.error("VC Error Detail:", errorMessage);
+                throw new Error(errorMessage);
+            }
+        } catch (error: any) {
+            if (error.name === 'AbortError') {
+                console.log("VC Simulator cancelled by user.");
+            } else {
+                console.error("Error running VC Simulator:", error.message || error);
+            }
+        } finally {
+            setIsVCing(false);
+            setIsWorkspaceBusy(false);
+        }
+    };
+
     if (loading) {
         return (
             <div className="flex flex-col h-screen overflow-hidden dark bg-background-dark items-center justify-center">
@@ -474,7 +512,7 @@ export default function WorkspacePage() {
             <Header
                 name={workspace?.name as string | undefined}
                 activeTab={activeTab}
-                isBusy={isWorkspaceBusy || isResearching || isArchitecting || isCFOing}
+                isBusy={isWorkspaceBusy || isResearching || isArchitecting || isCFOing || isVCing}
                 onChangeTab={setActiveTab}
                 onUpdateName={async (newName) => {
                     setWorkspace((prev: Record<string, unknown> | null) => prev ? { ...prev, name: newName } : null);
@@ -496,6 +534,7 @@ export default function WorkspacePage() {
                         isResearching={isResearching}
                         isArchitecting={isArchitecting}
                         isCFOing={isCFOing}
+                        isVCing={isVCing}
                         activeAgentName={activeAgentName}
                         onChangeAgentName={setActiveAgentName}
                         onClose={() => setIsLeftPanelOpen(false)}
@@ -520,14 +559,17 @@ export default function WorkspacePage() {
                             marketResearch={workspace?.market_research}
                             productArchitecture={workspace?.product_architecture}
                             financialModel={workspace?.financial_model}
+                            vcAnalysis={workspace?.vc_analysis}
                             ideaHistory={workspace?.idea_history as Record<string, unknown>[]}
                             isResearching={isResearching}
                             isArchitecting={isArchitecting}
                             isCFOing={isCFOing}
+                            isVCing={isVCing}
                             activeAgentName={activeAgentName}
                             onRunResearch={handleRunResearch}
                             onRunArchitect={handleRunArchitect}
                             onRunCFO={handleRunCFO}
+                            onRunVC={handleRunVC}
                             onUpdateWorkspace={setWorkspace}
                             onCancelResearch={handleCancelResearch}
                             setIsWorkspaceBusy={setIsWorkspaceBusy}

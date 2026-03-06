@@ -27,6 +27,7 @@ class WorkspaceCreateResponse(BaseModel):
     created_at: str
     current_phase: str = "Market Research"
     idea_history: list[Dict[str, Any]] = []
+    vc_analysis: Optional[Dict[str, Any]] = None
 
 class RawIdeaRequest(BaseModel):
     raw_idea: str
@@ -36,6 +37,7 @@ class WorkspaceUpdateRequest(BaseModel):
     raw_idea: Optional[str] = None
     market_research: Optional[Dict[str, Any]] = None
     financial_model: Optional[Dict[str, Any]] = None
+    vc_analysis: Optional[Dict[str, Any]] = None
 
 class WorkspaceResponse(BaseModel):
     id: str
@@ -46,6 +48,7 @@ class WorkspaceResponse(BaseModel):
     market_research: Dict[str, Any]
     product_architecture: Optional[Dict[str, Any]] = None
     financial_model: Optional[Dict[str, Any]] = None
+    vc_analysis: Optional[Dict[str, Any]] = None
     idea_history: list[Dict[str, Any]] = []
 
 class PhaseUpdateRequest(BaseModel):
@@ -73,7 +76,8 @@ async def create_workspace() -> WorkspaceCreateResponse:
                 "market_research": {}, 
                 "idea_history": [],
                 "current_phase": "Market Research",
-                "financial_model": None
+                "financial_model": None,
+                "vc_analysis": None
             })
             .execute()
         )
@@ -353,6 +357,78 @@ async def run_cfo_endpoint(
     except Exception as exc:
         if isinstance(exc, HTTPException):
             raise exc
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+# ─── POST /{id}/vc — Run VC Simulator (HITL Phase 4) ─────────
+
+@router.post(
+    "/{workspace_id}/vc",
+    response_model=WorkspaceResponse,
+    summary="Run the VC Simulator Agent to generate a critical analysis",
+)
+async def run_vc_endpoint(
+    workspace_id: str = Path(...)
+) -> WorkspaceResponse:
+    """
+    HITL Phase 4: Generates the strict VC analysis.
+    Reads existing market_research and financial_model from DB.
+    """
+    from services.vc_agent import run_vc
+
+    try:
+        # Fetch full workspace
+        db_fetch = await db_execute(
+            lambda: supabase.table("workspaces")
+            .select("*")
+            .eq("id", workspace_id)
+            .execute()
+        )
+        if not db_fetch.data:
+            raise HTTPException(status_code=404, detail="Workspace not found")
+
+        workspace = db_fetch.data[0]
+        raw_idea = workspace.get("raw_idea", "")
+        market_research = workspace.get("market_research", {})
+        financial_model = workspace.get("financial_model", {})
+
+        if not raw_idea or not market_research or not financial_model:
+            raise HTTPException(
+                status_code=400,
+                detail="Cannot run VC: workspace is missing raw_idea, market_research, or financial_model."
+            )
+
+        # Run the VC agent
+        result = run_vc(raw_idea, market_research, financial_model)
+
+        # Update the database
+        await db_execute(
+            lambda: supabase.table("workspaces")
+            .update({
+                "vc_analysis": result,
+                "current_phase": "VC Simulator"
+            })
+            .eq("id", workspace_id)
+            .execute()
+        )
+
+        # Fetch updated workspace
+        db_response = await db_execute(
+            lambda: supabase.table("workspaces")
+            .select("*")
+            .eq("id", workspace_id)
+            .execute()
+        )
+
+        if not db_response.data:
+            raise HTTPException(status_code=404, detail="Workspace not found after vc")
+
+        return WorkspaceResponse(**db_response.data[0])
+    except Exception as exc:
+        if isinstance(exc, HTTPException):
+            raise exc
+        import traceback
+        traceback.print_exc()
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 

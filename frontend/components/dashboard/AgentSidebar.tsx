@@ -36,6 +36,14 @@ const initialAgents: Agent[] = [
         hoverBorderColor: "group-hover:border-green-500/50 group-hover:bg-green-600/20",
     },
     {
+        name: "VC Simulator",
+        role: "Devil's Advocate",
+        icon: "gavel",
+        status: "idle",
+        iconColor: "text-white bg-red-600 border-red-500",
+        hoverBorderColor: "group-hover:border-red-500/50 group-hover:bg-red-600/20",
+    },
+    {
         name: "MVP Builder Agent",
         role: "Full-Stack Engineer",
         icon: "terminal",
@@ -92,12 +100,13 @@ interface AgentSidebarProps {
     isResearching: boolean;
     isArchitecting: boolean;
     isCFOing?: boolean;
+    isVCing?: boolean;
     activeAgentName: string;
     onChangeAgentName: (name: string) => void;
     onClose?: () => void;
 }
 
-export default function AgentSidebar({ isResearching, isArchitecting, isCFOing, activeAgentName, onChangeAgentName, onClose }: AgentSidebarProps) {
+export default function AgentSidebar({ isResearching, isArchitecting, isCFOing, isVCing, activeAgentName, onChangeAgentName, onClose }: AgentSidebarProps) {
     const [agents] = useState<Agent[]>(initialAgents);
 
     return (
@@ -127,7 +136,7 @@ export default function AgentSidebar({ isResearching, isArchitecting, isCFOing, 
                         <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500" />
                     </span>
                     <p className="text-slate-400 text-xs font-medium">
-                        System Online • 4 Agents
+                        System Online • 5 Agents
                     </p>
                 </div>
             </div>
@@ -145,6 +154,8 @@ export default function AgentSidebar({ isResearching, isArchitecting, isCFOing, 
                         displayStatus = isArchitecting ? "thinking" : isActive ? "active" : "idle";
                     } else if (agent.name === "Virtual CFO") {
                         displayStatus = isCFOing ? "thinking" : isActive ? "active" : "idle";
+                    } else if (agent.name === "VC Simulator") {
+                        displayStatus = isVCing ? "thinking" : isActive ? "active" : "idle";
                     } else {
                         displayStatus = "idle";
                     }
