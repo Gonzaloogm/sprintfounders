@@ -77,28 +77,29 @@ async def run_builder(workspace_id: str, raw_idea: str, architecture_data: Dict[
         status = "success"
         
         try:
-            # Note: Sandbox() for E2B might require E2B_API_KEY in env
-            with Sandbox() as sandbox:
-                print(f"Executing PoC in E2B Sandbox for Workspace {workspace_id}...")
+            with Sandbox.create() as sandbox:
+                # 1. Install dependencies via the sandbox bash terminal
+                print(f"Installing dependencies in E2B Sandbox for Workspace {workspace_id}...")
+                install_result = sandbox.commands.run("pip install fastapi pydantic httpx sqlalchemy")
+                install_logs = f"STDOUT:\n{install_result.stdout}\nSTDERR:\n{install_result.stderr}"
+                
+                # 2. Execute the AI generated python code
+                print(f"Executing PoC code in E2B Sandbox...")
                 execution = sandbox.run_code(generated_code)
                 
-                # Capture logs
-                stdout = execution.logs.stdout
-                stderr = execution.logs.stderr
-                
-                execution_logs = ""
-                if stdout:
-                    execution_logs += "".join(stdout)
-                if stderr:
-                    execution_logs += "\nSTDERR:\n" + "".join(stderr)
+                run_logs = f"STDOUT:\n{execution.logs.stdout}\nSTDERR:\n{execution.logs.stderr}"
+                execution_logs = f"--- INSTALLATION LOGS ---\n{install_logs}\n\n--- EXECUTION LOGS ---\n{run_logs}"
                 
                 if execution.error:
-                    execution_logs += f"\nEXECUTION ERROR: {execution.error.name}: {execution.error.value}\n{execution.error.traceback}"
+                    execution_logs += f"\n\n--- RUNTIME ERROR ---\n{execution.error.name}: {execution.error.value}\n{execution.error.traceback}"
                     status = "failed"
+                else:
+                    status = "success"
 
         except Exception as e:
-            execution_logs = f"E2B Sandbox Error: {str(e)}"
+            execution_logs = f"E2B Cloud Execution failed: {str(e)}"
             status = "failed"
+            print(f"E2B implementation failed: {str(e)}")
 
         return {
             "generated_code": generated_code,

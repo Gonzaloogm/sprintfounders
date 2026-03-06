@@ -101,6 +101,7 @@ interface AgentSidebarProps {
     isArchitecting: boolean;
     isCFOing?: boolean;
     isVCing?: boolean;
+    isBuilding?: boolean;
     activeAgentName: string;
     onChangeAgentName: (name: string) => void;
     onClose?: () => void;

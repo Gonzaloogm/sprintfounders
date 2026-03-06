@@ -62,50 +62,23 @@ interface DeliverablesSidebarProps {
     activeAgentName?: string;
     productArchitecture?: any;
     marketResearch?: any;
+    builderData?: {
+        generated_code?: string;
+        execution_logs?: string;
+        status?: string;
+    };
     onClose?: () => void;
 }
 
-export default function DeliverablesSidebar({ activeAgentName, productArchitecture, marketResearch, onClose }: DeliverablesSidebarProps = {}) {
-    const [workstreams] = useState<Workstream[]>(initialWorkstreams);
-    const [assets] = useState<GeneratedAsset[]>(initialAssets);
-    const [completedTasks, setCompletedTasks] = useState<string[]>([]);
-    const [isMenuOpen, setIsMenuOpen] = useState(false);
-    const [showCopiedToast, setShowCopiedToast] = useState(false);
-
-    const toggleTask = (taskName: string) => {
-        setCompletedTasks(prev =>
-            prev.includes(taskName)
-                ? prev.filter(t => t !== taskName)
-                : [...prev, taskName]
-        );
-    };
-
-    const handleCopy = () => {
-        let formattedText = "";
-
-        if (activeAgentName === "Product Architect Agent" && productArchitecture) {
-            formattedText = formatDataForClipboard("architect", productArchitecture);
-        } else if (marketResearch) {
-            formattedText = formatDataForClipboard("market", marketResearch);
-        }
-
-        if (formattedText) {
-            navigator.clipboard.writeText(formattedText)
-                .then(() => {
-                    setShowCopiedToast(true);
-                    setTimeout(() => setShowCopiedToast(false), 2000);
-                })
-                .catch(err => console.error("Failed to copy:", err));
-        }
-        setIsMenuOpen(false);
-    };
-
-    const handleClear = () => {
-        setCompletedTasks([]);
-        setIsMenuOpen(false);
-    };
-
-    const [activeTab, setActiveTab] = useState<"terminal" | "preview">("terminal");
+export default function DeliverablesSidebar({
+    activeAgentName,
+    productArchitecture,
+    marketResearch,
+    builderData,
+    onClose
+}: DeliverablesSidebarProps = {}) {
+    // ... existing states ...
+    const [activeTab, setActiveTab] = useState<"terminal" | "preview" | "code">("terminal");
 
     return (
         <aside className="w-80 bg-surface-dark border-l border-border-dark flex flex-col shrink-0">
@@ -136,6 +109,12 @@ export default function DeliverablesSidebar({ activeAgentName, productArchitectu
                     Terminal
                 </button>
                 <button
+                    onClick={() => setActiveTab("code")}
+                    className={`px-3 py-2 text-[10px] font-bold uppercase tracking-wider transition-colors border-b-2 ${activeTab === "code" ? "text-primary border-primary" : "text-slate-500 border-transparent hover:text-slate-300"}`}
+                >
+                    Code
+                </button>
+                <button
                     onClick={() => setActiveTab("preview")}
                     className={`px-3 py-2 text-[10px] font-bold uppercase tracking-wider transition-colors border-b-2 ${activeTab === "preview" ? "text-primary border-primary" : "text-slate-500 border-transparent hover:text-slate-300"}`}
                 >
@@ -152,16 +131,48 @@ export default function DeliverablesSidebar({ activeAgentName, productArchitectu
                             <div className="size-2 rounded-full bg-amber-500/50"></div>
                             <div className="size-2 rounded-full bg-green-500/50"></div>
                         </div>
-                        <div className="space-y-1">
-                            <p className="text-green-500 flex gap-2">
-                                <span className="opacity-50">sh-3.2$</span>
-                                <span>system --status</span>
-                            </p>
-                            <p className="text-slate-400">Ready for Phase 3 E2B Integration...</p>
-                            <p className="text-slate-500 mt-4 leading-relaxed italic">
-                                &gt; System standing by... Awaiting MVP Builder execution.
-                                <span className="inline-block w-2 h-4 bg-green-500/50 ml-1 animate-pulse align-middle"></span>
-                            </p>
+                        <div className="space-y-2">
+                            {builderData?.execution_logs ? (
+                                <pre className="text-slate-300 whitespace-pre-wrap leading-relaxed">
+                                    {builderData.execution_logs}
+                                </pre>
+                            ) : (
+                                <>
+                                    <p className="text-green-500 flex gap-2">
+                                        <span className="opacity-50">sh-3.2$</span>
+                                        <span>system --status</span>
+                                    </p>
+                                    <p className="text-slate-400">Ready for E2B Sandbox Execution...</p>
+                                    <p className="text-slate-500 mt-4 leading-relaxed italic">
+                                        &gt; System standing by... Awaiting MVP Builder execution.
+                                        <span className="inline-block w-2 h-4 bg-green-500/50 ml-1 animate-pulse align-middle"></span>
+                                    </p>
+                                </>
+                            )}
+                        </div>
+                    </div>
+                ) : activeTab === "code" ? (
+                    <div className="flex-1 bg-[#0d1117] rounded-xl border border-white/5 shadow-2xl overflow-hidden flex flex-col">
+                        <div className="px-4 py-2 bg-background-dark/50 border-b border-white/5 flex justify-between items-center">
+                            <span className="text-[10px] font-mono text-slate-500">main.py</span>
+                            <button
+                                onClick={() => navigator.clipboard.writeText(builderData?.generated_code || "")}
+                                className="text-slate-500 hover:text-white transition-colors"
+                            >
+                                <span className="material-symbols-outlined text-[14px]">content_copy</span>
+                            </button>
+                        </div>
+                        <div className="flex-1 p-4 overflow-y-auto custom-scrollbar font-mono text-[11px]">
+                            {builderData?.generated_code ? (
+                                <pre className="text-blue-300">
+                                    <code>{builderData.generated_code}</code>
+                                </pre>
+                            ) : (
+                                <div className="flex flex-col items-center justify-center h-full text-slate-600 opacity-50">
+                                    <span className="material-symbols-outlined text-[32px]">code_off</span>
+                                    <p className="text-[10px] mt-2">No code generated yet</p>
+                                </div>
+                            )}
                         </div>
                     </div>
                 ) : (
@@ -175,9 +186,9 @@ export default function DeliverablesSidebar({ activeAgentName, productArchitectu
 
             {/* Footer Status */}
             <div className="p-3 bg-background-dark/50 border-t border-border-dark flex items-center justify-between text-[10px] font-mono">
-                <div className="flex items-center gap-2 text-slate-500">
-                    <span className="size-1.5 rounded-full bg-green-500 animate-pulse"></span>
-                    <span>E2B_SANDBOX_IDLE</span>
+                <div className="flex items-center gap-2 text-slate-500 uppercase">
+                    <span className={`size-1.5 rounded-full animate-pulse ${builderData?.status === "success" ? "bg-green-500" : builderData?.status === "failed" ? "bg-red-500" : "bg-amber-500"}`}></span>
+                    <span>{builderData?.status ? `SANDBOX_${builderData.status.toUpperCase()}` : "E2B_SANDBOX_IDLE"}</span>
                 </div>
                 <div className="text-slate-600">
                     v0.1.0-alpha

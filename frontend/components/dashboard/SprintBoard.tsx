@@ -6,26 +6,30 @@ import { AlertTriangle, ShieldCheck, TrendingUp } from "lucide-react";
 import CFOView from "./CFOView";
 import VCView from "./VCView";
 import ArchitectureView from "./ArchitectureView";
+import MVPBuilderView from "./MVPBuilderView";
 
 interface SprintBoardProps {
-    workspaceId?: string;
+    workspaceId: string;
     workspaceName?: string;
     rawIdea?: string;
     marketResearch?: any;
     productArchitecture?: any;
     financialModel?: any;
     vcAnalysis?: any;
+    builderData?: any;
     ideaHistory?: any[];
     isResearching: boolean;
     isArchitecting: boolean;
     isCFOing: boolean;
     isVCing?: boolean;
+    isBuilding?: boolean;
     activeAgentName: string;
     onRunResearch: (idea: string) => Promise<void> | void;
     onRunArchitect: () => void;
     onRunCFO: () => void;
     onRunVC?: () => void;
     onRunVCPivot?: () => void;
+    onRunBuild?: () => void;
     onUpdateWorkspace?: (workspace: any) => void;
     onCancelResearch?: () => void;
     onStopCurrentAgent?: () => void;
@@ -297,17 +301,20 @@ export default function SprintBoard({
     productArchitecture,
     financialModel,
     vcAnalysis,
+    builderData,
     ideaHistory = [],
     isResearching,
     isArchitecting,
     isCFOing,
     isVCing,
+    isBuilding,
     activeAgentName,
     onRunResearch,
     onRunArchitect,
     onRunCFO,
     onRunVC,
     onRunVCPivot,
+    onRunBuild,
     onUpdateWorkspace,
     onCancelResearch,
     onStopCurrentAgent,
@@ -740,6 +747,13 @@ export default function SprintBoard({
                         financialModel={financialModel}
                         onRunVC={onRunVC || (() => { })}
                         onRunVCPivot={onRunVCPivot}
+                        onStop={onStopCurrentAgent || (() => { })}
+                    />
+                ) : activeAgentName === "MVP Builder Agent" ? (
+                    <MVPBuilderView
+                        builderData={builderData}
+                        isBuilding={!!isBuilding}
+                        onRunBuild={onRunBuild || (() => { })}
                         onStop={onStopCurrentAgent || (() => { })}
                     />
                 ) : null}

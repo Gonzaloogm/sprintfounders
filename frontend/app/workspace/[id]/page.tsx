@@ -57,6 +57,9 @@ export default function WorkspacePage() {
     const [isArchitecting, setIsArchitecting] = useState(false);
     const [isCFOing, setIsCFOing] = useState(false);
     const [isVCing, setIsVCing] = useState(false);
+    const [isVCPivoting, setIsVCPivoting] = useState(false);
+    const [isBuilding, setIsBuilding] = useState(false);
+    const [isWorkspaceBusy, setIsWorkspaceBusy] = useState(false);
 
     useEffect(() => {
         let timeoutId: NodeJS.Timeout;
@@ -74,6 +77,8 @@ export default function WorkspacePage() {
                     setActiveAgentName("Virtual CFO");
                 } else if (data.current_phase === "Product Architect") {
                     setActiveAgentName("Product Architect Agent");
+                } else if (data.current_phase === "MVP Builder") {
+                    setActiveAgentName("MVP Builder Agent");
                 } else {
                     setActiveAgentName("Market Researcher");
                 }
@@ -111,8 +116,7 @@ export default function WorkspacePage() {
     const cfoAbortControllerRef = React.useRef<AbortController | null>(null);
     const vcAbortControllerRef = React.useRef<AbortController | null>(null);
     const vcPivotAbortControllerRef = React.useRef<AbortController | null>(null);
-
-    const [isWorkspaceBusy, setIsWorkspaceBusy] = useState(false);
+    const buildAbortControllerRef = React.useRef<AbortController | null>(null);
 
     // Universal stop: aborts whichever backend agent is currently running
     const handleAbortCurrentAgent = () => {
@@ -120,9 +124,11 @@ export default function WorkspacePage() {
         cfoAbortControllerRef.current?.abort();
         vcAbortControllerRef.current?.abort();
         vcPivotAbortControllerRef.current?.abort();
+        buildAbortControllerRef.current?.abort();
         setIsArchitecting(false);
         setIsCFOing(false);
         setIsVCing(false);
+        setIsBuilding(false);
         setIsWorkspaceBusy(false);
     };
 
@@ -352,6 +358,36 @@ export default function WorkspacePage() {
             setIsWorkspaceBusy(false);
         }
     };
+    // HITL Phase 5: MVP Builder
+    const handleRunBuild = async () => {
+        setIsBuilding(true);
+        setIsWorkspaceBusy(true);
+        setActiveAgentName("MVP Builder Agent");
+
+        buildAbortControllerRef.current = new AbortController();
+        try {
+            const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/build`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                signal: buildAbortControllerRef.current.signal
+            });
+            if (res.ok) {
+                const data = await res.json();
+                setWorkspace(data);
+            } else {
+                console.error("MVP Build failed");
+            }
+        } catch (error: any) {
+            if (error.name === 'AbortError') {
+                console.log("MVP Build cancelled by user.");
+            } else {
+                console.error("Error running MVP Build:", error);
+            }
+        } finally {
+            setIsBuilding(false);
+            setIsWorkspaceBusy(false);
+        }
+    };
 
     if (loading) {
         return (
@@ -390,6 +426,7 @@ export default function WorkspacePage() {
                         isArchitecting={isArchitecting}
                         isCFOing={isCFOing}
                         isVCing={isVCing}
+                        isBuilding={isBuilding}
                         activeAgentName={activeAgentName}
                         onChangeAgentName={setActiveAgentName}
                         onClose={() => setIsLeftPanelOpen(false)}
@@ -415,17 +452,20 @@ export default function WorkspacePage() {
                             productArchitecture={workspace?.product_architecture}
                             financialModel={workspace?.financial_model}
                             vcAnalysis={workspace?.vc_analysis}
+                            builderData={workspace?.builder_data}
                             ideaHistory={workspace?.idea_history as Record<string, unknown>[]}
                             isResearching={isResearching}
                             isArchitecting={isArchitecting}
                             isCFOing={isCFOing}
                             isVCing={isVCing}
+                            isBuilding={isBuilding}
                             activeAgentName={activeAgentName}
                             onRunResearch={handleRunResearch}
                             onRunArchitect={handleRunArchitect}
                             onRunCFO={handleRunCFO}
                             onRunVC={handleRunVC}
                             onRunVCPivot={handleRunVCPivot}
+                            onRunBuild={handleRunBuild}
                             onUpdateWorkspace={(workspace) => setWorkspace(workspace)}
                             onCancelResearch={() => researchAbortControllerRef.current?.abort()}
                             onStopCurrentAgent={handleAbortCurrentAgent}
@@ -447,6 +487,7 @@ export default function WorkspacePage() {
                         activeAgentName={activeAgentName}
                         productArchitecture={workspace?.product_architecture}
                         marketResearch={workspace?.market_research}
+                        builderData={workspace?.builder_data as any}
                         onClose={() => setIsDeliverablesOpen(false)}
                     />
                 ) : (
