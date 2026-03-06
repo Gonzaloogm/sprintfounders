@@ -5,6 +5,7 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { AlertTriangle, ShieldCheck, TrendingUp } from "lucide-react";
 import CFOView from "./CFOView";
 import VCView from "./VCView";
+import ArchitectureView from "./ArchitectureView";
 
 interface SprintBoardProps {
     workspaceId?: string;
@@ -27,6 +28,7 @@ interface SprintBoardProps {
     onRunVCPivot?: () => void;
     onUpdateWorkspace?: (workspace: any) => void;
     onCancelResearch?: () => void;
+    onStopCurrentAgent?: () => void;
     setIsWorkspaceBusy: (busy: boolean) => void;
 }
 
@@ -308,6 +310,7 @@ export default function SprintBoard({
     onRunVCPivot,
     onUpdateWorkspace,
     onCancelResearch,
+    onStopCurrentAgent,
     setIsWorkspaceBusy,
 }: SprintBoardProps) {
     const [messageDraft, setMessageDraft] = useState("");
@@ -529,21 +532,6 @@ export default function SprintBoard({
             {/* Content Area */}
             <div className="flex-1 overflow-y-auto p-6 pb-24 space-y-6 flex flex-col relative w-full items-center">
 
-                {/* Strictly Isolated Overlays */}
-                {isArchitecting && (
-                    <div className="sticky top-0 z-20 w-full max-w-3xl mx-auto flex items-center justify-center gap-3 bg-surface-dark border border-border-dark p-3 rounded-xl shadow-2xl mb-4 text-sm font-bold text-white animate-in slide-in-from-top-4 duration-500">
-                        <span className="material-symbols-outlined text-[20px] text-primary animate-spin">architecture</span>
-                        Architecting the MVP...
-                    </div>
-                )}
-
-                {isPivoting && (
-                    <div className="sticky top-0 z-20 w-full max-w-3xl mx-auto flex items-center justify-center gap-3 bg-surface-dark border border-border-dark p-3 rounded-xl shadow-2xl mb-4 text-sm font-bold text-white animate-in slide-in-from-top-4 duration-500">
-                        <span className="material-symbols-outlined text-[20px] text-accent-purple animate-spin">sync</span>
-                        Strategizing Pivot...
-                    </div>
-                )}
-
                 {isInitialLoading || isFullReanalyzing ? (
                     <div className="flex-1 flex flex-col items-center justify-center opacity-70 animate-in fade-in zoom-in-95 duration-500">
                         <div className="size-16 rounded-2xl bg-surface-dark border border-border-dark flex items-center justify-center mb-4 shadow-xl">
@@ -681,114 +669,19 @@ export default function SprintBoard({
                         </div>
                     </>
                 ) : activeAgentName === "Product Architect Agent" ? (
-                    <div className="flex-1 flex flex-col items-center justify-center p-6 w-full relative z-20">
-                        {!productArchitecture?.mvp_scope ? (
-                            <div className="flex flex-col items-center max-w-lg text-center animate-in fade-in zoom-in-95 duration-500">
-                                <div className="size-16 rounded-2xl bg-surface-dark border border-border-dark flex items-center justify-center mb-4 shadow-xl">
-                                    <span className="material-symbols-outlined text-[32px] text-slate-400 animate-pulse">hourglass_top</span>
-                                </div>
-                                <h3 className="text-white text-lg font-bold mb-2">Awaiting Architecture Generation</h3>
-                                <p className="text-slate-400 text-sm max-w-sm text-center mb-6">
-                                    Switch to the Market Researcher tab to review viability, or trigger the architecture generation manually if the process was interrupted.
-                                </p>
-                                <button
-                                    onClick={onRunArchitect}
-                                    disabled={isArchitecting}
-                                    className="px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg shadow-indigo-500/20 transition-all active:scale-[0.98] disabled:opacity-50 flex items-center gap-2"
-                                >
-                                    {isArchitecting ? (
-                                        <>
-                                            <span className="material-symbols-outlined animate-spin text-[18px]">sync</span>
-                                            Architecting MVP...
-                                        </>
-                                    ) : (
-                                        <>
-                                            <span className="material-symbols-outlined text-[18px]">architecture</span>
-                                            Generate Architecture
-                                        </>
-                                    )}
-                                </button>
-                            </div>
-                        ) : (
-                            <div className="w-full space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                                <div className="flex justify-center mb-6">
-                                    <span className="text-xs font-mono text-primary bg-primary/10 px-3 py-1 rounded-full border border-primary/20">
-                                        Product Architecture Generated
-                                    </span>
-                                </div>
-
-                                <Card className="bg-surface-dark border-border-dark text-white shadow-xl hover:border-primary/50 transition-colors">
-                                    <CardHeader>
-                                        <div className="flex items-center gap-2 mb-2">
-                                            <div className="size-8 rounded bg-primary/20 flex items-center justify-center text-primary">
-                                                <span className="material-symbols-outlined text-[20px]">flag</span>
-                                            </div>
-                                            <CardTitle className="text-lg">Strict MVP Scope</CardTitle>
-                                        </div>
-                                    </CardHeader>
-                                    <CardContent>
-                                        <p className="text-sm text-slate-300 leading-relaxed font-medium">{productArchitecture.mvp_scope}</p>
-                                    </CardContent>
-                                </Card>
-
-                                <Card className="bg-surface-dark border-border-dark text-white shadow-xl hover:border-accent-cyan/50 transition-colors">
-                                    <CardHeader>
-                                        <div className="flex items-center gap-2 mb-2">
-                                            <div className="size-8 rounded bg-accent-cyan/20 flex items-center justify-center text-accent-cyan">
-                                                <span className="material-symbols-outlined text-[20px]">memory</span>
-                                            </div>
-                                            <CardTitle className="text-lg">Modern Tech Stack</CardTitle>
-                                        </div>
-                                    </CardHeader>
-                                    <CardContent>
-                                        <div className="flex flex-wrap gap-2">
-                                            {productArchitecture.tech_stack?.map((tech: string, idx: number) => (
-                                                <span key={idx} className="inline-flex items-center rounded-full border border-border-dark bg-background-dark px-2.5 py-0.5 text-xs font-semibold text-slate-200 transition-colors hover:bg-surface-dark">
-                                                    {tech}
-                                                </span>
-                                            ))}
-                                        </div>
-                                    </CardContent>
-                                </Card>
-
-                                <Card className="bg-surface-dark border-border-dark text-white shadow-xl hover:border-accent-purple/50 transition-colors">
-                                    <CardHeader>
-                                        <div className="flex items-center gap-2 mb-2">
-                                            <div className="size-8 rounded bg-accent-purple/20 flex items-center justify-center text-accent-purple">
-                                                <span className="material-symbols-outlined text-[20px]">timeline</span>
-                                            </div>
-                                            <CardTitle className="text-lg">Step-by-Step Roadmap</CardTitle>
-                                        </div>
-                                    </CardHeader>
-                                    <CardContent>
-                                        <div className="relative border-l border-slate-700 ml-3 pl-6 space-y-8">
-                                            {productArchitecture.roadmap?.map((phase: any, idx: number) => (
-                                                <div key={idx} className="relative">
-                                                    <div className="absolute -left-[31px] bg-background-dark border-2 border-accent-purple w-4 h-4 rounded-full mt-1.5" />
-                                                    <h4 className="font-bold text-white flex items-center gap-3">
-                                                        {phase.phase_name}
-                                                        <span className="text-xs font-mono text-accent-purple bg-accent-purple/10 px-2 py-0.5 rounded border border-accent-purple/20">
-                                                            {phase.duration}
-                                                        </span>
-                                                    </h4>
-                                                    <ul className="mt-3 space-y-2">
-                                                        {phase.key_tasks?.map((task: string, tIdx: number) => (
-                                                            <li key={tIdx} className="text-sm text-slate-400 flex items-start gap-2">
-                                                                <span className="text-slate-600 mt-0.5">•</span>
-                                                                <span className="leading-tight">{task}</span>
-                                                            </li>
-                                                        ))}
-                                                    </ul>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </CardContent>
-                                </Card>
-                            </div>
-                        )}
-                    </div>
+                    <ArchitectureView
+                        productArchitecture={productArchitecture}
+                        isArchitecting={isArchitecting}
+                        onRunArchitect={onRunArchitect}
+                        onStop={onStopCurrentAgent || (() => { })}
+                    />
                 ) : activeAgentName === "Virtual CFO" ? (
-                    <CFOView financialModel={financialModel} isCFOing={isCFOing} onRunCFO={onRunCFO} />
+                    <CFOView
+                        financialModel={financialModel}
+                        isCFOing={isCFOing}
+                        onRunCFO={onRunCFO}
+                        onStop={onStopCurrentAgent || (() => { })}
+                    />
                 ) : activeAgentName === "VC Simulator" ? (
                     <VCView
                         vcAnalysis={vcAnalysis}
@@ -797,6 +690,7 @@ export default function SprintBoard({
                         financialModel={financialModel}
                         onRunVC={onRunVC || (() => { })}
                         onRunVCPivot={onRunVCPivot}
+                        onStop={onStopCurrentAgent || (() => { })}
                     />
                 ) : null}
             </div>

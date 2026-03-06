@@ -47,9 +47,10 @@ interface CFOViewProps {
     financialModel?: FinancialModel;
     isCFOing: boolean;
     onRunCFO: () => void;
+    onStop: () => void;
 }
 
-export default function CFOView({ financialModel, isCFOing, onRunCFO }: CFOViewProps) {
+export default function CFOView({ financialModel, isCFOing, onRunCFO, onStop }: CFOViewProps) {
     if (!financialModel) {
         return (
             <div className="flex-1 flex flex-col items-center justify-center p-6 w-full relative z-20">
@@ -61,23 +62,25 @@ export default function CFOView({ financialModel, isCFOing, onRunCFO }: CFOViewP
                     <p className="text-slate-400 text-sm max-w-sm text-center mb-6">
                         The Virtual CFO is ready to generate a strict financial model, pricing tiers, and break-even metrics for your SaaS.
                     </p>
-                    <button
-                        onClick={onRunCFO}
-                        disabled={isCFOing}
-                        className="px-6 py-3 bg-green-600 hover:bg-green-500 text-white font-bold rounded-xl shadow-lg shadow-green-500/20 transition-all active:scale-[0.98] disabled:opacity-50 flex items-center gap-2"
-                    >
-                        {isCFOing ? (
-                            <>
-                                <span className="material-symbols-outlined animate-spin text-[18px]">sync</span>
-                                Modeling Finances...
-                            </>
-                        ) : (
-                            <>
-                                <span className="material-symbols-outlined text-[18px]">query_stats</span>
-                                {isCFOing ? "Modeling Finances..." : "Run Financial Analysis"}
-                            </>
-                        )}
-                    </button>
+
+                    {isCFOing ? (
+                        <button
+                            onClick={onStop}
+                            className="px-6 py-3 bg-red-600 hover:bg-red-500 text-white font-bold rounded-xl shadow-lg shadow-red-500/20 transition-all active:scale-[0.98] flex items-center gap-2"
+                        >
+                            <span className="material-symbols-outlined animate-spin text-[18px]">sync</span>
+                            Stop Execution
+                        </button>
+                    ) : (
+                        <button
+                            onClick={onRunCFO}
+                            className="px-6 py-3 bg-green-600 hover:bg-green-500 text-white font-bold rounded-xl shadow-lg shadow-green-500/20 transition-all active:scale-[0.98] flex items-center gap-2"
+                        >
+                            <span className="material-symbols-outlined text-[18px]">query_stats</span>
+                            Run Financial Analysis
+                        </button>
+                    )}
+
                     <p className="text-xs text-slate-500 mt-4 italic">
                         If the process was interrupted, you can safely retry here.
                     </p>
@@ -287,23 +290,23 @@ export default function CFOView({ financialModel, isCFOing, onRunCFO }: CFOViewP
 
             {/* Regeneration Button for Legacy/Updated Models */}
             <div className="flex flex-col items-center justify-center pt-8 border-t border-border-dark mt-12">
-                <button
-                    onClick={onRunCFO}
-                    disabled={isCFOing}
-                    className="px-6 py-3 bg-surface-dark border border-green-500/30 hover:bg-green-500/10 text-green-400 font-bold rounded-xl transition-all active:scale-[0.98] disabled:opacity-50 flex items-center gap-2"
-                >
-                    {isCFOing ? (
-                        <>
-                            <span className="material-symbols-outlined animate-spin text-[18px]">sync</span>
-                            Regenerating Model...
-                        </>
-                    ) : (
-                        <>
-                            <span className="material-symbols-outlined text-[18px]">refresh</span>
-                            Regenerate Financial Analysis
-                        </>
-                    )}
-                </button>
+                {isCFOing ? (
+                    <button
+                        onClick={onStop}
+                        className="px-6 py-3 bg-red-600 hover:bg-red-500 text-white font-bold rounded-xl shadow-lg shadow-red-500/20 transition-all active:scale-[0.98] flex items-center gap-2"
+                    >
+                        <span className="material-symbols-outlined animate-spin text-[18px]">sync</span>
+                        Stop Execution
+                    </button>
+                ) : (
+                    <button
+                        onClick={onRunCFO}
+                        className="px-6 py-3 bg-surface-dark border border-green-500/30 hover:bg-green-500/10 text-green-400 font-bold rounded-xl transition-all active:scale-[0.98] disabled:opacity-50 flex items-center gap-2"
+                    >
+                        <span className="material-symbols-outlined text-[18px]">refresh</span>
+                        Regenerate Financial Analysis
+                    </button>
+                )}
                 <p className="text-xs text-slate-500 mt-2">
                     Click to refresh this financial model and populate any missing metrics.
                 </p>

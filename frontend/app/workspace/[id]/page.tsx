@@ -729,22 +729,6 @@ export default function WorkspacePage() {
                 }}
             />
 
-            {/* Universal Stop Execution bar */}
-            {(isArchitecting || isCFOing || isVCing) && (
-                <div className="flex items-center justify-between bg-amber-500/10 border-b border-amber-500/20 px-5 py-2 animate-in slide-in-from-top-2 shrink-0">
-                    <div className="flex items-center gap-2 text-amber-300 text-sm font-medium">
-                        <span className="material-symbols-outlined text-[16px] animate-spin">sync</span>
-                        {isArchitecting ? "Product Architect is planning..." : isCFOing ? "Virtual CFO is modeling finances..." : "VC Simulator is running..."}
-                    </div>
-                    <button
-                        onClick={handleAbortCurrentAgent}
-                        className="flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 bg-red-600/80 hover:bg-red-500 text-white rounded-lg transition-colors"
-                    >
-                        <span className="material-symbols-outlined text-[14px]" style={{ fontVariationSettings: "'FILL' 1" }}>stop</span>
-                        Stop
-                    </button>
-                </div>
-            )}
             <div className="flex flex-1 overflow-hidden">
                 {isLeftPanelOpen ? (
                     <AgentSidebar
@@ -788,8 +772,9 @@ export default function WorkspacePage() {
                             onRunCFO={handleRunCFO}
                             onRunVC={handleRunVC}
                             onRunVCPivot={handleRunVCPivot}
-                            onUpdateWorkspace={setWorkspace}
-                            onCancelResearch={handleCancelResearch}
+                            onUpdateWorkspace={(workspace) => setWorkspace(workspace)}
+                            onCancelResearch={() => researchAbortControllerRef.current?.abort()}
+                            onStopCurrentAgent={handleAbortCurrentAgent}
                             setIsWorkspaceBusy={setIsWorkspaceBusy}
                         />
                     )}

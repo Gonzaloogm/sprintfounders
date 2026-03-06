@@ -15,9 +15,10 @@ interface VCViewProps {
     financialModel?: any;
     onRunVC: () => void;
     onRunVCPivot?: () => void;
+    onStop: () => void;
 }
 
-export default function VCView({ vcAnalysis, isVCing, isWorkspaceBusy, financialModel, onRunVC, onRunVCPivot }: VCViewProps) {
+export default function VCView({ vcAnalysis, isVCing, isWorkspaceBusy, financialModel, onRunVC, onRunVCPivot, onStop }: VCViewProps) {
     // 1. Task: Prerequisite UI Guardrail
     if (!financialModel) {
         return (
@@ -46,23 +47,23 @@ export default function VCView({ vcAnalysis, isVCing, isWorkspaceBusy, financial
                     <p className="text-slate-400 text-sm max-w-sm text-center mb-6">
                         The Devil's Advocate VC is ready to ruthlessly tear down your startup idea and find fatal flaws in the market and financials.
                     </p>
-                    <button
-                        onClick={onRunVC}
-                        disabled={isWorkspaceBusy}
-                        className="px-6 py-3 bg-red-600 hover:bg-red-500 text-white font-bold rounded-xl shadow-lg shadow-red-500/20 transition-all active:scale-[0.98] disabled:opacity-50 flex items-center gap-2"
-                    >
-                        {isWorkspaceBusy ? (
-                            <>
-                                <span className="material-symbols-outlined animate-spin text-[18px]">sync</span>
-                                {isVCing ? "Pitching to VCs..." : "Processing..."}
-                            </>
-                        ) : (
-                            <>
-                                <span className="material-symbols-outlined text-[18px]">gavel</span>
-                                Run VC Roast
-                            </>
-                        )}
-                    </button>
+                    {isWorkspaceBusy ? (
+                        <button
+                            onClick={onStop}
+                            className="px-6 py-3 bg-red-600 hover:bg-red-500 text-white font-bold rounded-xl shadow-lg shadow-red-500/20 transition-all active:scale-[0.98] flex items-center gap-2"
+                        >
+                            <span className="material-symbols-outlined animate-spin text-[18px]">sync</span>
+                            Stop Execution
+                        </button>
+                    ) : (
+                        <button
+                            onClick={onRunVC}
+                            className="px-6 py-3 bg-red-600 hover:bg-red-500 text-white font-bold rounded-xl shadow-lg shadow-red-500/20 transition-all active:scale-[0.98] flex items-center gap-2"
+                        >
+                            <span className="material-symbols-outlined text-[18px]">gavel</span>
+                            Run VC Roast
+                        </button>
+                    )}
                     <p className="text-xs text-slate-500 mt-4 italic">
                         Warning: This analysis will be brutal. Do not take it personally.
                     </p>
@@ -159,42 +160,42 @@ export default function VCView({ vcAnalysis, isVCing, isWorkspaceBusy, financial
             {/* Regeneration Button */}
             <div className="flex flex-col items-center justify-center pt-8 border-t border-border-dark mt-12 gap-4">
                 {onRunVCPivot && (
-                    <button
-                        onClick={onRunVCPivot}
-                        disabled={isWorkspaceBusy}
-                        className="px-8 py-4 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg shadow-indigo-500/20 transition-all active:scale-[0.98] disabled:opacity-50 flex items-center gap-3 w-full max-w-sm justify-center"
-                    >
-                        {isWorkspaceBusy ? (
-                            <>
-                                <span className="material-symbols-outlined animate-spin text-[20px]">sync</span>
-                                {isVCing ? "Pivoting Idea..." : "Processing..."}
-                            </>
-                        ) : (
-                            <>
-                                <span className="material-symbols-outlined text-[20px]">lightbulb</span>
-                                Pivot Idea to Address VC Feedback
-                            </>
-                        )}
-                    </button>
+                    isWorkspaceBusy ? (
+                        <button
+                            onClick={onStop}
+                            className="px-8 py-4 bg-red-600 hover:bg-red-500 text-white font-bold rounded-xl shadow-lg shadow-red-500/20 transition-all active:scale-[0.98] flex items-center gap-3 w-full max-w-sm justify-center"
+                        >
+                            <span className="material-symbols-outlined animate-spin text-[20px]">sync</span>
+                            Stop Pivot
+                        </button>
+                    ) : (
+                        <button
+                            onClick={onRunVCPivot}
+                            className="px-8 py-4 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg shadow-indigo-500/20 transition-all active:scale-[0.98] flex items-center gap-3 w-full max-w-sm justify-center"
+                        >
+                            <span className="material-symbols-outlined text-[20px]">lightbulb</span>
+                            Pivot Idea to Address VC Feedback
+                        </button>
+                    )
                 )}
 
-                <button
-                    onClick={onRunVC}
-                    disabled={isWorkspaceBusy}
-                    className="px-6 py-3 bg-surface-dark border border-red-500/30 hover:bg-red-500/10 text-red-400 font-bold rounded-xl transition-all active:scale-[0.98] disabled:opacity-50 flex items-center gap-2 mt-2"
-                >
-                    {isWorkspaceBusy ? (
-                        <>
-                            <span className="material-symbols-outlined animate-spin text-[18px]">sync</span>
-                            {isVCing ? "Re-pitching to VCs..." : "Thinking..."}
-                        </>
-                    ) : (
-                        <>
-                            <span className="material-symbols-outlined text-[18px]">gavel</span>
-                            Run VC Roast Again
-                        </>
-                    )}
-                </button>
+                {isWorkspaceBusy ? (
+                    <button
+                        onClick={onStop}
+                        className="px-6 py-3 bg-red-600 hover:bg-red-500 text-white font-bold rounded-xl shadow-lg shadow-red-500/20 transition-all active:scale-[0.98] flex items-center gap-2 mt-2"
+                    >
+                        <span className="material-symbols-outlined animate-spin text-[18px]">sync</span>
+                        Stop Execution
+                    </button>
+                ) : (
+                    <button
+                        onClick={onRunVC}
+                        className="px-6 py-3 bg-surface-dark border border-red-500/30 hover:bg-red-500/10 text-red-400 font-bold rounded-xl transition-all active:scale-[0.98] flex items-center gap-2 mt-2"
+                    >
+                        <span className="material-symbols-outlined text-[18px]">gavel</span>
+                        Run VC Roast Again
+                    </button>
+                )}
                 <p className="text-xs text-slate-500 text-center max-w-sm">
                     Click to run the VC Simulator again and generate a fresh brutal analysis.
                 </p>
