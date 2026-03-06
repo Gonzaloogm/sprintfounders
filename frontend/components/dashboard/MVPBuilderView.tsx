@@ -1,6 +1,6 @@
 import React from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Loader2 } from "lucide-react";
+import { Loader2, Lock } from "lucide-react";
 
 interface BuilderData {
     generated_code?: string;
@@ -46,6 +46,38 @@ export default function MVPBuilderView({
     const suggestions = builderData?.suggestions || [];
     const currentPhaseIndex = builderData?.current_phase_index || 0;
     const nextPhase = roadmap && currentPhaseIndex < roadmap.length ? roadmap[currentPhaseIndex] : null;
+
+    if (!roadmap || roadmap.length === 0) {
+        return (
+            <div className="w-full max-w-4xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                <Card className="bg-surface-dark border-border-dark text-white shadow-xl overflow-hidden relative">
+                    <CardHeader className="pb-4">
+                        <div className="flex items-center gap-3">
+                            <div className="size-10 rounded-xl bg-slate-800 flex items-center justify-center text-slate-400">
+                                <Lock className="size-5" />
+                            </div>
+                            <div>
+                                <CardTitle className="text-xl">Builder Locked</CardTitle>
+                                <p className="text-xs text-slate-500 font-mono mt-0.5">Architecture Roadmap Required</p>
+                            </div>
+                        </div>
+                    </CardHeader>
+                    <CardContent className="py-12 flex flex-col items-center text-center">
+                        <div className="size-16 rounded-full bg-slate-800/50 flex items-center justify-center text-slate-500 mb-6 border border-border-dark">
+                            <Lock className="size-8" />
+                        </div>
+                        <h4 className="text-lg font-bold text-white mb-2">Architecture Required</h4>
+                        <p className="text-sm text-slate-400 max-w-md mx-auto mb-8">
+                            Please run the **Product Architect Agent** first to generate the development roadmap before building. The builder needs the technical blueprint to provision your cloud sandbox.
+                        </p>
+                        <div className="w-full max-w-sm h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                            <div className="w-1/3 h-full bg-slate-700 animate-[shimmer_2s_infinite]" style={{ backgroundImage: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.05), transparent)' }}></div>
+                        </div>
+                    </CardContent>
+                </Card>
+            </div>
+        );
+    }
 
     return (
         <div className="w-full max-w-4xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">

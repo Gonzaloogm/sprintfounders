@@ -397,11 +397,11 @@ async def run_build_endpoint(
         raw_idea = workspace.get("raw_idea", "")
         product_architecture = workspace.get("product_architecture", {})
 
-        # 2. Guardrail
-        if not raw_idea or not product_architecture or not product_architecture.get("mvp_scope"):
+        # 2. Guardrail (Strict Pipeline Enforcement)
+        if not raw_idea or not product_architecture or not product_architecture.get("roadmap"):
             raise HTTPException(
                 status_code=400,
-                detail="Cannot run builder: workspace is missing raw_idea or product_architecture."
+                detail="Product architecture and roadmap are required before building."
             )
 
         # 3. Set Phase and Run Builder
@@ -545,6 +545,12 @@ async def iterate_build_next_phase_endpoint(
 
         product_architecture = workspace.get("product_architecture") or {}
         roadmap = product_architecture.get("roadmap") or []
+
+        if not roadmap:
+            raise HTTPException(
+                status_code=400,
+                detail="Product architecture and roadmap are required before building."
+            )
 
         if current_phase_index >= len(roadmap):
             raise HTTPException(
