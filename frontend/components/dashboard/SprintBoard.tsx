@@ -435,12 +435,11 @@ export default function SprintBoard({
         }
     };
 
-    const handleExport = () => {
-        let content = `# SprintFounders Export: ${workspaceName || 'Unnamed Project'}\n\n`;
+    const [isCopied, setIsCopied] = useState(false);
 
-        if (rawIdea) {
-            content += `## Raw Idea\n\n${rawIdea}\n\n`;
-        }
+    const generateMarkdownString = () => {
+        let content = `# Sprint Founders - ${(workspaceName || "New Project").toUpperCase()}\n`;
+        content += `Generated: ${new Date().toLocaleDateString()}\n\n`;
 
         if (marketResearch && Object.keys(marketResearch).length > 0) {
             content += `## Market Research\n\n`;
@@ -485,6 +484,48 @@ export default function SprintBoard({
             }
         }
 
+        if (financialModel && Object.keys(financialModel).length > 0) {
+            content += `## Financial Model\n\n`;
+            if (financialModel.pricing_tiers && financialModel.pricing_tiers.length > 0) {
+                content += `### Pricing Tiers\n`;
+                financialModel.pricing_tiers.forEach((tier: any) => {
+                    content += `- **${tier.tier_name}**: $${tier.monthly_price}/mo - ${tier.features.join(', ')}\n`;
+                });
+                content += `\n`;
+            }
+            if (financialModel.break_even_metrics) {
+                content += `### Break-even Metrics\n`;
+                content += `- Target MRR: $${financialModel.break_even_metrics.target_mrr?.toLocaleString()}\n`;
+                content += `- Customers Needed: ${financialModel.break_even_metrics.customers_needed}\n\n`;
+            }
+        }
+
+        if (vcAnalysis && Object.keys(vcAnalysis).length > 0) {
+            content += `## VC Simulator Analysis\n\n`;
+            content += `### Funding Probability: ${vcAnalysis.vc_score}%\n\n`;
+            if (vcAnalysis.the_bear_case) content += `### The Bear Case\n${vcAnalysis.the_bear_case}\n\n`;
+            if (vcAnalysis.critical_questions && vcAnalysis.critical_questions.length > 0) {
+                content += `### Critical Questions\n`;
+                vcAnalysis.critical_questions.forEach((q: string) => {
+                    content += `- ${q}\n`;
+                });
+                content += `\n`;
+            }
+        }
+
+        return content;
+    };
+
+    const handleCopyMarkdown = () => {
+        const content = generateMarkdownString();
+        navigator.clipboard.writeText(content).then(() => {
+            setIsCopied(true);
+            setTimeout(() => setIsCopied(false), 2000);
+        });
+    };
+
+    const handleExport = () => {
+        const content = generateMarkdownString();
         const blob = new Blob([content], { type: 'text/markdown' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -523,6 +564,15 @@ export default function SprintBoard({
                     </p>
                 </div>
                 <div className="flex gap-2">
+                    <button
+                        onClick={handleCopyMarkdown}
+                        className={`p-2 rounded-lg transition-all duration-300 ${isCopied ? 'text-green-400 bg-green-500/10' : 'text-slate-400 hover:text-white hover:bg-white/10'}`}
+                        title="Copy Sprint as Markdown"
+                    >
+                        <span className="material-symbols-outlined">
+                            {isCopied ? 'check' : 'content_copy'}
+                        </span>
+                    </button>
                     <button onClick={handleExport} className="p-2 text-slate-400 hover:text-white hover:bg-white/10 rounded-lg transition-colors" title="Export Sprint as Markdown">
                         <span className="material-symbols-outlined">download</span>
                     </button>

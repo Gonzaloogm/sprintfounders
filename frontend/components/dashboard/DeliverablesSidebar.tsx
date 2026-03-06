@@ -105,12 +105,14 @@ export default function DeliverablesSidebar({ activeAgentName, productArchitectu
         setIsMenuOpen(false);
     };
 
+    const [activeTab, setActiveTab] = useState<"terminal" | "preview">("terminal");
+
     return (
         <aside className="w-80 bg-surface-dark border-l border-border-dark flex flex-col shrink-0">
             {/* Header */}
             <div className="p-5 border-b border-border-dark flex justify-between items-center">
-                <h2 className="text-white text-sm font-bold uppercase tracking-wider">
-                    Deliverables
+                <h2 className="text-white text-xs font-bold uppercase tracking-widest text-slate-400">
+                    E2B Cloud Terminal
                 </h2>
                 <div className="flex gap-2">
                     {onClose && (
@@ -122,186 +124,65 @@ export default function DeliverablesSidebar({ activeAgentName, productArchitectu
                             <PanelRightClose className="size-4" />
                         </button>
                     )}
-                    <div className="relative">
-                        <button
-                            className="text-slate-400 hover:text-white"
-                            onClick={() => setIsMenuOpen(!isMenuOpen)}
-                        >
-                            <span className="material-symbols-outlined text-[20px]">
-                                more_vert
-                            </span>
-                        </button>
-
-                        {isMenuOpen && (
-                            <>
-                                <div
-                                    className="fixed inset-0 z-40"
-                                    onClick={() => setIsMenuOpen(false)}
-                                />
-                                <div className="absolute right-0 mt-2 w-48 bg-surface-dark border border-border-dark rounded-md shadow-lg z-50 py-1">
-                                    <button
-                                        className="w-full text-left px-4 py-2 text-sm text-slate-300 hover:bg-white/5 hover:text-white transition-colors flex items-center gap-2"
-                                        onClick={handleCopy}
-                                    >
-                                        <span className="material-symbols-outlined text-[16px]">content_copy</span>
-                                        Copy as Text
-                                    </button>
-                                    <button
-                                        className="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-colors flex items-center gap-2"
-                                        onClick={handleClear}
-                                    >
-                                        <span className="material-symbols-outlined text-[16px]">clear_all</span>
-                                        Clear Panel
-                                    </button>
-                                </div>
-                            </>
-                        )}
-                    </div>
                 </div>
             </div>
 
-            {/* Scrollable Content */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-6 custom-scrollbar">
-                {/* Current Sprint Focus */}
-                <div className="space-y-2">
-                    <div className="flex justify-between items-center text-sm">
-                        <span className="text-slate-400 font-medium">
-                            Initial Phase
-                        </span>
-                        <span className="text-white font-bold">
-                            {activeAgentName === "Product Architect Agent" ? "Technical Architecture" : "Market Research"}
-                        </span>
-                    </div>
-                </div>
-
-                {/* Active Workstreams */}
-                <div className="space-y-4">
-                    <h3 className="text-slate-500 text-xs font-bold uppercase tracking-wider mb-3">
-                        Active Workstreams
-                    </h3>
-
-                    {activeAgentName === "Product Architect Agent" && productArchitecture?.roadmap ? (
-                        <div className="space-y-3">
-                            {productArchitecture.roadmap[0]?.key_tasks?.map((task: string, idx: number) => {
-                                const isCompleted = completedTasks.includes(task);
-                                return (
-                                    <div
-                                        key={idx}
-                                        onClick={() => toggleTask(task)}
-                                        className="flex items-start gap-3 bg-background-dark p-3 rounded-lg border border-border-dark group hover:border-primary/30 transition-all cursor-pointer"
-                                    >
-                                        <div className={`mt-0.5 size-4 rounded border flex items-center justify-center shrink-0 transition-colors ${isCompleted ? 'bg-primary border-primary' : 'border-slate-600 group-hover:border-primary'}`}>
-                                            {isCompleted && (
-                                                <span className="material-symbols-outlined text-[12px] text-white font-bold leading-none">check</span>
-                                            )}
-                                        </div>
-                                        <span className={`text-sm leading-tight transition-colors ${isCompleted ? 'text-slate-500 line-through' : 'text-slate-300 group-hover:text-slate-200'}`}>
-                                            {task}
-                                        </span>
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    ) : activeAgentName === "Product Architect Agent" ? (
-                        <div className="flex flex-col items-center justify-center p-6 border border-dashed border-border-dark rounded-xl bg-background-dark/30">
-                            <span className="material-symbols-outlined text-slate-500 mb-2">pending_actions</span>
-                            <p className="text-slate-400 text-xs text-center">Awaiting technical scoping...</p>
-                        </div>
-                    ) : workstreams.length > 0 ? (
-                        workstreams.map((ws) => {
-                            const barColor =
-                                ws.progress === 100
-                                    ? "bg-green-500"
-                                    : ws.status === "Review"
-                                        ? "bg-amber-500"
-                                        : "bg-blue-500";
-
-                            return (
-                                <div
-                                    key={ws.name}
-                                    className="bg-background-dark rounded-lg p-3 border border-border-dark group hover:border-primary/30 transition-all cursor-pointer"
-                                >
-                                    <div className="flex items-start justify-between mb-2">
-                                        <div className="flex items-center gap-2">
-                                            <span
-                                                className={`material-symbols-outlined ${ws.iconColor} text-[18px]`}
-                                            >
-                                                {ws.icon}
-                                            </span>
-                                            <span className="text-slate-200 text-sm font-medium">
-                                                {ws.name}
-                                            </span>
-                                        </div>
-                                        <span
-                                            className={`text-xs ${ws.statusColor} px-1.5 py-0.5 rounded`}
-                                        >
-                                            {ws.status}
-                                        </span>
-                                    </div>
-                                    <ProgressBar progress={ws.progress} colorClass={barColor} />
-                                    {ws.detail}
-                                </div>
-                            );
-                        })
-                    ) : (
-                        <div className="flex flex-col items-center justify-center p-6 border border-dashed border-border-dark rounded-xl bg-background-dark/30">
-                            <span className="material-symbols-outlined text-slate-500 mb-2">account_tree</span>
-                            <p className="text-slate-400 text-xs text-center">Workstreams will appear here as the AI assigns tasks.</p>
-                        </div>
-                    )}
-                </div>
-
-                {/* Generated Assets */}
-                <div className="pt-2">
-                    <h3 className="text-slate-500 text-xs font-bold uppercase tracking-wider mb-3">
-                        Generated Assets
-                    </h3>
-                    <div className="flex flex-col gap-2">
-                        {assets.length > 0 ? (
-                            assets.map((asset) => (
-                                <div
-                                    key={asset.name}
-                                    className="flex items-center gap-3 p-2 hover:bg-white/5 rounded-lg cursor-pointer transition-colors"
-                                >
-                                    <div
-                                        className={`size-8 rounded ${asset.iconBg} ${asset.iconColor} flex items-center justify-center shrink-0`}
-                                    >
-                                        <span className="material-symbols-outlined text-[18px]">
-                                            {asset.icon}
-                                        </span>
-                                    </div>
-                                    <div className="overflow-hidden">
-                                        <p className="text-slate-200 text-xs font-medium truncate">
-                                            {asset.name}
-                                        </p>
-                                        <p className="text-slate-500 text-[10px]">
-                                            {asset.size} • {asset.time}
-                                        </p>
-                                    </div>
-                                </div>
-                            ))
-                        ) : (
-                            <div className="py-4 text-center">
-                                <p className="text-[10px] text-slate-500">No assets generated yet.</p>
-                            </div>
-                        )}
-                    </div>
-                </div>
+            {/* Console Tabs */}
+            <div className="flex px-4 border-b border-border-dark bg-background-dark/20">
+                <button
+                    onClick={() => setActiveTab("terminal")}
+                    className={`px-3 py-2 text-[10px] font-bold uppercase tracking-wider transition-colors border-b-2 ${activeTab === "terminal" ? "text-primary border-primary" : "text-slate-500 border-transparent hover:text-slate-300"}`}
+                >
+                    Terminal
+                </button>
+                <button
+                    onClick={() => setActiveTab("preview")}
+                    className={`px-3 py-2 text-[10px] font-bold uppercase tracking-wider transition-colors border-b-2 ${activeTab === "preview" ? "text-primary border-primary" : "text-slate-500 border-transparent hover:text-slate-300"}`}
+                >
+                    Live Preview
+                </button>
             </div>
 
-            {/* Footer or Empty space */}
-            <div className="p-4 border-t border-border-dark bg-background-dark/30 hidden">
+            {/* Terminal Content */}
+            <div className="flex-1 overflow-hidden flex flex-col p-4">
+                {activeTab === "terminal" ? (
+                    <div className="flex-1 bg-black rounded-xl p-4 font-mono text-[11px] border border-white/5 shadow-2xl overflow-y-auto custom-scrollbar">
+                        <div className="flex items-center gap-2 mb-3">
+                            <div className="size-2 rounded-full bg-red-500/50"></div>
+                            <div className="size-2 rounded-full bg-amber-500/50"></div>
+                            <div className="size-2 rounded-full bg-green-500/50"></div>
+                        </div>
+                        <div className="space-y-1">
+                            <p className="text-green-500 flex gap-2">
+                                <span className="opacity-50">sh-3.2$</span>
+                                <span>system --status</span>
+                            </p>
+                            <p className="text-slate-400">Ready for Phase 3 E2B Integration...</p>
+                            <p className="text-slate-500 mt-4 leading-relaxed italic">
+                                &gt; System standing by... Awaiting MVP Builder execution.
+                                <span className="inline-block w-2 h-4 bg-green-500/50 ml-1 animate-pulse align-middle"></span>
+                            </p>
+                        </div>
+                    </div>
+                ) : (
+                    <div className="flex-1 bg-background-dark border border-dashed border-border-dark rounded-xl flex flex-col items-center justify-center p-6 text-center">
+                        <span className="material-symbols-outlined text-slate-600 text-[32px] mb-2 font-light">visibility_off</span>
+                        <p className="text-slate-500 text-xs font-medium">Preview Inactive</p>
+                        <p className="text-slate-600 text-[10px] mt-1 max-w-[150px]">Deploy an app via the terminal to see a live preview here.</p>
+                    </div>
+                )}
             </div>
 
-            {/* Copied Toast Notification */}
-            {showCopiedToast && (
-                <div className="fixed bottom-6 right-6 z-50 animate-in fade-in slide-in-from-bottom-4 duration-300">
-                    <div className="flex items-center gap-2 bg-green-500/90 text-white px-4 py-2.5 rounded-lg shadow-lg shadow-green-500/20 text-sm font-medium">
-                        <span className="material-symbols-outlined text-[18px]">check_circle</span>
-                        Copied to clipboard!
-                    </div>
+            {/* Footer Status */}
+            <div className="p-3 bg-background-dark/50 border-t border-border-dark flex items-center justify-between text-[10px] font-mono">
+                <div className="flex items-center gap-2 text-slate-500">
+                    <span className="size-1.5 rounded-full bg-green-500 animate-pulse"></span>
+                    <span>E2B_SANDBOX_IDLE</span>
                 </div>
-            )}
+                <div className="text-slate-600">
+                    v0.1.0-alpha
+                </div>
+            </div>
         </aside>
     );
 }
