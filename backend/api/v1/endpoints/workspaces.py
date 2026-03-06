@@ -489,7 +489,19 @@ async def run_vc_pivot_endpoint(
         # Run the VC pivot LLM chain locally mapping to MarketResearch result
         result = await run_vc_pivot(raw_idea, market_research, vc_analysis)
 
-        # Task 2 Fix: Contextualize the new idea so the Strategist (Auto-Pivot) knows the VC concerns
+        # Task 2 Fix: Calculate derived viability score and level for the new research
+        total_score = (
+            result.get("pain_score", 0) +
+            result.get("saturation_score", 0) +
+            result.get("technical_score", 0) +
+            result.get("monetization_score", 0)
+        )
+        viability_level = "High" if total_score > 75 else ("Moderate" if total_score >= 40 else "Low")
+        
+        result["viability_score"] = total_score
+        result["viability_level"] = viability_level
+
+        # Contextualize the new idea so the Strategist (Auto-Pivot) knows the VC concerns
         bear_case = vc_analysis.get("the_bear_case", "N/A")
         new_idea_text = result.get("icp", raw_idea)
         contextual_idea = f"[Context: Pivoted to address VC concerns: {bear_case}]\n\n{new_idea_text}"

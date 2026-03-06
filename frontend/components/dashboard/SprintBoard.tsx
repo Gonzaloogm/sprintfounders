@@ -500,7 +500,7 @@ export default function SprintBoard({
     const isManualRefining = isResearching && !!marketResearch?.icp;
     const isProcessing = isResearching || isArchitecting || isCFOing || isVCing || isPivoting || isFullReanalyzing;
     const isVCPivoting = isVCing; // Shared load state for visual simplicity
-    const hasViability = marketResearch?.viability_score !== undefined;
+    const hasViability = marketResearch && marketResearch.icp && marketResearch.viability_score !== undefined;
 
     return (
         <main className="flex-1 flex flex-col bg-background-dark relative min-h-0">

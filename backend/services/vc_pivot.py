@@ -67,4 +67,10 @@ async def run_vc_pivot(raw_idea: str, market_research: Dict[str, Any], vc_analys
         "vc_analysis": vc_analysis
     })
 
-    return result.model_dump()
+    # Task 2 Fix: Enforce fallback integers for scores if the LLM omits them or returns nulls.
+    market_research_dict = result.model_dump()
+    for key in ["pain_score", "saturation_score", "technical_score", "monetization_score"]:
+        if market_research_dict.get(key) is None:
+            market_research_dict[key] = 20 # Realistic fallback
+    
+    return market_research_dict

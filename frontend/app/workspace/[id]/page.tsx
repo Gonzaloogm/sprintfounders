@@ -72,7 +72,7 @@ const ArchivesView = ({
                     </div>
                 </div>
 
-                <Accordion type="single" collapsible className="w-full space-y-4">
+                <Accordion type="single" collapsible className="w-full space-y-6">
                     {displayHistory.map((entry, reversedIdx) => {
                         // Chronological number = original position in the un-reversed array + 1
                         const chronologicalNumber = ideaHistory.length - reversedIdx;
@@ -158,8 +158,8 @@ const ArchivesView = ({
                                     )}
                                 </div>
 
-                                <AccordionContent className="px-5 pb-5 border-t border-border-dark pt-5 bg-background-dark/30">
-                                    <div className="space-y-6">
+                                <AccordionContent className="px-6 pb-6 border-t border-border-dark pt-6 bg-background-dark/30">
+                                    <div className="space-y-8">
                                         {/* SECTION: The Input */}
                                         <div>
                                             <h4 className="text-xs uppercase tracking-wider text-slate-500 font-bold mb-3 flex items-center gap-2">
@@ -218,6 +218,8 @@ const ArchivesView = ({
                                             </div>
                                         )}
 
+                                        <hr className="border-border-dark my-2 opacity-30" />
+
                                         {/* PANEL: Architecture */}
                                         {Boolean(entry.product_architecture) && (() => {
                                             const arch = entry.product_architecture as any;
@@ -225,9 +227,9 @@ const ArchivesView = ({
                                                 <div>
                                                     <h4 className="text-xs uppercase tracking-wider text-violet-400/70 font-bold mb-3 flex items-center gap-2">
                                                         <span className="material-symbols-outlined text-[16px]">architecture</span>
-                                                        Product Architecture
+                                                        Product Architecture Snapshot
                                                     </h4>
-                                                    <div className="bg-violet-500/5 border border-violet-500/20 p-4 rounded-lg space-y-3">
+                                                    <div className="bg-violet-500/5 border border-violet-500/20 p-4 rounded-lg space-y-3 mb-6">
                                                         {arch?.db_schema?.length > 0 && (
                                                             <div>
                                                                 <div className="text-xs text-violet-300 font-bold mb-2 uppercase">Database Tables</div>
@@ -256,6 +258,8 @@ const ArchivesView = ({
                                             );
                                         })()}
 
+                                        <hr className="border-border-dark my-2 opacity-30" />
+
                                         {/* PANEL: Financial Model */}
                                         {Boolean(entry.financial_model) && (() => {
                                             const fm = entry.financial_model as any;
@@ -263,9 +267,9 @@ const ArchivesView = ({
                                                 <div>
                                                     <h4 className="text-xs uppercase tracking-wider text-emerald-400/70 font-bold mb-3 flex items-center gap-2">
                                                         <span className="material-symbols-outlined text-[16px]">payments</span>
-                                                        Financial Model
+                                                        Financial Model Snapshot
                                                     </h4>
-                                                    <div className="bg-emerald-500/5 border border-emerald-500/20 p-4 rounded-lg space-y-3">
+                                                    <div className="bg-emerald-500/5 border border-emerald-500/20 p-4 rounded-lg space-y-3 mb-6">
                                                         {fm?.pricing_tiers?.length > 0 && (
                                                             <div>
                                                                 <div className="text-xs text-emerald-300 font-bold mb-2 uppercase">Pricing Tiers</div>
@@ -289,6 +293,8 @@ const ArchivesView = ({
                                             );
                                         })()}
 
+                                        <hr className="border-border-dark my-2 opacity-30" />
+
                                         {/* PANEL: VC Roast */}
                                         {Boolean(entry.vc_analysis) && (() => {
                                             const vc = entry.vc_analysis as any;
@@ -296,7 +302,7 @@ const ArchivesView = ({
                                                 <div>
                                                     <h4 className="text-xs uppercase tracking-wider text-red-400/70 font-bold mb-3 flex items-center gap-2">
                                                         <span className="material-symbols-outlined text-[16px]">local_fire_department</span>
-                                                        VC Roast
+                                                        VC Simulator Snapshot
                                                     </h4>
                                                     <div className="bg-red-500/5 border border-red-500/20 p-4 rounded-lg space-y-3">
                                                         <div className="flex items-center gap-3">
