@@ -1,0 +1,106 @@
+"""
+cfo_agent.py
+─────────────────────────────────────────────────────────────────────────────
+AI Agent that acts as a SaaS CFO. It runs after Market Research to generate
+a strict financial model and pricing strategy.
+"""
+
+from __future__ import annotations
+
+import os
+import json
+from dotenv import load_dotenv
+from google import genai
+from pydantic import BaseModel
+
+load_dotenv()
+
+
+# ─── Output Schema ────────────────────────────────────────────────────────────
+
+class PricingTier(BaseModel):
+    tier_name: str
+    monthly_price: int
+    key_features: list[str]
+
+class CostEstimates(BaseModel):
+    fixed_costs_monthly: int
+    variable_costs_per_user: int
+
+class BreakEvenMetrics(BaseModel):
+    target_mrr: int
+    customers_needed: int
+
+class UnitEconomics(BaseModel):
+    estimated_cac: int
+    estimated_ltv: int
+
+class FundingRequirements(BaseModel):
+    recommended_seed_round: int
+    runway_months: int
+
+class MonthlyProjection(BaseModel):
+    month: int
+    projected_revenue: int
+    projected_expenses: int
+
+class FinancialModel(BaseModel):
+    """
+    Structured deliverable produced by the Virtual CFO Agent.
+    """
+    pricing_tiers: list[PricingTier]
+    cost_estimates: CostEstimates
+    break_even_metrics: BreakEvenMetrics
+    unit_economics: UnitEconomics
+    funding_requirements: FundingRequirements
+    twelve_month_projection: list[MonthlyProjection]
+    cfo_summary: str
+
+
+# ─── System Prompt ────────────────────────────────────────────────────────────
+
+_SYSTEM_PROMPT = (
+    "You are the pragmatic, highly analytical Chief Financial Officer (CFO) of a B2B or B2C SaaS startup. "
+    "Your objective is to read a raw startup idea and its validated market research, and generate a strict, "
+    "comprehensive financial model and pricing strategy. "
+    "INSTRUCTIONS:\n"
+    "1. For `pricing_tiers`: Define 2 to 3 realistic pricing tiers (e.g., Starter, Pro, Enterprise). Set a sensible monthly_price in whole numbers representing dollars (no decimal cents). Define up to 3-5 key_features for each tier.\n"
+    "2. For `cost_estimates`: Estimate the realistic fixed_costs_monthly (e.g., servers, initial SaaS tooling) and variable_costs_per_user (e.g., API calls, AI inference costs).\n"
+    "3. For `break_even_metrics`: Calculate a target_mrr to realistically cover costs and start showing profit, and the customers_needed to reach that MRR based on your pricing tiers.\n"
+    "4. For `unit_economics`: Estimate Customer Acquisition Cost (estimated_cac) and Lifetime Value (estimated_ltv) realistically based on the market niche.\n"
+    "5. For `funding_requirements`: Recommend a realistic recommended_seed_round amount to get the startup off the ground, and estimate how many runway_months that provides given the fixed costs.\n"
+    "6. For `twelve_month_projection`: Generate a realistic 12-month projection (month 1 to 12) showing increasing projected_revenue as customers are acquired, and projected_expenses (fixed + variable).\n"
+    "7. For `cfo_summary`: Write a crisp, 2-sentence financial verdict on the viability of this model and the key revenue driver.\n"
+    "Output EXCLUSIVELY in the requested structured JSON format."
+)
+
+
+# ─── Agent Function ───────────────────────────────────────────────────────────
+
+async def run_cfo(raw_idea: str, market_research: dict) -> FinancialModel:
+    """
+    Analyze a raw idea and market research to define the financial model.
+    """
+    api_key = os.getenv("GEMINI_API_KEY")
+    client = genai.Client(api_key=api_key)
+
+    context = (
+        f"Raw Idea:\n{raw_idea}\n\n"
+        f"Market Research:\n{json.dumps(market_research, indent=2)}\n"
+    )
+
+    response = await client.aio.models.generate_content(
+        model="gemini-2.5-flash",
+        contents=context,
+        config={
+            "system_instruction": _SYSTEM_PROMPT,
+            "response_mime_type": "application/json",
+            "response_json_schema": FinancialModel.model_json_schema(),
+            "temperature": 0.1,
+        },
+    )
+
+    if not response.text:
+        raise ValueError("Gemini returned an empty response for CFO agent.")
+
+    return FinancialModel.model_validate_json(response.text)

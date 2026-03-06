@@ -256,6 +256,7 @@ export default function WorkspacePage() {
     // HITL orchestration states — decoupled for viability gate
     const [isResearching, setIsResearching] = useState(false);
     const [isArchitecting, setIsArchitecting] = useState(false);
+    const [isCFOing, setIsCFOing] = useState(false);
 
     useEffect(() => {
         let timeoutId: NodeJS.Timeout;
@@ -267,7 +268,9 @@ export default function WorkspacePage() {
                 // Always hydrate the component with whatever state we got
                 setWorkspace(data);
 
-                if (data.current_phase === "Product Architect") {
+                if (data.current_phase === "Virtual CFO") {
+                    setActiveAgentName("Virtual CFO");
+                } else if (data.current_phase === "Product Architect") {
                     setActiveAgentName("Product Architect Agent");
                 } else {
                     setActiveAgentName("Market Researcher");
@@ -303,6 +306,7 @@ export default function WorkspacePage() {
 
     const researchAbortControllerRef = React.useRef<AbortController | null>(null);
     const architectAbortControllerRef = React.useRef<AbortController | null>(null);
+    const cfoAbortControllerRef = React.useRef<AbortController | null>(null);
 
     const [isWorkspaceBusy, setIsWorkspaceBusy] = useState(false);
 
@@ -426,6 +430,37 @@ export default function WorkspacePage() {
         }
     };
 
+    // HITL Phase 3: Run Virtual CFO
+    const handleRunCFO = async () => {
+        setIsCFOing(true);
+        setIsWorkspaceBusy(true);
+        setActiveAgentName("Virtual CFO");
+
+        cfoAbortControllerRef.current = new AbortController();
+        try {
+            const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/cfo`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                signal: cfoAbortControllerRef.current.signal
+            });
+            if (res.ok) {
+                const data = await res.json();
+                setWorkspace(data);
+            } else {
+                console.error("Virtual CFO failed");
+            }
+        } catch (error: any) {
+            if (error.name === 'AbortError') {
+                console.log("Virtual CFO cancelled by user.");
+            } else {
+                console.error("Error running Virtual CFO:", error);
+            }
+        } finally {
+            setIsCFOing(false);
+            setIsWorkspaceBusy(false);
+        }
+    };
+
     if (loading) {
         return (
             <div className="flex flex-col h-screen overflow-hidden dark bg-background-dark items-center justify-center">
@@ -439,7 +474,7 @@ export default function WorkspacePage() {
             <Header
                 name={workspace?.name as string | undefined}
                 activeTab={activeTab}
-                isBusy={isWorkspaceBusy || isResearching || isArchitecting}
+                isBusy={isWorkspaceBusy || isResearching || isArchitecting || isCFOing}
                 onChangeTab={setActiveTab}
                 onUpdateName={async (newName) => {
                     setWorkspace((prev: Record<string, unknown> | null) => prev ? { ...prev, name: newName } : null);
@@ -460,6 +495,7 @@ export default function WorkspacePage() {
                     <AgentSidebar
                         isResearching={isResearching}
                         isArchitecting={isArchitecting}
+                        isCFOing={isCFOing}
                         activeAgentName={activeAgentName}
                         onChangeAgentName={setActiveAgentName}
                         onClose={() => setIsLeftPanelOpen(false)}
@@ -483,12 +519,15 @@ export default function WorkspacePage() {
                             rawIdea={workspace?.raw_idea as string | undefined}
                             marketResearch={workspace?.market_research}
                             productArchitecture={workspace?.product_architecture}
+                            financialModel={workspace?.financial_model}
                             ideaHistory={workspace?.idea_history as Record<string, unknown>[]}
-                            activeAgentName={activeAgentName}
                             isResearching={isResearching}
                             isArchitecting={isArchitecting}
+                            isCFOing={isCFOing}
+                            activeAgentName={activeAgentName}
                             onRunResearch={handleRunResearch}
                             onRunArchitect={handleRunArchitect}
+                            onRunCFO={handleRunCFO}
                             onUpdateWorkspace={setWorkspace}
                             onCancelResearch={handleCancelResearch}
                             setIsWorkspaceBusy={setIsWorkspaceBusy}

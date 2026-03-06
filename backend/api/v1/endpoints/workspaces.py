@@ -35,6 +35,7 @@ class WorkspaceUpdateRequest(BaseModel):
     name: Optional[str] = None
     raw_idea: Optional[str] = None
     market_research: Optional[Dict[str, Any]] = None
+    financial_model: Optional[Dict[str, Any]] = None
 
 class WorkspaceResponse(BaseModel):
     id: str
@@ -44,6 +45,7 @@ class WorkspaceResponse(BaseModel):
     raw_idea: str
     market_research: Dict[str, Any]
     product_architecture: Optional[Dict[str, Any]] = None
+    financial_model: Optional[Dict[str, Any]] = None
     idea_history: list[Dict[str, Any]] = []
 
 class PhaseUpdateRequest(BaseModel):
@@ -70,7 +72,8 @@ async def create_workspace() -> WorkspaceCreateResponse:
                 "raw_idea": "New Project", 
                 "market_research": {}, 
                 "idea_history": [],
-                "current_phase": "Market Research"
+                "current_phase": "Market Research",
+                "financial_model": None
             })
             .execute()
         )
@@ -275,6 +278,76 @@ async def run_architect(
 
         if not db_response.data:
             raise HTTPException(status_code=404, detail="Workspace not found after architect")
+
+        return WorkspaceResponse(**db_response.data[0])
+    except Exception as exc:
+        if isinstance(exc, HTTPException):
+            raise exc
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+# ─── POST /{id}/cfo — Run Virtual CFO (HITL Phase 3) ────────
+
+@router.post(
+    "/{workspace_id}/cfo",
+    response_model=WorkspaceResponse,
+    summary="Run the Virtual CFO Agent to generate a financial model",
+)
+async def run_cfo_endpoint(
+    workspace_id: str = Path(...)
+) -> WorkspaceResponse:
+    """
+    HITL Phase 3: Generates the strict financial model.
+    Reads existing market_research from DB, runs CFO agent only.
+    """
+    from services.cfo_agent import run_cfo
+
+    try:
+        # Fetch full workspace (need raw_idea + market_research)
+        db_fetch = await db_execute(
+            lambda: supabase.table("workspaces")
+            .select("*")
+            .eq("id", workspace_id)
+            .execute()
+        )
+        if not db_fetch.data:
+            raise HTTPException(status_code=404, detail="Workspace not found")
+
+        workspace = db_fetch.data[0]
+        raw_idea = workspace.get("raw_idea", "")
+        market_research = workspace.get("market_research", {})
+
+        if not raw_idea or not market_research:
+            raise HTTPException(
+                status_code=400,
+                detail="Cannot run CFO: workspace is missing raw_idea or market_research."
+            )
+
+        # Run the CFO agent
+        result = await run_cfo(raw_idea, market_research)
+        financial_model_data = result.model_dump()
+
+        # Update the database
+        await db_execute(
+            lambda: supabase.table("workspaces")
+            .update({
+                "financial_model": financial_model_data,
+                "current_phase": "Virtual CFO"
+            })
+            .eq("id", workspace_id)
+            .execute()
+        )
+
+        # Fetch updated workspace
+        db_response = await db_execute(
+            lambda: supabase.table("workspaces")
+            .select("*")
+            .eq("id", workspace_id)
+            .execute()
+        )
+
+        if not db_response.data:
+            raise HTTPException(status_code=404, detail="Workspace not found after cfo")
 
         return WorkspaceResponse(**db_response.data[0])
     except Exception as exc:

@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { AlertTriangle, ShieldCheck, TrendingUp } from "lucide-react";
+import CFOView from "./CFOView";
 
 interface SprintBoardProps {
     workspaceId?: string;
@@ -10,12 +11,15 @@ interface SprintBoardProps {
     rawIdea?: string;
     marketResearch?: any;
     productArchitecture?: any;
+    financialModel?: any;
     ideaHistory?: any[];
     isResearching: boolean;
     isArchitecting: boolean;
+    isCFOing: boolean;
     activeAgentName: string;
     onRunResearch: (idea: string) => Promise<void> | void;
     onRunArchitect: () => void;
+    onRunCFO: () => void;
     onUpdateWorkspace?: (workspace: any) => void;
     onCancelResearch?: () => void;
     setIsWorkspaceBusy: (busy: boolean) => void;
@@ -284,12 +288,15 @@ export default function SprintBoard({
     rawIdea,
     marketResearch,
     productArchitecture,
+    financialModel,
     ideaHistory = [],
     isResearching,
     isArchitecting,
+    isCFOing,
     activeAgentName,
     onRunResearch,
     onRunArchitect,
+    onRunCFO,
     onUpdateWorkspace,
     onCancelResearch,
     setIsWorkspaceBusy,
@@ -482,7 +489,7 @@ export default function SprintBoard({
     const isPivoting = isRefining;
     const isInitialLoading = isResearching && (!marketResearch || !marketResearch.icp);
     const isManualRefining = isResearching && !!marketResearch?.icp;
-    const isProcessing = isResearching || isArchitecting || isPivoting || isFullReanalyzing;
+    const isProcessing = isResearching || isArchitecting || isCFOing || isPivoting || isFullReanalyzing;
     const hasViability = marketResearch?.viability_score !== undefined;
 
     return (
@@ -496,10 +503,10 @@ export default function SprintBoard({
                         <span className={`material-symbols-outlined text-[20px] ${isProcessing ? 'text-red-500 animate-pulse' : 'text-green-500'}`}>
                             fiber_manual_record
                         </span>
-                        {isResearching ? "Analyzing Market..." : isArchitecting ? "Architecting MVP..." : "Sprint Board"}
+                        {isResearching ? "Analyzing Market..." : isArchitecting ? "Architecting MVP..." : isCFOing ? "Modeling Finances..." : "Sprint Board"}
                     </h2>
                     <p className="text-slate-400 text-sm mt-1">
-                        {isProcessing ? "LangGraph Node Execution" : "HITL Pipeline • Research → Viability Gate → Architecture"}
+                        {isProcessing ? "LangGraph Node Execution" : "HITL Pipeline • Research → Viability Gate → Architecture → Virtual CFO"}
                     </p>
                 </div>
                 <div className="flex gap-2">
@@ -770,6 +777,8 @@ export default function SprintBoard({
                             </div>
                         )}
                     </div>
+                ) : activeAgentName === "Virtual CFO" ? (
+                    <CFOView financialModel={financialModel} isCFOing={isCFOing} onRunCFO={onRunCFO} />
                 ) : null}
             </div>
 
