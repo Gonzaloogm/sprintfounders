@@ -96,7 +96,7 @@ const ArchivesView = ({
                                 <div className="flex items-center w-full pr-4 group">
                                     <AccordionTrigger className="px-5 py-4 hover:no-underline hover:bg-white/[0.02] transition-colors flex-1">
                                         <div className="flex items-center justify-between w-full pr-4">
-                                            <div className="flex items-center gap-4">
+                                            <div className="flex items-center gap-4 flex-wrap">
                                                 <div className="text-left">
                                                     <h3 className="text-white font-bold text-base">Iteration {chronologicalNumber}</h3>
                                                     <div className="text-xs font-mono text-slate-500 mt-1">
@@ -114,6 +114,24 @@ const ArchivesView = ({
                                                         {entry.author as string || '👤 Manual Input'}
                                                     </span>
                                                 )}
+                                                {/* Snapshot content badges */}
+                                                <div className="flex gap-1.5">
+                                                    {Boolean(entry.product_architecture) && (
+                                                        <span className="inline-flex items-center text-[10px] bg-violet-500/10 border border-violet-500/30 text-violet-300 px-1.5 py-0.5 rounded font-bold">
+                                                            🏗️ Arch
+                                                        </span>
+                                                    )}
+                                                    {Boolean(entry.financial_model) && (
+                                                        <span className="inline-flex items-center text-[10px] bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 px-1.5 py-0.5 rounded font-bold">
+                                                            💰 CFO
+                                                        </span>
+                                                    )}
+                                                    {Boolean(entry.vc_analysis) && (
+                                                        <span className="inline-flex items-center text-[10px] bg-red-500/10 border border-red-500/30 text-red-300 px-1.5 py-0.5 rounded font-bold">
+                                                            🔥 VC
+                                                        </span>
+                                                    )}
+                                                </div>
                                             </div>
 
                                             {score !== undefined && (
@@ -199,6 +217,117 @@ const ArchivesView = ({
                                                 </div>
                                             </div>
                                         )}
+
+                                        {/* PANEL: Architecture */}
+                                        {Boolean(entry.product_architecture) && (() => {
+                                            const arch = entry.product_architecture as any;
+                                            return (
+                                                <div>
+                                                    <h4 className="text-xs uppercase tracking-wider text-violet-400/70 font-bold mb-3 flex items-center gap-2">
+                                                        <span className="material-symbols-outlined text-[16px]">architecture</span>
+                                                        Product Architecture
+                                                    </h4>
+                                                    <div className="bg-violet-500/5 border border-violet-500/20 p-4 rounded-lg space-y-3">
+                                                        {arch?.db_schema?.length > 0 && (
+                                                            <div>
+                                                                <div className="text-xs text-violet-300 font-bold mb-2 uppercase">Database Tables</div>
+                                                                <div className="flex flex-wrap gap-2">
+                                                                    {arch.db_schema.slice(0, 6).map((tbl: any, idx: number) => (
+                                                                        <span key={idx} className="text-xs bg-violet-500/20 text-violet-300 px-2 py-1 rounded-md font-mono">{tbl.table_name}</span>
+                                                                    ))}
+                                                                    {arch.db_schema.length > 6 && <span className="text-xs text-slate-500 self-center">+{arch.db_schema.length - 6} more</span>}
+                                                                </div>
+                                                            </div>
+                                                        )}
+                                                        {arch?.roadmap?.length > 0 && (
+                                                            <div>
+                                                                <div className="text-xs text-violet-300 font-bold mb-2 uppercase">Roadmap Phases</div>
+                                                                <div className="flex flex-wrap gap-2">
+                                                                    {arch.roadmap.map((phase: any, idx: number) => (
+                                                                        <span key={idx} className="text-xs bg-violet-500/10 border border-violet-500/30 text-violet-200 px-2 py-1 rounded-md">
+                                                                            {phase.phase_name} <span className="text-violet-500 font-mono">{phase.duration}</span>
+                                                                        </span>
+                                                                    ))}
+                                                                </div>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            );
+                                        })()}
+
+                                        {/* PANEL: Financial Model */}
+                                        {Boolean(entry.financial_model) && (() => {
+                                            const fm = entry.financial_model as any;
+                                            return (
+                                                <div>
+                                                    <h4 className="text-xs uppercase tracking-wider text-emerald-400/70 font-bold mb-3 flex items-center gap-2">
+                                                        <span className="material-symbols-outlined text-[16px]">payments</span>
+                                                        Financial Model
+                                                    </h4>
+                                                    <div className="bg-emerald-500/5 border border-emerald-500/20 p-4 rounded-lg space-y-3">
+                                                        {fm?.pricing_tiers?.length > 0 && (
+                                                            <div>
+                                                                <div className="text-xs text-emerald-300 font-bold mb-2 uppercase">Pricing Tiers</div>
+                                                                <div className="flex flex-wrap gap-2">
+                                                                    {fm.pricing_tiers.map((tier: any, idx: number) => (
+                                                                        <span key={idx} className="text-xs bg-emerald-500/20 text-emerald-200 px-3 py-1 rounded-md font-medium">
+                                                                            {tier.tier_name} <span className="font-mono text-emerald-400">${tier.monthly_price}/mo</span>
+                                                                        </span>
+                                                                    ))}
+                                                                </div>
+                                                            </div>
+                                                        )}
+                                                        {fm?.break_even_metrics && (
+                                                            <div className="flex gap-6">
+                                                                <div className="text-xs text-slate-400">Target MRR: <span className="text-emerald-400 font-bold">${fm.break_even_metrics.target_mrr?.toLocaleString()}</span></div>
+                                                                <div className="text-xs text-slate-400">Customers: <span className="text-emerald-400 font-bold">{fm.break_even_metrics.customers_needed}</span></div>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            );
+                                        })()}
+
+                                        {/* PANEL: VC Roast */}
+                                        {Boolean(entry.vc_analysis) && (() => {
+                                            const vc = entry.vc_analysis as any;
+                                            return (
+                                                <div>
+                                                    <h4 className="text-xs uppercase tracking-wider text-red-400/70 font-bold mb-3 flex items-center gap-2">
+                                                        <span className="material-symbols-outlined text-[16px]">local_fire_department</span>
+                                                        VC Roast
+                                                    </h4>
+                                                    <div className="bg-red-500/5 border border-red-500/20 p-4 rounded-lg space-y-3">
+                                                        <div className="flex items-center gap-3">
+                                                            <div className={`text-3xl font-black font-mono ${vc?.vc_score >= 70 ? 'text-green-400' : vc?.vc_score >= 40 ? 'text-amber-400' : 'text-red-400'}`}>
+                                                                {vc?.vc_score ?? '?'}<span className="text-lg text-slate-500">%</span>
+                                                            </div>
+                                                            <div className="text-xs text-slate-400 font-medium">Funding Probability</div>
+                                                        </div>
+                                                        {vc?.the_bear_case && (
+                                                            <div>
+                                                                <div className="text-xs text-red-400 font-bold mb-1 uppercase">Bear Case</div>
+                                                                <p className="text-xs text-slate-300 leading-relaxed">{vc.the_bear_case}</p>
+                                                            </div>
+                                                        )}
+                                                        {vc?.critical_questions?.length > 0 && (
+                                                            <div>
+                                                                <div className="text-xs text-orange-400 font-bold mb-1 uppercase">Critical Questions</div>
+                                                                <ul className="space-y-1">
+                                                                    {vc.critical_questions.map((q: string, qi: number) => (
+                                                                        <li key={qi} className="text-xs text-slate-300 flex gap-2">
+                                                                            <span className="text-orange-500 font-mono shrink-0">Q{qi + 1}.</span>
+                                                                            <span>{q}</span>
+                                                                        </li>
+                                                                    ))}
+                                                                </ul>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            );
+                                        })()}
                                     </div>
                                 </AccordionContent>
                             </AccordionItem>
@@ -311,12 +440,25 @@ export default function WorkspacePage() {
     const architectAbortControllerRef = React.useRef<AbortController | null>(null);
     const cfoAbortControllerRef = React.useRef<AbortController | null>(null);
     const vcAbortControllerRef = React.useRef<AbortController | null>(null);
+    const vcPivotAbortControllerRef = React.useRef<AbortController | null>(null);
 
     const [isWorkspaceBusy, setIsWorkspaceBusy] = useState(false);
 
+    // Universal stop: aborts whichever backend agent is currently running
+    const handleAbortCurrentAgent = () => {
+        architectAbortControllerRef.current?.abort();
+        cfoAbortControllerRef.current?.abort();
+        vcAbortControllerRef.current?.abort();
+        vcPivotAbortControllerRef.current?.abort();
+        setIsArchitecting(false);
+        setIsCFOing(false);
+        setIsVCing(false);
+        setIsWorkspaceBusy(false);
+    };
+
     const handleCancelResearch = () => {
         if (researchAbortControllerRef.current) researchAbortControllerRef.current.abort();
-        setIsResearching(false); // Immediate UI release
+        setIsResearching(false);
     };
 
     const handleRestoreVersion = async (snapshot: Record<string, unknown>) => {
@@ -328,7 +470,10 @@ export default function WorkspacePage() {
                 body: JSON.stringify({
                     raw_idea: snapshot.raw_idea || snapshot.idea,
                     market_research: snapshot.market_research || {},
-                    total_viability_score: snapshot.total_viability_score
+                    total_viability_score: snapshot.total_viability_score,
+                    product_architecture: snapshot.product_architecture || null,
+                    financial_model: snapshot.financial_model || null,
+                    vc_analysis: snapshot.vc_analysis || null,
                 })
             });
 
@@ -336,6 +481,11 @@ export default function WorkspacePage() {
                 const updatedWorkspace = await res.json();
                 setWorkspace(updatedWorkspace);
                 setActiveTab("sprint_board");
+                // Set active agent to match the highest available data phase
+                if (updatedWorkspace.vc_analysis) setActiveAgentName("VC Simulator");
+                else if (updatedWorkspace.financial_model) setActiveAgentName("Virtual CFO");
+                else if (updatedWorkspace.product_architecture) setActiveAgentName("Product Architect Agent");
+                else setActiveAgentName("Market Researcher");
             } else {
                 console.error("Failed to restore version.");
             }
@@ -499,6 +649,40 @@ export default function WorkspacePage() {
         }
     };
 
+    // HITL Phase 4b: VC-Driven Pivot
+    const handleRunVCPivot = async () => {
+        setIsVCing(true);
+        setIsWorkspaceBusy(true);
+
+        vcPivotAbortControllerRef.current = new AbortController();
+        try {
+            const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/vc-pivot`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                signal: vcPivotAbortControllerRef.current.signal
+            });
+            if (res.ok) {
+                const data = await res.json();
+                setWorkspace(data);
+                setActiveAgentName("Market Researcher");
+                setActiveTab("sprint_board");
+            } else {
+                const errData = await res.json().catch(() => ({}));
+                console.error("VC Pivot failed:", errData.detail || "Unknown error");
+            }
+        } catch (error: any) {
+            if (error.name === 'AbortError') {
+                console.log("VC Pivot cancelled by user.");
+            } else {
+                console.error("Error running VC Pivot:", error.message || error);
+            }
+        } finally {
+            setIsVCing(false);
+            setIsResearching(false);
+            setIsWorkspaceBusy(false);
+        }
+    };
+
     if (loading) {
         return (
             <div className="flex flex-col h-screen overflow-hidden dark bg-background-dark items-center justify-center">
@@ -528,6 +712,23 @@ export default function WorkspacePage() {
                     }
                 }}
             />
+
+            {/* Universal Stop Execution bar */}
+            {(isArchitecting || isCFOing || isVCing) && (
+                <div className="flex items-center justify-between bg-amber-500/10 border-b border-amber-500/20 px-5 py-2 animate-in slide-in-from-top-2 shrink-0">
+                    <div className="flex items-center gap-2 text-amber-300 text-sm font-medium">
+                        <span className="material-symbols-outlined text-[16px] animate-spin">sync</span>
+                        {isArchitecting ? "Product Architect is planning..." : isCFOing ? "Virtual CFO is modeling finances..." : "VC Simulator is running..."}
+                    </div>
+                    <button
+                        onClick={handleAbortCurrentAgent}
+                        className="flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 bg-red-600/80 hover:bg-red-500 text-white rounded-lg transition-colors"
+                    >
+                        <span className="material-symbols-outlined text-[14px]" style={{ fontVariationSettings: "'FILL' 1" }}>stop</span>
+                        Stop
+                    </button>
+                </div>
+            )}
             <div className="flex flex-1 overflow-hidden">
                 {isLeftPanelOpen ? (
                     <AgentSidebar
@@ -570,6 +771,7 @@ export default function WorkspacePage() {
                             onRunArchitect={handleRunArchitect}
                             onRunCFO={handleRunCFO}
                             onRunVC={handleRunVC}
+                            onRunVCPivot={handleRunVCPivot}
                             onUpdateWorkspace={setWorkspace}
                             onCancelResearch={handleCancelResearch}
                             setIsWorkspaceBusy={setIsWorkspaceBusy}

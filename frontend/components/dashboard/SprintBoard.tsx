@@ -24,6 +24,7 @@ interface SprintBoardProps {
     onRunArchitect: () => void;
     onRunCFO: () => void;
     onRunVC?: () => void;
+    onRunVCPivot?: () => void;
     onUpdateWorkspace?: (workspace: any) => void;
     onCancelResearch?: () => void;
     setIsWorkspaceBusy: (busy: boolean) => void;
@@ -304,6 +305,7 @@ export default function SprintBoard({
     onRunArchitect,
     onRunCFO,
     onRunVC,
+    onRunVCPivot,
     onUpdateWorkspace,
     onCancelResearch,
     setIsWorkspaceBusy,
@@ -497,6 +499,7 @@ export default function SprintBoard({
     const isInitialLoading = isResearching && (!marketResearch || !marketResearch.icp);
     const isManualRefining = isResearching && !!marketResearch?.icp;
     const isProcessing = isResearching || isArchitecting || isCFOing || isVCing || isPivoting || isFullReanalyzing;
+    const isVCPivoting = isVCing; // Shared load state for visual simplicity
     const hasViability = marketResearch?.viability_score !== undefined;
 
     return (
@@ -510,7 +513,7 @@ export default function SprintBoard({
                         <span className={`material-symbols-outlined text-[20px] ${isProcessing ? 'text-red-500 animate-pulse' : 'text-green-500'}`}>
                             fiber_manual_record
                         </span>
-                        {isResearching ? "Analyzing Market..." : isArchitecting ? "Architecting MVP..." : isCFOing ? "Modeling Finances..." : isVCing ? "Pitching to VC..." : "Sprint Board"}
+                        {isResearching ? "Analyzing Market..." : isArchitecting ? "Architecting MVP..." : isCFOing ? "Modeling Finances..." : isVCPivoting ? "Pivoting via VC..." : isVCing ? "Pitching to VC..." : "Sprint Board"}
                     </h2>
                     <p className="text-slate-400 text-sm mt-1">
                         {isProcessing ? "LangGraph Node Execution" : "HITL Pipeline • Research → Viability Gate → Architecture → Virtual CFO → VC Simulator"}
@@ -787,7 +790,14 @@ export default function SprintBoard({
                 ) : activeAgentName === "Virtual CFO" ? (
                     <CFOView financialModel={financialModel} isCFOing={isCFOing} onRunCFO={onRunCFO} />
                 ) : activeAgentName === "VC Simulator" ? (
-                    <VCView vcAnalysis={vcAnalysis} isVCing={!!isVCing} onRunVC={onRunVC || (() => { })} />
+                    <VCView
+                        vcAnalysis={vcAnalysis}
+                        isVCing={!!isVCing}
+                        isWorkspaceBusy={isProcessing}
+                        financialModel={financialModel}
+                        onRunVC={onRunVC || (() => { })}
+                        onRunVCPivot={onRunVCPivot}
+                    />
                 ) : null}
             </div>
 

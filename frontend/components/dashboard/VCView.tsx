@@ -11,10 +11,30 @@ interface VCAnalysis {
 interface VCViewProps {
     vcAnalysis?: VCAnalysis;
     isVCing: boolean;
+    isWorkspaceBusy: boolean;
+    financialModel?: any;
     onRunVC: () => void;
+    onRunVCPivot?: () => void;
 }
 
-export default function VCView({ vcAnalysis, isVCing, onRunVC }: VCViewProps) {
+export default function VCView({ vcAnalysis, isVCing, isWorkspaceBusy, financialModel, onRunVC, onRunVCPivot }: VCViewProps) {
+    // 1. Task: Prerequisite UI Guardrail
+    if (!financialModel) {
+        return (
+            <div className="flex-1 flex flex-col items-center justify-center p-6 w-full relative z-20">
+                <div className="flex flex-col items-center max-w-lg text-center animate-in fade-in zoom-in-95 duration-500">
+                    <div className="size-16 rounded-2xl bg-surface-dark border border-amber-500/20 flex items-center justify-center mb-4 shadow-xl shadow-amber-500/10">
+                        <span className="material-symbols-outlined text-[32px] text-amber-400">warning</span>
+                    </div>
+                    <h3 className="text-white text-lg font-bold mb-2">Financial Model Required</h3>
+                    <p className="text-slate-400 text-sm max-w-sm text-center mb-6">
+                        The VC Simulator needs your pricing and cost estimates to stress-test the business. Please run the Virtual CFO first before pitching.
+                    </p>
+                </div>
+            </div>
+        );
+    }
+
     if (!vcAnalysis) {
         return (
             <div className="flex-1 flex flex-col items-center justify-center p-6 w-full relative z-20">
@@ -28,13 +48,13 @@ export default function VCView({ vcAnalysis, isVCing, onRunVC }: VCViewProps) {
                     </p>
                     <button
                         onClick={onRunVC}
-                        disabled={isVCing}
+                        disabled={isWorkspaceBusy}
                         className="px-6 py-3 bg-red-600 hover:bg-red-500 text-white font-bold rounded-xl shadow-lg shadow-red-500/20 transition-all active:scale-[0.98] disabled:opacity-50 flex items-center gap-2"
                     >
-                        {isVCing ? (
+                        {isWorkspaceBusy ? (
                             <>
                                 <span className="material-symbols-outlined animate-spin text-[18px]">sync</span>
-                                Pitching to VCs...
+                                {isVCing ? "Pitching to VCs..." : "Processing..."}
                             </>
                         ) : (
                             <>
@@ -137,16 +157,36 @@ export default function VCView({ vcAnalysis, isVCing, onRunVC }: VCViewProps) {
             </div>
 
             {/* Regeneration Button */}
-            <div className="flex flex-col items-center justify-center pt-8 border-t border-border-dark mt-12">
+            <div className="flex flex-col items-center justify-center pt-8 border-t border-border-dark mt-12 gap-4">
+                {onRunVCPivot && (
+                    <button
+                        onClick={onRunVCPivot}
+                        disabled={isWorkspaceBusy}
+                        className="px-8 py-4 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg shadow-indigo-500/20 transition-all active:scale-[0.98] disabled:opacity-50 flex items-center gap-3 w-full max-w-sm justify-center"
+                    >
+                        {isWorkspaceBusy ? (
+                            <>
+                                <span className="material-symbols-outlined animate-spin text-[20px]">sync</span>
+                                {isVCing ? "Pivoting Idea..." : "Processing..."}
+                            </>
+                        ) : (
+                            <>
+                                <span className="material-symbols-outlined text-[20px]">lightbulb</span>
+                                Pivot Idea to Address VC Feedback
+                            </>
+                        )}
+                    </button>
+                )}
+
                 <button
                     onClick={onRunVC}
-                    disabled={isVCing}
-                    className="px-6 py-3 bg-surface-dark border border-red-500/30 hover:bg-red-500/10 text-red-400 font-bold rounded-xl transition-all active:scale-[0.98] disabled:opacity-50 flex items-center gap-2"
+                    disabled={isWorkspaceBusy}
+                    className="px-6 py-3 bg-surface-dark border border-red-500/30 hover:bg-red-500/10 text-red-400 font-bold rounded-xl transition-all active:scale-[0.98] disabled:opacity-50 flex items-center gap-2 mt-2"
                 >
-                    {isVCing ? (
+                    {isWorkspaceBusy ? (
                         <>
                             <span className="material-symbols-outlined animate-spin text-[18px]">sync</span>
-                            Re-pitching to VCs...
+                            {isVCing ? "Re-pitching to VCs..." : "Thinking..."}
                         </>
                     ) : (
                         <>
@@ -155,7 +195,7 @@ export default function VCView({ vcAnalysis, isVCing, onRunVC }: VCViewProps) {
                         </>
                     )}
                 </button>
-                <p className="text-xs text-slate-500 mt-2 text-center max-w-sm">
+                <p className="text-xs text-slate-500 text-center max-w-sm">
                     Click to run the VC Simulator again and generate a fresh brutal analysis.
                 </p>
             </div>

@@ -58,6 +58,9 @@ class RestoreSnapshotRequest(BaseModel):
     raw_idea: str
     market_research: Dict[str, Any]
     total_viability_score: Optional[int] = None
+    product_architecture: Optional[Dict[str, Any]] = None
+    financial_model: Optional[Dict[str, Any]] = None
+    vc_analysis: Optional[Dict[str, Any]] = None
 
 
 # ─── POST / — Create empty workspace ─────────────────────────────────────────
@@ -200,7 +203,10 @@ async def run_research(
             "author": "👤 Manual Input",
             "raw_idea": workspace_data.get("raw_idea", ""),
             "total_viability_score": workspace_data.get("market_research", {}).get("viability_score"),
-            "market_research": workspace_data.get("market_research", {})
+            "market_research": workspace_data.get("market_research", {}),
+            "product_architecture": workspace_data.get("product_architecture"),
+            "financial_model": workspace_data.get("financial_model"),
+            "vc_analysis": workspace_data.get("vc_analysis")
         })
 
         await db_execute(
@@ -432,6 +438,95 @@ async def run_vc_endpoint(
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
+# ─── POST /{id}/vc-pivot — VC-Driven Pivot (HITL Expansion) ──────────────────
+
+@router.post(
+    "/{workspace_id}/vc-pivot",
+    response_model=WorkspaceResponse,
+    summary="Pivot the idea deeply to address VC critique",
+)
+async def run_vc_pivot_endpoint(
+    workspace_id: str = Path(...)
+) -> WorkspaceResponse:
+    from services.vc_pivot import run_vc_pivot
+
+    try:
+        # Fetch full workspace
+        db_fetch = await db_execute(
+            lambda: supabase.table("workspaces")
+            .select("*")
+            .eq("id", workspace_id)
+            .execute()
+        )
+        if not db_fetch.data:
+            raise HTTPException(status_code=404, detail="Workspace not found")
+
+        workspace = db_fetch.data[0]
+        raw_idea = workspace.get("raw_idea", "")
+        market_research = workspace.get("market_research", {})
+        vc_analysis = workspace.get("vc_analysis", {})
+
+        if not raw_idea or not market_research or not vc_analysis:
+            raise HTTPException(
+                status_code=400,
+                detail="Cannot run VC Pivot: missing context."
+            )
+
+        # Archive pre-pivot snapshot
+        idea_history = workspace.get("idea_history", [])
+        import datetime
+        idea_history.append({
+            "timestamp": datetime.datetime.utcnow().isoformat() + "Z",
+            "author": "📦 Pre-VC Pivot Snapshot",
+            "raw_idea": raw_idea,
+            "total_viability_score": market_research.get("viability_score"),
+            "market_research": market_research,
+            "product_architecture": workspace.get("product_architecture"),
+            "financial_model": workspace.get("financial_model"),
+            "vc_analysis": vc_analysis
+        })
+
+        # Run the VC pivot LLM chain locally mapping to MarketResearch result
+        result = await run_vc_pivot(raw_idea, market_research, vc_analysis)
+
+        # Task 2 Fix: Contextualize the new idea so the Strategist (Auto-Pivot) knows the VC concerns
+        bear_case = vc_analysis.get("the_bear_case", "N/A")
+        new_idea_text = result.get("icp", raw_idea)
+        contextual_idea = f"[Context: Pivoted to address VC concerns: {bear_case}]\n\n{new_idea_text}"
+
+        # Wipe downstream dependencies
+        update_payload = {
+            "raw_idea": contextual_idea,
+            "market_research": result,
+            "product_architecture": None,
+            "financial_model": None,
+            "vc_analysis": None,
+            "current_phase": "Market Research",
+            "idea_history": idea_history
+        }
+
+        await db_execute(
+            lambda: supabase.table("workspaces")
+            .update(update_payload)
+            .eq("id", workspace_id)
+            .execute()
+        )
+
+        db_response = await db_execute(
+            lambda: supabase.table("workspaces")
+            .select("*")
+            .eq("id", workspace_id)
+            .execute()
+        )
+        return WorkspaceResponse(**db_response.data[0])
+    except Exception as exc:
+        if isinstance(exc, HTTPException):
+            raise exc
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
 # ─── PUT /{id}/phase — Update Phase ──────────────────────────────────────────
 
 @router.put(
@@ -516,7 +611,7 @@ async def rewrite_idea(
         # 1. Fetch current state
         current_db = await db_execute(
             lambda: supabase.table("workspaces")
-            .select("raw_idea, idea_history, market_research")
+            .select("*")
             .eq("id", workspace_id)
             .execute()
         )
@@ -559,6 +654,9 @@ async def rewrite_idea(
                 "raw_idea": old_idea,
                 "total_viability_score": old_market_research.get("viability_score"),
                 "market_research": old_market_research,
+                "product_architecture": current_data.get("product_architecture"),
+                "financial_model": current_data.get("financial_model"),
+                "vc_analysis": current_data.get("vc_analysis"),
             })
 
         # 4. Persist the rewritten idea
@@ -715,7 +813,10 @@ async def accept_pivot(
             "author": "✨ AI Pivot",
             "raw_idea": workspace_data.get("raw_idea", ""),
             "total_viability_score": workspace_data.get("market_research", {}).get("viability_score"),
-            "market_research": workspace_data.get("market_research", {})
+            "market_research": workspace_data.get("market_research", {}),
+            "product_architecture": workspace_data.get("product_architecture"),
+            "financial_model": workspace_data.get("financial_model"),
+            "vc_analysis": workspace_data.get("vc_analysis")
         })
 
         await db_execute(
@@ -825,7 +926,10 @@ async def restore_workspace_version(
             "author": "🔄 Restored Version",
             "raw_idea": body.raw_idea,
             "total_viability_score": body.total_viability_score,
-            "market_research": body.market_research
+            "market_research": body.market_research,
+            "product_architecture": body.product_architecture,
+            "financial_model": body.financial_model,
+            "vc_analysis": body.vc_analysis
         }
         idea_history.append(restored_entry)
 
@@ -835,6 +939,9 @@ async def restore_workspace_version(
             .update({
                 "raw_idea": body.raw_idea,
                 "market_research": body.market_research,
+                "product_architecture": body.product_architecture,
+                "financial_model": body.financial_model,
+                "vc_analysis": body.vc_analysis,
                 "idea_history": idea_history
             })
             .eq("id", workspace_id)
@@ -843,6 +950,9 @@ async def restore_workspace_version(
 
         workspace_data["raw_idea"] = body.raw_idea
         workspace_data["market_research"] = body.market_research
+        workspace_data["product_architecture"] = body.product_architecture
+        workspace_data["financial_model"] = body.financial_model
+        workspace_data["vc_analysis"] = body.vc_analysis
         workspace_data["idea_history"] = idea_history
 
         return WorkspaceResponse(**workspace_data)
