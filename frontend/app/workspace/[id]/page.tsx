@@ -81,7 +81,11 @@ const ArchivesView = ({
                         const date = new Date(entry.timestamp as string);
                         const formattedDate = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
                         const formattedTime = date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
-                        const score = entry.total_viability_score as number | undefined;
+
+                        // Task 1: Robust Score Extraction (VC -> MR -> Fallback)
+                        const vcScore = (entry.vc_analysis as any)?.vc_score;
+                        const mrScore = (entry.market_research as any)?.viability_score;
+                        const displayScore = vcScore !== undefined ? vcScore : (mrScore !== undefined ? mrScore : null);
 
                         // Fallback to legacy structure if needed
                         const ideaText = (entry.raw_idea || entry.idea) as string;
@@ -115,7 +119,8 @@ const ArchivesView = ({
                                                     </span>
                                                 )}
                                                 {/* Snapshot content badges */}
-                                                <div className="flex gap-1.5">
+                                                {/* Task 2: Fix Overlapping Badges (Flex Wrap + Gap) */}
+                                                <div className="flex flex-wrap gap-2 items-center">
                                                     {Boolean(entry.product_architecture) && (
                                                         <span className="inline-flex items-center text-[10px] bg-violet-500/10 border border-violet-500/30 text-violet-300 px-1.5 py-0.5 rounded font-bold">
                                                             🏗️ Arch
@@ -134,12 +139,17 @@ const ArchivesView = ({
                                                 </div>
                                             </div>
 
-                                            {score !== undefined && (
-                                                <div className={`px-3 py-1 rounded-md text-sm font-bold border ${score > 75 ? 'bg-green-500/10 text-green-400 border-green-500/20' :
-                                                    score >= 40 ? 'bg-amber-500/10 text-amber-400 border-amber-500/20' :
+                                            {displayScore !== null && (
+                                                <div className={`px-3 py-1 rounded-md text-sm font-bold border ${displayScore > 75 ? 'bg-green-500/10 text-green-400 border-green-500/20' :
+                                                    displayScore >= 40 ? 'bg-amber-500/10 text-amber-400 border-amber-500/20' :
                                                         'bg-red-500/10 text-red-400 border-red-500/20'
                                                     }`}>
-                                                    Score: {score}/100
+                                                    Score: {displayScore}/100
+                                                </div>
+                                            )}
+                                            {displayScore === null && (
+                                                <div className="px-3 py-1 rounded-md text-sm font-bold border bg-slate-800/50 text-slate-500 border-slate-700">
+                                                    Score: --
                                                 </div>
                                             )}
                                         </div>
