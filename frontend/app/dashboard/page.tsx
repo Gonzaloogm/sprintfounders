@@ -19,6 +19,7 @@ interface Workspace {
     created_at: string;
     name?: string;
     raw_idea: string;
+    current_phase?: string;
 }
 
 export default function DashboardPage() {
@@ -34,7 +35,7 @@ export default function DashboardPage() {
             try {
                 const { data, error } = await supabase
                     .from("workspaces")
-                    .select("id, created_at, name, raw_idea")
+                    .select("id, created_at, name, raw_idea, current_phase")
                     .order("created_at", { ascending: false });
 
                 if (error) {
@@ -230,11 +231,13 @@ export default function DashboardPage() {
                                     <div className="flex items-center gap-4 text-sm text-slate-400">
                                         <div className="flex items-center gap-1.5">
                                             <span className="material-symbols-outlined text-[16px] text-green-400">check_circle</span>
-                                            <span>Analyzed</span>
+                                            <span>{ws.current_phase === 'VC Analysis' ? 'Analyzed' : 'In Progress'}</span>
                                         </div>
                                         <div className="flex items-center gap-1.5">
-                                            <span className="material-symbols-outlined text-[16px] text-blue-400">group</span>
-                                            <span>4 Agents</span>
+                                            <span className="material-symbols-outlined text-[16px] text-blue-400">rocket_launch</span>
+                                            <span className="text-xs uppercase font-bold tracking-tighter bg-blue-500/10 text-blue-400 px-1.5 py-0.5 rounded border border-blue-500/20">
+                                                {ws.current_phase || 'Idea Stage'}
+                                            </span>
                                         </div>
                                     </div>
                                 </CardContent>

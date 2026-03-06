@@ -450,12 +450,12 @@ export default function WorkspacePage() {
                         onClose={() => setIsDeliverablesOpen(false)}
                     />
                 ) : (
-                    <div className="w-12 bg-surface-dark border-l border-border-dark flex flex-col items-center py-4 shrink-0 hover:bg-surface-dark/80 transition-colors cursor-pointer" onClick={() => setIsDeliverablesOpen(true)} title="Expand Deliverables">
-                        <button className="text-slate-400 hover:text-white transition-colors">
-                            <PanelLeftOpen className="size-5" />
+                    <div className="w-12 bg-surface-dark border-l border-border-dark flex flex-col items-center py-6 shrink-0 hover:bg-surface-dark/80 transition-colors cursor-pointer group" onClick={() => setIsDeliverablesOpen(true)} title="Expand Terminal">
+                        <button className="text-slate-500 group-hover:text-primary transition-all duration-300 transform group-hover:scale-110">
+                            <span className="material-symbols-outlined text-[20px]">terminal</span>
                         </button>
-                        <div className="writing-vertical text-xs text-slate-500 font-medium tracking-widest mt-8 uppercase rotate-180" style={{ writingMode: 'vertical-rl' }}>
-                            Deliverables
+                        <div className="mt-8 flex flex-col items-center gap-1 opacity-20 group-hover:opacity-100 transition-opacity duration-500">
+                            <div className="w-0.5 h-8 bg-gradient-to-b from-primary to-transparent rounded-full" />
                         </div>
                     </div>
                 )}

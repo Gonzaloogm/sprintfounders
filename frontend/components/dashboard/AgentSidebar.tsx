@@ -136,7 +136,7 @@ export default function AgentSidebar({ isResearching, isArchitecting, isCFOing, 
                         <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500" />
                     </span>
                     <p className="text-slate-400 text-xs font-medium">
-                        System Online • 5 Agents
+                        System Online • All Modules Active
                     </p>
                 </div>
             </div>
