@@ -1,9 +1,11 @@
 "use client";
 
 import React from "react";
-import { Archive } from "lucide-react";
+import { Archive, Terminal } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import ReactMarkdown from "react-markdown";
+import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
+import { vscDarkPlus } from "react-syntax-highlighter/dist/esm/styles/prism";
 
 interface MarketResearchData {
     viability_score?: number;
@@ -132,6 +134,11 @@ export const ArchivesView = ({
                                                     {vc && (
                                                         <span className="inline-flex items-center text-[10px] bg-red-500/10 border border-red-500/30 text-red-300 px-1.5 py-0.5 rounded font-bold" title="VC Analysis Present">
                                                             ⚖️ VC
+                                                        </span>
+                                                    )}
+                                                    {entry.type === "Build Snapshot" && (
+                                                        <span className="inline-flex items-center text-[10px] bg-amber-500/10 border border-amber-500/30 text-amber-300 px-1.5 py-0.5 rounded font-bold" title="Build Snapshot">
+                                                            <Terminal className="size-2.5 mr-1" /> Code
                                                         </span>
                                                     )}
                                                 </div>
@@ -371,6 +378,33 @@ export const ArchivesView = ({
                                                                     </ul>
                                                                 </div>
                                                             )}
+                                                        </div>
+                                                    </AccordionContent>
+                                                </AccordionItem>
+                                            )}
+                                            {/* LEGACY CODE SNAPSHOT (Conditional) */}
+                                            {entry.type === "Build Snapshot" && entry.previous_builder_data?.generated_code && (
+                                                <AccordionItem value="legacy-code" className="border border-amber-500/30 rounded-lg overflow-hidden bg-amber-500/5">
+                                                    <AccordionTrigger className="px-4 py-3 hover:no-underline hover:bg-white/[0.02]">
+                                                        <div className="flex items-center gap-2">
+                                                            <Terminal className="size-4 text-amber-400" />
+                                                            <span className="text-sm font-bold text-amber-200">Legacy Code Snapshot</span>
+                                                        </div>
+                                                    </AccordionTrigger>
+                                                    <AccordionContent className="px-0 pb-0 pt-0 border-t border-amber-500/20">
+                                                        <div className="max-h-[400px] overflow-y-auto custom-scrollbar bg-black/40">
+                                                            <SyntaxHighlighter
+                                                                language="python"
+                                                                style={vscDarkPlus}
+                                                                customStyle={{
+                                                                    margin: 0,
+                                                                    padding: '1.5rem',
+                                                                    fontSize: '0.8rem',
+                                                                    backgroundColor: 'transparent'
+                                                                }}
+                                                            >
+                                                                {entry.previous_builder_data.generated_code}
+                                                            </SyntaxHighlighter>
                                                         </div>
                                                     </AccordionContent>
                                                 </AccordionItem>

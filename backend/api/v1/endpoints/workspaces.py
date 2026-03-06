@@ -254,11 +254,38 @@ async def run_architect(
         workspace = db_fetch.data[0]
         raw_idea = workspace.get("raw_idea", "")
         market_research = workspace.get("market_research", {})
+        builder_data = workspace.get("builder_data")
+        idea_history = workspace.get("idea_history") or []
 
         if not raw_idea or not market_research or not market_research.get("icp"):
             raise HTTPException(
                 status_code=400,
                 detail="Cannot run architect: workspace is missing raw_idea or market_research."
+            )
+
+        # Build Version Control: Snapshot current code/architecture if it exists
+        if builder_data and builder_data.get("generated_code"):
+            from datetime import datetime
+            snapshot = {
+                "timestamp": datetime.now().isoformat(),
+                "type": "Build Snapshot",
+                "author": "System (Regeneration)",
+                "raw_idea": raw_idea,
+                "market_research": market_research,
+                "previous_architecture": workspace.get("product_architecture"),
+                "previous_builder_data": builder_data
+            }
+            idea_history.append(snapshot)
+            
+            # Persist the snapshot and RESET builder state before generating new architecture
+            await db_execute(
+                lambda: supabase.table("workspaces")
+                .update({
+                    "idea_history": idea_history,
+                    "builder_data": None
+                })
+                .eq("id", workspace_id)
+                .execute()
             )
 
         # Build state for the node
