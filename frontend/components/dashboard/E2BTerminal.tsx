@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { PanelRightClose, Check, Copy, Maximize2, Minimize2 } from "lucide-react";
+import { PanelRightClose, Check, Copy, Maximize2, Minimize2, Download } from "lucide-react";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { vscDarkPlus } from "react-syntax-highlighter/dist/esm/styles/prism";
 import { formatDataForClipboard } from "@/lib/formatDataForClipboard";
@@ -107,6 +107,20 @@ export default function E2BTerminal({
         }
     };
 
+    const handleDownloadCode = () => {
+        if (builderData?.generated_code) {
+            const blob = new Blob([builderData.generated_code], { type: "text/x-python" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "main.py";
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+    };
+
     return (
         <aside className={`${isExpanded ? "w-[800px]" : "w-80"} bg-surface-dark border-l border-border-dark flex flex-col shrink-0 transition-all duration-300 ease-in-out`}>
             {/* Header */}
@@ -189,22 +203,33 @@ export default function E2BTerminal({
                     <div className="flex-1 bg-[#0d1117] rounded-xl border border-white/5 shadow-2xl overflow-hidden flex flex-col">
                         <div className="px-4 py-2 bg-background-dark/50 border-b border-white/5 flex justify-between items-center shrink-0">
                             <span className="text-[10px] font-mono text-slate-500 uppercase tracking-widest">main.py</span>
-                            <button
-                                onClick={handleCopy}
-                                className={`flex items-center gap-1.5 px-2 py-1 rounded-md transition-all ${copied ? "text-green-400 bg-green-400/10" : "text-slate-500 hover:text-white hover:bg-white/5"}`}
-                            >
-                                {copied ? (
-                                    <>
-                                        <Check className="size-3" />
-                                        <span className="text-[10px] font-bold">Copied!</span>
-                                    </>
-                                ) : (
-                                    <>
-                                        <Copy className="size-3" />
-                                        <span className="text-[10px] font-bold uppercase tracking-wider">Copy</span>
-                                    </>
-                                )}
-                            </button>
+                            <div className="flex items-center gap-2">
+                                <button
+                                    onClick={handleCopy}
+                                    className={`flex items-center gap-1.5 px-2 py-1 rounded-md transition-all ${copied ? "text-green-400 bg-green-400/10" : "text-slate-500 hover:text-white hover:bg-white/5"}`}
+                                    title="Copy Code"
+                                >
+                                    {copied ? (
+                                        <>
+                                            <Check className="size-3" />
+                                            <span className="text-[10px] font-bold">Copied!</span>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Copy className="size-3" />
+                                            <span className="text-[10px] font-bold uppercase tracking-wider">Copy</span>
+                                        </>
+                                    )}
+                                </button>
+                                <button
+                                    onClick={handleDownloadCode}
+                                    className="flex items-center gap-1.5 px-2 py-1 rounded-md text-slate-500 hover:text-white hover:bg-white/5 transition-all"
+                                    title="Download main.py"
+                                >
+                                    <Download className="size-3" />
+                                    <span className="text-[10px] font-bold uppercase tracking-wider">Download</span>
+                                </button>
+                            </div>
                         </div>
                         <div className="flex-1 overflow-y-auto custom-scrollbar bg-[#1e1e1e]">
                             {builderData?.generated_code ? (
