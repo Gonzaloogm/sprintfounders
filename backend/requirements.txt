@@ -7,3 +7,4 @@ supabase>=2.10.0
 google-genai>=1.0.0
 langgraph>=0.2.0
 langchain-core>=0.3.0
+e2b_code_interpreter>=1.0.0

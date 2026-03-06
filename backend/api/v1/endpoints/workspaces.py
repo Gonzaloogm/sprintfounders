@@ -38,6 +38,7 @@ class WorkspaceUpdateRequest(BaseModel):
     market_research: Optional[Dict[str, Any]] = None
     financial_model: Optional[Dict[str, Any]] = None
     vc_analysis: Optional[Dict[str, Any]] = None
+    builder_data: Optional[Dict[str, Any]] = None
 
 class WorkspaceResponse(BaseModel):
     id: str
@@ -49,6 +50,7 @@ class WorkspaceResponse(BaseModel):
     product_architecture: Optional[Dict[str, Any]] = None
     financial_model: Optional[Dict[str, Any]] = None
     vc_analysis: Optional[Dict[str, Any]] = None
+    builder_data: Optional[Dict[str, Any]] = None
     idea_history: list[Dict[str, Any]] = []
 
 class PhaseUpdateRequest(BaseModel):
@@ -363,6 +365,84 @@ async def run_cfo_endpoint(
     except Exception as exc:
         if isinstance(exc, HTTPException):
             raise exc
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+@router.post(
+    "/{workspace_id}/build",
+    response_model=WorkspaceResponse,
+    summary="Run the MVP Builder Agent to generate and execute a PoC sandbox",
+)
+async def run_build_endpoint(
+    workspace_id: str = Path(...)
+) -> WorkspaceResponse:
+    """
+    Phase 5: Generates a Python PoC from the architecture and executes it in E2B.
+    Checks if architecture_data exists before running.
+    """
+    from services.builder_agent import run_builder
+
+    try:
+        # 1. Fetch full workspace
+        db_fetch = await db_execute(
+            lambda: supabase.table("workspaces")
+            .select("*")
+            .eq("id", workspace_id)
+            .execute()
+        )
+        if not db_fetch.data:
+            raise HTTPException(status_code=404, detail="Workspace not found")
+
+        workspace = db_fetch.data[0]
+        raw_idea = workspace.get("raw_idea", "")
+        product_architecture = workspace.get("product_architecture", {})
+
+        # 2. Guardrail
+        if not raw_idea or not product_architecture or not product_architecture.get("mvp_scope"):
+            raise HTTPException(
+                status_code=400,
+                detail="Cannot run builder: workspace is missing raw_idea or product_architecture."
+            )
+
+        # 3. Set Phase and Run Builder
+        await db_execute(
+            lambda: supabase.table("workspaces")
+            .update({"current_phase": "MVP Builder"})
+            .eq("id", workspace_id)
+            .execute()
+        )
+
+        # Execute build logic
+        result = await run_builder(workspace_id, raw_idea, product_architecture)
+
+        # 4. Update the database with results
+        await db_execute(
+            lambda: supabase.table("workspaces")
+            .update({
+                "builder_data": result,
+            })
+            .eq("id", workspace_id)
+            .execute()
+        )
+
+        # 5. Fetch and return updated workspace
+        db_response = await db_execute(
+            lambda: supabase.table("workspaces")
+            .select("*")
+            .eq("id", workspace_id)
+            .execute()
+        )
+
+        if not db_response.data:
+            raise HTTPException(status_code=404, detail="Workspace not found after build")
+
+        return WorkspaceResponse(**db_response.data[0])
+
+    except Exception as exc:
+        if isinstance(exc, HTTPException):
+            raise exc
+        import traceback
+        traceback.print_exc()
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
