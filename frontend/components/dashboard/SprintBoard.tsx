@@ -7,7 +7,7 @@ import CFOView from "./CFOView";
 import VCView from "./VCView";
 import ArchitectureView from "./ArchitectureView";
 import MVPBuilderView from "./MVPBuilderView";
-import UIUXMasterView from "./UIUXMasterView";
+import UIUXMasterView from "@/components/dashboard/UIUXMasterView";
 
 interface SprintBoardProps {
     workspaceId: string;
@@ -27,6 +27,7 @@ interface SprintBoardProps {
     isVCing?: boolean;
     isBuilding?: boolean;
     activeAgentName: string;
+    onChangeAgentName: (name: string) => void;
     onRunResearch: (idea: string) => Promise<void> | void;
     onRunArchitect: () => void;
     onRunUIUX?: () => void;
@@ -317,6 +318,7 @@ export default function SprintBoard({
     isVCing,
     isBuilding,
     activeAgentName,
+    onChangeAgentName,
     onRunResearch,
     onRunArchitect,
     onRunUIUX,
@@ -560,7 +562,7 @@ export default function SprintBoard({
     const isPivoting = isRefining;
     const isInitialLoading = isResearching && (!marketResearch || !marketResearch.icp);
     const isManualRefining = isResearching && !!marketResearch?.icp;
-    const isProcessing = isResearching || isArchitecting || isCFOing || isVCing || isPivoting || isFullReanalyzing;
+    const isProcessing = isResearching || isArchitecting || isUIUXing || isCFOing || isVCing || isPivoting || isFullReanalyzing;
     const isVCPivoting = isVCing; // Shared load state for visual simplicity
     const hasViability = marketResearch && marketResearch.icp && marketResearch.viability_score !== undefined;
 
@@ -766,6 +768,7 @@ export default function SprintBoard({
                         isUIUXing={isUIUXing || false}
                         onRunUIUX={onRunUIUX || (() => { })}
                         onStop={onStopCurrentAgent || (() => { })}
+                        onSelectAgent={onChangeAgentName}
                     />
                 ) : activeAgentName === "MVP Builder Agent" ? (
                     <MVPBuilderView

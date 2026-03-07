@@ -63,4 +63,12 @@ async def run_uiux_agent(raw_idea: str, market_research: Dict[str, Any]) -> Desi
     if not response.text:
         raise ValueError("Gemini returned an empty response for UI/UX Design.")
 
-    return DesignSystemResult.model_validate_json(response.text)
+    # Clean potential markdown fencing
+    text = response.text.strip()
+    if text.startswith("```"):
+        text = text.split("\n", 1)[-1]
+        if text.endswith("```"):
+            text = text.rsplit("```", 1)[0]
+    text = text.strip()
+
+    return DesignSystemResult.model_validate_json(text)

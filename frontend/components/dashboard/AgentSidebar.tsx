@@ -28,14 +28,6 @@ const initialAgents: Agent[] = [
         hoverBorderColor: "group-hover:border-blue-500/50 group-hover:bg-blue-600/20",
     },
     {
-        name: "UI/UX Master",
-        role: "Silicon Valley Designer",
-        icon: "palette",
-        status: "idle",
-        iconColor: "text-white bg-indigo-600 border-indigo-500",
-        hoverBorderColor: "group-hover:border-indigo-500/50 group-hover:bg-indigo-600/20",
-    },
-    {
         name: "Virtual CFO",
         role: "SaaS CFO",
         icon: "query_stats",
@@ -58,6 +50,14 @@ const initialAgents: Agent[] = [
         status: "idle",
         iconColor: "text-white bg-amber-600 border-amber-500",
         hoverBorderColor: "group-hover:border-amber-500/50 group-hover:bg-amber-600/20",
+    },
+    {
+        name: "UI/UX Master",
+        role: "Silicon Valley Designer",
+        icon: "palette",
+        status: "idle",
+        iconColor: "text-white bg-indigo-600 border-indigo-500",
+        hoverBorderColor: "group-hover:border-indigo-500/50 group-hover:bg-indigo-600/20",
     },
     {
         name: "Launch Strategist Agent",

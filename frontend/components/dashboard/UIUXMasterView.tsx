@@ -17,9 +17,10 @@ interface UIUXMasterViewProps {
     isUIUXing: boolean;
     onRunUIUX: () => void;
     onStop: () => void;
+    onSelectAgent: (name: string) => void;
 }
 
-export default function UIUXMasterView({ uiUXDesign, isUIUXing, onRunUIUX, onStop }: UIUXMasterViewProps) {
+export default function UIUXMasterView({ uiUXDesign, isUIUXing, onRunUIUX, onStop, onSelectAgent }: UIUXMasterViewProps) {
     if (isUIUXing && !uiUXDesign) {
         return (
             <div className="flex-1 flex flex-col items-center justify-center opacity-70 animate-in fade-in zoom-in-95 duration-500 min-h-[400px]">
@@ -203,11 +204,7 @@ export default function UIUXMasterView({ uiUXDesign, isUIUXing, onRunUIUX, onSto
             {/* Sticky/Floating CTA for completion */}
             <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-50">
                 <button
-                    onClick={() => {
-                        // In a real app, this would probably set a "confirmed" state or just allow the user to click the next agent.
-                        // For now, we just show a toast-like notice.
-                        alert("Design System Locked! Proceed to the MVP Builder to see it in action.");
-                    }}
+                    onClick={() => onSelectAgent("MVP Builder Agent")}
                     className="flex items-center gap-2 px-6 py-3 bg-white text-black hover:bg-slate-200 font-black rounded-full shadow-[0_10px_30px_rgba(255,255,255,0.2)] transition-all"
                 >
                     Lock Design & Start Building

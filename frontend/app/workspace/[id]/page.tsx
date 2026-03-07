@@ -158,6 +158,7 @@ export default function WorkspacePage() {
             if (res.ok) setWorkspace(data);
         } catch (error) {
             console.error("UI/UX Agent failed:", error);
+            alert("UI/UX Master failed to generate the design system. Please ensure the 'ui_ux_design' column exists in your Supabase 'workspaces' table.");
         } finally {
             setIsUIUXing(false);
             setIsWorkspaceBusy(false);
