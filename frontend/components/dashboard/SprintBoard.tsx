@@ -7,6 +7,7 @@ import CFOView from "./CFOView";
 import VCView from "./VCView";
 import ArchitectureView from "./ArchitectureView";
 import MVPBuilderView from "./MVPBuilderView";
+import UIUXMasterView from "./UIUXMasterView";
 
 interface SprintBoardProps {
     workspaceId: string;
@@ -26,6 +27,7 @@ interface SprintBoardProps {
     activeAgentName: string;
     onRunResearch: (idea: string) => Promise<void> | void;
     onRunArchitect: () => void;
+    onRunUIUX?: () => void;
     onRunCFO: () => void;
     onRunVC?: () => void;
     onRunVCPivot?: () => void;
@@ -751,6 +753,13 @@ export default function SprintBoard({
                         financialModel={financialModel}
                         onRunVC={onRunVC || (() => { })}
                         onRunVCPivot={onRunVCPivot}
+                        onStop={onStopCurrentAgent || (() => { })}
+                    />
+                ) : activeAgentName === "UI/UX Master" ? (
+                    <UIUXMasterView
+                        uiUXDesign={uiUXDesign}
+                        isUIUXing={isUIUXing || false}
+                        onRunUIUX={onRunUIUX || (() => { })}
                         onStop={onStopCurrentAgent || (() => { })}
                     />
                 ) : activeAgentName === "MVP Builder Agent" ? (

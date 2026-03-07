@@ -27,12 +27,15 @@ _BUILDER_SYSTEM_PROMPT = (
     "This response must contain a complete, modern, and beautiful frontend UI (using Tailwind CSS via CDN and vanilla JavaScript) "
     "that interacts with your API endpoints. The UI should be polished and intuitive.\n"
     "5. THE APPLICATION MUST BE FULLY SELF-CONTAINED in 100% Python. Include all necessary imports.\n"
-    "6. OUTPUT ONLY RAW PYTHON CODE. Do not include markdown blocks, explanations, or any other text."
+    "6. CRITICAL DESIGN ENFORCEMENT: You must strictly apply the provided UI/UX Design System (if available) to all HTML/React/Tailwind code you generate. "
+    "Use the exact hex colors (e.g., via Tailwind arbitrary values like bg-[#xxxxxx]), the exact typography, and the exact component class strings provided. "
+    "The output must look premium, modern, and cohesive.\n"
+    "7. OUTPUT ONLY RAW PYTHON CODE. Do not include markdown blocks, explanations, or any other text."
 )
 
 # ─── Builder Function ─────────────────────────────────────────────────────────
 
-async def run_builder(workspace_id: str, raw_idea: str, architecture_data: Dict[str, Any]) -> Dict[str, Any]:
+async def run_builder(workspace_id: str, raw_idea: str, architecture_data: Dict[str, Any], ui_ux_design: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """
     Generates and executes a PoC script in an E2B Sandbox.
     """
@@ -43,6 +46,7 @@ async def run_builder(workspace_id: str, raw_idea: str, architecture_data: Dict[
     prompt = (
         f"STARTUP IDEA: {raw_idea}\n\n"
         f"PRODUCT ARCHITECTURE:\n{json.dumps(architecture_data, indent=2)}\n\n"
+        f"UI/UX DESIGN SYSTEM:\n{json.dumps(ui_ux_design, indent=2) if ui_ux_design else 'No specific design system provided. Use premium modern SaaS defaults.'}\n\n"
         f"Write the self-contained FastAPI PoC script now."
     )
 
@@ -132,7 +136,7 @@ async def run_builder(workspace_id: str, raw_idea: str, architecture_data: Dict[
             "status": "failed"
         }
 
-async def run_builder_iteration(workspace_id: str, current_code: str, user_prompt: str) -> Dict[str, Any]:
+async def run_builder_iteration(workspace_id: str, current_code: str, user_prompt: str, ui_ux_design: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """
     Modifies existing PoC code based on a user prompt and executes it in a fresh E2B Sandbox.
     """
@@ -143,9 +147,11 @@ async def run_builder_iteration(workspace_id: str, current_code: str, user_promp
     iteration_prompt = (
         f"You are an Expert Full-Stack Python Engineer. Below is the current functional FastAPI code for an MVP.\n\n"
         f"CURRENT CODE:\n```python\n{current_code}\n```\n\n"
+        f"UI/UX DESIGN SYSTEM:\n{json.dumps(ui_ux_design, indent=2) if ui_ux_design else 'Keep existing design or use premium modern SaaS defaults.'}\n\n"
         f"USER REQUEST FOR MODIFICATION:\n{user_prompt}\n\n"
         f"Rewrite the ENTIRE Python script to incorporate these changes. "
         f"Maintain all existing functionality unless explicitly asked to change it. "
+        f"CRITICAL: You MUST strictly apply the UI/UX Design System provided. "
         f"Ensure the GET '/' root endpoint still returns a beautiful HTMLResponse with the updated frontend UI.\n"
         f"OUTPUT ONLY RAW PYTHON CODE. Do not include markdown blocks or explanations."
     )
@@ -230,7 +236,7 @@ async def run_builder_iteration(workspace_id: str, current_code: str, user_promp
             "status": "failed"
         }
 
-async def run_builder_phase(workspace_id: str, current_code: str, roadmap: List[Dict[str, Any]], phase_index: int) -> Dict[str, Any]:
+async def run_builder_phase(workspace_id: str, current_code: str, roadmap: List[Dict[str, Any]], phase_index: int, ui_ux_design: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """
     Executes a specific phase of the product roadmap, integrating it into the existing code.
     """
@@ -245,9 +251,10 @@ async def run_builder_phase(workspace_id: str, current_code: str, roadmap: List[
     phased_prompt = (
         f"You are an Expert Full-Stack Python Engineer. Below is the current functional FastAPI code for an MVP.\n\n"
         f"CURRENT CODE:\n```python\n{current_code}\n```\n\n"
+        f"UI/UX DESIGN SYSTEM:\n{json.dumps(ui_ux_design, indent=2) if ui_ux_design else 'Keep existing design or use premium modern SaaS defaults.'}\n\n"
         f"YOUR TASK: Implement {phase_name}.\n"
         f"STRICT REQUIREMENTS FOR THIS PHASE:\n" + "\n".join([f"- {task}" for task in key_tasks]) + "\n\n"
-        f"Integrate these new features flawlessly into the existing code. "
+        f"Integrate these new features flawlessly into the existing code while strictly following the UI/UX Design System. "
         f"Maintain all existing functionality. Ensure the GET '/' root endpoint still returns the beautiful HTMLResponse with updated frontend UI.\n"
         f"OUTPUT ONLY RAW PYTHON CODE. Do not include markdown blocks or explanations."
     )

@@ -14,6 +14,7 @@ from services.product_architect import run_product_architect, ProductArchitectur
 from services.strategist import run_auto_pivot, IdeaRefinement
 from services.market_researcher import market_researcher_node
 from services.product_architect import product_architect_node
+from services.uiux_agent import run_uiux_agent
 from services.orchestrator import run_sprint_graph
 from services.guardrail import validate_input
 
@@ -38,6 +39,7 @@ class WorkspaceUpdateRequest(BaseModel):
     market_research: Optional[Dict[str, Any]] = None
     financial_model: Optional[Dict[str, Any]] = None
     vc_analysis: Optional[Dict[str, Any]] = None
+    ui_ux_design: Optional[Dict[str, Any]] = None
     builder_data: Optional[Dict[str, Any]] = None
 
 class WorkspaceResponse(BaseModel):
@@ -50,6 +52,7 @@ class WorkspaceResponse(BaseModel):
     product_architecture: Optional[Dict[str, Any]] = None
     financial_model: Optional[Dict[str, Any]] = None
     vc_analysis: Optional[Dict[str, Any]] = None
+    ui_ux_design: Optional[Dict[str, Any]] = None
     builder_data: Optional[Dict[str, Any]] = None
     idea_history: list[Dict[str, Any]] = []
 

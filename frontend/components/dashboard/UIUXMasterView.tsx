@@ -1,0 +1,227 @@
+"use client";
+
+import React from "react";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Palette, Type, Layout, Terminal, Sparkles, RefreshCw } from "lucide-react";
+
+interface UIUXDesign {
+    theme_name: string;
+    color_palette: Record<string, string>;
+    typography: Record<string, string>;
+    component_style: Record<string, string>;
+    layout_rules: string;
+}
+
+interface UIUXMasterViewProps {
+    uiUXDesign?: UIUXDesign;
+    isUIUXing: boolean;
+    onRunUIUX: () => void;
+    onStop: () => void;
+}
+
+export default function UIUXMasterView({ uiUXDesign, isUIUXing, onRunUIUX, onStop }: UIUXMasterViewProps) {
+    if (isUIUXing && !uiUXDesign) {
+        return (
+            <div className="flex-1 flex flex-col items-center justify-center opacity-70 animate-in fade-in zoom-in-95 duration-500 min-h-[400px]">
+                <div className="size-16 rounded-2xl bg-surface-dark border border-border-dark flex items-center justify-center mb-4 shadow-xl">
+                    <Sparkles className="size-8 text-indigo-400 animate-pulse" />
+                </div>
+                <h3 className="text-white text-lg font-bold mb-2">Generating Design System...</h3>
+                <p className="text-slate-400 text-sm max-w-sm text-center">
+                    The UI/UX Master is curating a premium palette, typography, and component styles tailored to your product.
+                </p>
+            </div>
+        );
+    }
+
+    if (!uiUXDesign) {
+        return (
+            <div className="max-w-4xl mx-auto w-full py-12">
+                <Card className="bg-surface-dark border-indigo-500/30 text-white shadow-2xl relative overflow-hidden">
+                    <div className="absolute top-0 right-0 p-8 opacity-5">
+                        <Palette className="size-32" />
+                    </div>
+                    <CardHeader className="text-center pb-2">
+                        <div className="size-16 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center mx-auto mb-4">
+                            <Palette className="size-8 text-indigo-400" />
+                        </div>
+                        <CardTitle className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-indigo-400 to-purple-400">
+                            UI/UX Master Agent
+                        </CardTitle>
+                        <p className="text-slate-400 mt-2 max-w-md mx-auto">
+                            Transform your product architecture into a high-end design system before building the MVP.
+                        </p>
+                    </CardHeader>
+                    <CardContent className="flex flex-col items-center pt-6 pb-10">
+                        <button
+                            onClick={onRunUIUX}
+                            className="px-8 py-4 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-2xl shadow-lg shadow-indigo-500/20 transition-all transform hover:scale-[1.02] active:scale-[0.98] flex items-center gap-3"
+                        >
+                            <Sparkles className="size-5" />
+                            Generate Design System
+                        </button>
+                    </CardContent>
+                </Card>
+            </div>
+        );
+    }
+
+    return (
+        <div className="max-w-5xl mx-auto w-full space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
+            {/* Header */}
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-border-dark pb-6">
+                <div>
+                    <div className="flex items-center gap-3 mb-2">
+                        <div className="px-2 py-0.5 rounded bg-indigo-500/20 border border-indigo-500/30 text-[10px] font-bold text-indigo-300 uppercase tracking-widest">
+                            Design System
+                        </div>
+                        <h2 className="text-white text-3xl font-black tracking-tight tracking-tight capitalize">{uiUXDesign.theme_name}</h2>
+                    </div>
+                    <p className="text-slate-400 text-sm italic pr-4 border-l-2 border-indigo-500/40 pl-3">
+                        {uiUXDesign.layout_rules}
+                    </p>
+                </div>
+                <button
+                    onClick={onRunUIUX}
+                    disabled={isUIUXing}
+                    className="flex items-center gap-2 px-4 py-2 bg-surface-dark border border-border-dark text-slate-300 hover:text-white hover:border-slate-500 rounded-xl text-sm font-bold transition-all disabled:opacity-50"
+                >
+                    <RefreshCw className={`size-4 ${isUIUXing ? 'animate-spin' : ''}`} />
+                    Regenerate Design
+                </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {/* Color Palette */}
+                <Card className="bg-surface-dark border-border-dark md:col-span-2 overflow-hidden group">
+                    <CardHeader className="border-b border-border-dark bg-white/[0.01]">
+                        <div className="flex items-center gap-2">
+                            <Palette className="size-4 text-indigo-400" />
+                            <CardTitle className="text-sm font-bold text-slate-200">Color Palette</CardTitle>
+                        </div>
+                    </CardHeader>
+                    <CardContent className="p-0">
+                        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-4">
+                            {Object.entries(uiUXDesign.color_palette).map(([name, hex]) => (
+                                <div key={name} className="flex flex-col border-r border-b border-border-dark last:border-r-0">
+                                    <div
+                                        className="h-24 w-full transition-transform duration-500 group-hover:scale-105"
+                                        style={{ backgroundColor: hex }}
+                                    />
+                                    <div className="p-3 bg-surface-dark">
+                                        <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">{name}</p>
+                                        <p className="text-xs font-mono text-white select-all">{hex.toUpperCase()}</p>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </CardContent>
+                </Card>
+
+                {/* Typography */}
+                <Card className="bg-surface-dark border-border-dark">
+                    <CardHeader className="border-b border-border-dark bg-white/[0.01]">
+                        <div className="flex items-center gap-2">
+                            <Type className="size-4 text-indigo-400" />
+                            <CardTitle className="text-sm font-bold text-slate-200">Typography</CardTitle>
+                        </div>
+                    </CardHeader>
+                    <CardContent className="p-6 space-y-6">
+                        <div>
+                            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Headings</p>
+                            <p className="text-2xl text-white font-bold leading-tight" style={{ fontFamily: uiUXDesign.typography.headings }}>
+                                {uiUXDesign.typography.headings}
+                            </p>
+                        </div>
+                        <div className="pt-4 border-t border-border-dark/50">
+                            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Body Text</p>
+                            <p className="text-sm text-slate-300 leading-relaxed" style={{ fontFamily: uiUXDesign.typography.body }}>
+                                {uiUXDesign.typography.body} text for optimal readability across all devices.
+                            </p>
+                        </div>
+                    </CardContent>
+                </Card>
+
+                {/* Component Previews */}
+                <Card className="bg-surface-dark border-border-dark md:col-span-3">
+                    <CardHeader className="border-b border-border-dark bg-white/[0.01]">
+                        <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                                <Layout className="size-4 text-indigo-400" />
+                                <CardTitle className="text-sm font-bold text-slate-200">Design Tokens (Tailwind Enforcement)</CardTitle>
+                            </div>
+                            <Terminal className="size-4 text-slate-600" />
+                        </div>
+                    </CardHeader>
+                    <CardContent className="p-6">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <div className="space-y-6">
+                                <div>
+                                    <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-3">Primary Action</p>
+                                    <button className={uiUXDesign.component_style.primary_button_classes}>
+                                        Primary Button
+                                    </button>
+                                </div>
+                                <div>
+                                    <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-3">Secondary Action</p>
+                                    <button className={uiUXDesign.component_style.secondary_button_classes}>
+                                        Secondary Button
+                                    </button>
+                                </div>
+                            </div>
+                            <div className="space-y-6">
+                                <div>
+                                    <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-3">Form Inputs</p>
+                                    <input
+                                        type="text"
+                                        className={uiUXDesign.component_style.input_classes}
+                                        placeholder="Example input field..."
+                                        readOnly
+                                    />
+                                </div>
+                                <div className={uiUXDesign.component_style.card_classes}>
+                                    <h4 className="font-bold text-sm mb-1">Interactive Card</h4>
+                                    <p className="text-xs opacity-70">This is how cards will appear in your MVP.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="mt-8 pt-6 border-t border-border-dark/50">
+                            <div className="flex items-center gap-2 mb-4">
+                                <ShieldCheck className="size-4 text-green-500" />
+                                <p className="text-xs font-bold text-green-400 uppercase tracking-widest">Builder Enforcement Active</p>
+                            </div>
+                            <p className="text-[11px] text-slate-500 font-mono leading-relaxed bg-black/30 p-4 rounded-lg border border-border-dark">
+                                &lt;!-- Design tokens are shared with the MVP Builder Agent. --&gt;<br />
+                                theme_colors: {JSON.stringify(uiUXDesign.color_palette).substring(0, 100)}...
+                            </p>
+                        </div>
+                    </CardContent>
+                </Card>
+            </div>
+
+            {/* Sticky/Floating CTA for completion */}
+            <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-50">
+                <button
+                    onClick={() => {
+                        // In a real app, this would probably set a "confirmed" state or just allow the user to click the next agent.
+                        // For now, we just show a toast-like notice.
+                        alert("Design System Locked! Proceed to the MVP Builder to see it in action.");
+                    }}
+                    className="flex items-center gap-2 px-6 py-3 bg-white text-black hover:bg-slate-200 font-black rounded-full shadow-[0_10px_30px_rgba(255,255,255,0.2)] transition-all"
+                >
+                    Lock Design & Start Building
+                </button>
+            </div>
+        </div>
+    );
+}
+
+function ShieldCheck({ className }: { className?: string }) {
+    return (
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
+            <path d="m9 12 2 2 4-4" />
+        </svg>
+    );
+}

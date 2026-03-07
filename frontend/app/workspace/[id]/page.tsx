@@ -78,6 +78,8 @@ export default function WorkspacePage() {
                     setActiveAgentName("Virtual CFO");
                 } else if (data.current_phase === "Product Architect") {
                     setActiveAgentName("Product Architect Agent");
+                } else if (data.current_phase === "UI/UX Master") {
+                    setActiveAgentName("UI/UX Master");
                 } else if (data.current_phase === "MVP Builder") {
                     setActiveAgentName("MVP Builder Agent");
                 } else {
@@ -118,6 +120,7 @@ export default function WorkspacePage() {
     const vcAbortControllerRef = React.useRef<AbortController | null>(null);
     const vcPivotAbortControllerRef = React.useRef<AbortController | null>(null);
     const buildAbortControllerRef = React.useRef<AbortController | null>(null);
+    const uiuxAbortControllerRef = React.useRef<AbortController | null>(null);
 
     // Universal stop: aborts whichever backend agent is currently running
     const handleAbortCurrentAgent = () => {
@@ -126,8 +129,10 @@ export default function WorkspacePage() {
         vcAbortControllerRef.current?.abort();
         vcPivotAbortControllerRef.current?.abort();
         buildAbortControllerRef.current?.abort();
+        uiuxAbortControllerRef.current?.abort();
         setIsArchitecting(false);
         setIsCFOing(false);
+        setIsUIUXing(false);
         setIsVCing(false);
         setIsBuilding(false);
         setIsWorkspaceBusy(false);
@@ -136,6 +141,26 @@ export default function WorkspacePage() {
     const handleCancelResearch = () => {
         if (researchAbortControllerRef.current) researchAbortControllerRef.current.abort();
         setIsResearching(false);
+    };
+
+    const handleRunUIUX = async () => {
+        setIsWorkspaceBusy(true);
+        setIsUIUXing(true);
+        uiuxAbortControllerRef.current = new AbortController();
+
+        try {
+            const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/uiux`, {
+                method: "POST",
+                signal: uiuxAbortControllerRef.current.signal,
+            });
+            const data = await res.json();
+            if (res.ok) setWorkspace(data);
+        } catch (error) {
+            console.error("UI/UX Agent failed:", error);
+        } finally {
+            setIsUIUXing(false);
+            setIsWorkspaceBusy(false);
+        }
     };
 
     const handleRestoreVersion = async (snapshot: Record<string, unknown>) => {
@@ -509,6 +534,7 @@ export default function WorkspacePage() {
                     <AgentSidebar
                         isResearching={isResearching}
                         isArchitecting={isArchitecting}
+                        isUIUXing={isUIUXing}
                         isCFOing={isCFOing}
                         isVCing={isVCing}
                         isBuilding={isBuilding}
@@ -537,16 +563,19 @@ export default function WorkspacePage() {
                             productArchitecture={workspace?.product_architecture}
                             financialModel={workspace?.financial_model}
                             vcAnalysis={workspace?.vc_analysis}
+                            uiUXDesign={workspace?.ui_ux_design}
                             builderData={workspace?.builder_data}
                             ideaHistory={workspace?.idea_history as Record<string, unknown>[]}
                             isResearching={isResearching}
                             isArchitecting={isArchitecting}
+                            isUIUXing={isUIUXing}
                             isCFOing={isCFOing}
                             isVCing={isVCing}
                             isBuilding={isBuilding}
                             activeAgentName={activeAgentName}
                             onRunResearch={handleRunResearch}
                             onRunArchitect={handleRunArchitect}
+                            onRunUIUX={handleRunUIUX}
                             onRunCFO={handleRunCFO}
                             onRunVC={handleRunVC}
                             onRunVCPivot={handleRunVCPivot}

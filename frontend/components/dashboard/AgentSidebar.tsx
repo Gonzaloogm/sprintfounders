@@ -28,6 +28,14 @@ const initialAgents: Agent[] = [
         hoverBorderColor: "group-hover:border-blue-500/50 group-hover:bg-blue-600/20",
     },
     {
+        name: "UI/UX Master",
+        role: "Silicon Valley Designer",
+        icon: "palette",
+        status: "idle",
+        iconColor: "text-white bg-indigo-600 border-indigo-500",
+        hoverBorderColor: "group-hover:border-indigo-500/50 group-hover:bg-indigo-600/20",
+    },
+    {
         name: "Virtual CFO",
         role: "SaaS CFO",
         icon: "query_stats",
@@ -99,6 +107,7 @@ import { PanelLeftClose } from "lucide-react";
 interface AgentSidebarProps {
     isResearching: boolean;
     isArchitecting: boolean;
+    isUIUXing?: boolean;
     isCFOing?: boolean;
     isVCing?: boolean;
     isBuilding?: boolean;
@@ -107,7 +116,7 @@ interface AgentSidebarProps {
     onClose?: () => void;
 }
 
-export default function AgentSidebar({ isResearching, isArchitecting, isCFOing, isVCing, activeAgentName, onChangeAgentName, onClose }: AgentSidebarProps) {
+export default function AgentSidebar({ isResearching, isArchitecting, isUIUXing, isCFOing, isVCing, activeAgentName, onChangeAgentName, onClose }: AgentSidebarProps) {
     const [agents] = useState<Agent[]>(initialAgents);
 
     return (
@@ -153,6 +162,8 @@ export default function AgentSidebar({ isResearching, isArchitecting, isCFOing, 
                         displayStatus = isResearching ? "thinking" : isActive ? "active" : "idle";
                     } else if (agent.name === "Product Architect Agent") {
                         displayStatus = isArchitecting ? "thinking" : isActive ? "active" : "idle";
+                    } else if (agent.name === "UI/UX Master") {
+                        displayStatus = isUIUXing ? "thinking" : isActive ? "active" : "idle";
                     } else if (agent.name === "Virtual CFO") {
                         displayStatus = isCFOing ? "thinking" : isActive ? "active" : "idle";
                     } else if (agent.name === "VC Simulator") {
