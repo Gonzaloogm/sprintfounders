@@ -331,6 +331,63 @@ async def run_architect(
 # ─── POST /{id}/cfo — Run Virtual CFO (HITL Phase 3) ────────
 
 @router.post(
+    "/{workspace_id}/uiux",
+    response_model=WorkspaceResponse,
+    summary="Run the UI/UX Master Agent to generate a design system",
+)
+async def run_uiux_endpoint(
+    workspace_id: str = Path(...)
+) -> WorkspaceResponse:
+    """
+    Generates a premium Design System based on the idea and market research.
+    """
+    try:
+        # Fetch workspace
+        db_fetch = await db_execute(
+            lambda: supabase.table("workspaces")
+            .select("*")
+            .eq("id", workspace_id)
+            .execute()
+        )
+        if not db_fetch.data:
+            raise HTTPException(status_code=404, detail="Workspace not found")
+
+        workspace = db_fetch.data[0]
+        raw_idea = workspace.get("raw_idea", "")
+        market_research = workspace.get("market_research", {})
+
+        if not raw_idea or not market_research:
+            raise HTTPException(
+                status_code=400,
+                detail="Cannot run UI/UX Master: workspace is missing raw_idea or market_research."
+            )
+
+        # 1. Run the AI agent
+        from services.uiux_agent import run_uiux_agent
+        result = await run_uiux_agent(raw_idea, market_research)
+        design_data = result.model_dump()
+
+        # 2. Persist to Supabase
+        db_update = await db_execute(
+            lambda: supabase.table("workspaces")
+            .update({
+                "ui_ux_design": design_data,
+                "current_phase": "UI/UX Master"
+            })
+            .eq("id", workspace_id)
+            .execute()
+        )
+
+        if not db_update.data:
+            raise HTTPException(status_code=500, detail="Failed to update workspace with design data")
+
+        return WorkspaceResponse(**db_update.data[0])
+    except Exception as exc:
+        if isinstance(exc, HTTPException):
+            raise exc
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+@router.post(
     "/{workspace_id}/cfo",
     response_model=WorkspaceResponse,
     summary="Run the Virtual CFO Agent to generate a financial model",

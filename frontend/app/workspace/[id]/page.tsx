@@ -57,6 +57,7 @@ export default function WorkspacePage() {
     const [isResearching, setIsResearching] = useState(false);
     const [isArchitecting, setIsArchitecting] = useState(false);
     const [isCFOing, setIsCFOing] = useState(false);
+    const [isUIUXing, setIsUIUXing] = useState(false);
     const [isVCing, setIsVCing] = useState(false);
     const [isVCPivoting, setIsVCPivoting] = useState(false);
     const [isBuilding, setIsBuilding] = useState(false);

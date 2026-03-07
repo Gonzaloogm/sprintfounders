@@ -17,10 +17,12 @@ interface SprintBoardProps {
     productArchitecture?: any;
     financialModel?: any;
     vcAnalysis?: any;
+    uiUXDesign?: any;
     builderData?: any;
     ideaHistory?: any[];
     isResearching: boolean;
     isArchitecting: boolean;
+    isUIUXing?: boolean;
     isCFOing: boolean;
     isVCing?: boolean;
     isBuilding?: boolean;
@@ -305,16 +307,19 @@ export default function SprintBoard({
     productArchitecture,
     financialModel,
     vcAnalysis,
+    uiUXDesign,
     builderData,
     ideaHistory = [],
     isResearching,
     isArchitecting,
+    isUIUXing,
     isCFOing,
     isVCing,
     isBuilding,
     activeAgentName,
     onRunResearch,
     onRunArchitect,
+    onRunUIUX,
     onRunCFO,
     onRunVC,
     onRunVCPivot,
