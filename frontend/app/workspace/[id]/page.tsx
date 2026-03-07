@@ -575,6 +575,7 @@ export default function WorkspacePage() {
                             isVCing={isVCing}
                             isBuilding={isBuilding}
                             activeAgentName={activeAgentName}
+                            onChangeAgentName={(name) => setActiveAgentName(name)}
                             onRunResearch={handleRunResearch}
                             onRunArchitect={handleRunArchitect}
                             onRunUIUX={handleRunUIUX}
