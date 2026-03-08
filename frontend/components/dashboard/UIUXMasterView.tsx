@@ -178,11 +178,30 @@ export default function UIUXMasterView({ uiUXDesign, isUIUXing, onRunUIUX, onSto
                                         className={uiUXDesign.component_style.input_classes}
                                         placeholder="Example input field..."
                                         readOnly
+                                        style={{
+                                            backgroundColor: uiUXDesign.color_palette.surface,
+                                            color: uiUXDesign.color_palette.text,
+                                            borderColor: uiUXDesign.color_palette.primary + '40', // Subtle primary border
+                                            // @ts-ignore - Using custom property for subset selector if needed, or just relying on opacity
+                                            "--placeholder-color": uiUXDesign.color_palette.text + '80'
+                                        } as any}
                                     />
+                                    <style jsx>{`
+                                        input::placeholder {
+                                            color: ${uiUXDesign.color_palette.text};
+                                            opacity: 0.5;
+                                        }
+                                    `}</style>
                                 </div>
-                                <div className={uiUXDesign.component_style.card_classes}>
-                                    <h4 className="font-bold text-sm mb-1">Interactive Card</h4>
-                                    <p className="text-xs opacity-70">This is how cards will appear in your MVP.</p>
+                                <div
+                                    className={uiUXDesign.component_style.card_classes}
+                                    style={{
+                                        backgroundColor: uiUXDesign.color_palette.surface,
+                                        color: uiUXDesign.color_palette.text
+                                    }}
+                                >
+                                    <h4 className="font-bold text-sm mb-1" style={{ color: uiUXDesign.color_palette.text }}>Interactive Card</h4>
+                                    <p className="text-xs opacity-70" style={{ color: uiUXDesign.color_palette.text }}>This is how cards will appear in your MVP.</p>
                                 </div>
                             </div>
                         </div>

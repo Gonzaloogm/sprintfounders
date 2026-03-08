@@ -30,7 +30,8 @@ _BUILDER_SYSTEM_PROMPT = (
     "6. CRITICAL DESIGN ENFORCEMENT: You must strictly apply the provided UI/UX Design System (if available) to all HTML/React/Tailwind code you generate. "
     "Use the exact hex colors (e.g., via Tailwind arbitrary values like bg-[#xxxxxx]), the exact typography, and the exact component class strings provided. "
     "The output must look premium, modern, and cohesive.\n"
-    "7. OUTPUT ONLY RAW PYTHON CODE. Do not include markdown blocks, explanations, or any other text."
+    "7. CRITICAL FASTAPI RULE: NEVER use SQLAlchemy database models as response_model in your endpoints. You MUST ALWAYS create and use separate Pydantic schemas (inheriting from BaseModel, e.g., UserResponse) for API input/output validation.\n"
+    "8. OUTPUT ONLY RAW PYTHON CODE. Do not include markdown blocks, explanations, or any other text."
 )
 
 # ─── Builder Function ─────────────────────────────────────────────────────────
@@ -86,7 +87,7 @@ async def run_builder(workspace_id: str, raw_idea: str, architecture_data: Dict[
             
             # 2. Install dependencies via the sandbox bash terminal
             print(f"Installing dependencies in E2B Sandbox for Workspace {workspace_id}...")
-            install_result = sandbox.commands.run("pip install fastapi pydantic httpx sqlalchemy uvicorn")
+            install_result = sandbox.commands.run("pip install fastapi pydantic httpx sqlalchemy uvicorn email-validator")
             install_logs = f"STDOUT:\n{install_result.stdout}\nSTDERR:\n{install_result.stderr}"
             
             # 3. Write and Run the Server in background
@@ -188,7 +189,7 @@ async def run_builder_iteration(workspace_id: str, current_code: str, user_promp
         try:
             sandbox = Sandbox.create(timeout=900)
             print(f"Installing dependencies for Iteration in Workspace {workspace_id}...")
-            install_result = sandbox.commands.run("pip install fastapi pydantic httpx sqlalchemy uvicorn")
+            install_result = sandbox.commands.run("pip install fastapi pydantic httpx sqlalchemy uvicorn email-validator")
             install_logs = f"STDOUT:\n{install_result.stdout}\nSTDERR:\n{install_result.stderr}"
             
             print(f"Starting Updated Full-Stack Server in E2B Sandbox...")
@@ -291,7 +292,7 @@ async def run_builder_phase(workspace_id: str, current_code: str, roadmap: List[
         try:
             sandbox = Sandbox.create(timeout=900)
             print(f"Installing dependencies for {phase_name} in Workspace {workspace_id}...")
-            install_result = sandbox.commands.run("pip install fastapi pydantic httpx sqlalchemy uvicorn")
+            install_result = sandbox.commands.run("pip install fastapi pydantic httpx sqlalchemy uvicorn email-validator")
             install_logs = f"STDOUT:\n{install_result.stdout}\nSTDERR:\n{install_result.stderr}"
             
             print(f"Starting Phased Server in E2B Sandbox...")

@@ -136,7 +136,7 @@ export default function MVPBuilderView({
                                 </p>
                             </div>
 
-                            {nextPhase && isSuccess && (
+                            {nextPhase && (
                                 <div className="bg-amber-500/5 border border-amber-500/20 rounded-xl p-6 border-dashed animate-in fade-in slide-in-from-top-4 duration-700">
                                     <div className="flex items-center justify-between mb-4">
                                         <div className="flex items-center gap-2">
@@ -170,53 +170,55 @@ export default function MVPBuilderView({
                                     </button>
                                 </div>
                             )}
+                        </div>
+                    )}
 
-                            <div className="bg-background-dark/30 border border-border-dark rounded-xl p-6 space-y-4 group/chat">
-                                <div className="flex items-center gap-2">
-                                    <span className="material-symbols-outlined text-amber-500 text-[20px]">smart_toy</span>
-                                    <h5 className="text-sm font-bold text-slate-300 uppercase tracking-wider">Iterate with AI</h5>
-                                </div>
+                    {hasResults && (
+                        <div className="bg-background-dark/30 border border-border-dark rounded-xl p-6 space-y-4 group/chat animate-in fade-in slide-in-from-top-4 duration-500">
+                            <div className="flex items-center gap-2">
+                                <span className="material-symbols-outlined text-amber-500 text-[20px]">smart_toy</span>
+                                <h5 className="text-sm font-bold text-slate-300 uppercase tracking-wider">Iterate with AI</h5>
+                            </div>
 
-                                {suggestions.length > 0 && (
-                                    <div className="flex flex-wrap gap-2 mb-3 mt-3 animate-in fade-in slide-in-from-right-4 duration-500">
-                                        {suggestions.map((s: string, idx: number) => (
-                                            <button
-                                                key={idx}
-                                                onClick={() => {
-                                                    setIterationPrompt(s);
-                                                    document.getElementById('iteration-textarea')?.focus();
-                                                }}
-                                                className="bg-transparent border border-gray-600 text-gray-300 hover:bg-white/5 hover:text-white rounded-md px-3 py-1.5 text-sm transition-colors duration-200 cursor-pointer whitespace-nowrap"
-                                            >
-                                                {s}
-                                            </button>
-                                        ))}
-                                    </div>
-                                )}
-                                <textarea
-                                    id="iteration-textarea"
-                                    value={iterationPrompt}
-                                    onChange={(e) => setIterationPrompt(e.target.value)}
-                                    placeholder="Need changes? Prompt the AI (e.g., 'Add a dark mode toggle' or 'Add a users database')"
-                                    className="w-full h-24 bg-background-dark border border-border-dark rounded-lg p-3 text-sm text-slate-300 focus:outline-none focus:border-amber-500/50 transition-colors resize-none placeholder:text-slate-600"
-                                />
-                                <div className="flex justify-end">
-                                    <button
-                                        disabled={!iterationPrompt.trim() || isBuilding}
-                                        onClick={() => {
-                                            onRunIteration(iterationPrompt);
-                                            setIterationPrompt("");
-                                        }}
-                                        className="px-6 py-2 bg-slate-800 hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold rounded-lg border border-border-dark transition-all flex items-center gap-2"
-                                    >
-                                        {isBuilding ? (
-                                            <Loader2 className="animate-spin size-3" />
-                                        ) : (
-                                            <span className="material-symbols-outlined text-[16px]">refresh</span>
-                                        )}
-                                        {isBuilding ? "Rebuilding App..." : "Iterate App"}
-                                    </button>
+                            {suggestions.length > 0 && (
+                                <div className="flex flex-wrap gap-2 mb-3 mt-3 animate-in fade-in slide-in-from-right-4 duration-500">
+                                    {suggestions.map((s: string, idx: number) => (
+                                        <button
+                                            key={idx}
+                                            onClick={() => {
+                                                setIterationPrompt(s);
+                                                document.getElementById('iteration-textarea')?.focus();
+                                            }}
+                                            className="bg-transparent border border-gray-600 text-gray-300 hover:bg-white/5 hover:text-white rounded-md px-3 py-1.5 text-sm transition-colors duration-200 cursor-pointer whitespace-nowrap"
+                                        >
+                                            {s}
+                                        </button>
+                                    ))}
                                 </div>
+                            )}
+                            <textarea
+                                id="iteration-textarea"
+                                value={iterationPrompt}
+                                onChange={(e) => setIterationPrompt(e.target.value)}
+                                placeholder="Need changes? Prompt the AI (e.g., 'Add a dark mode toggle' or 'Add a users database')"
+                                className="w-full h-24 bg-background-dark border border-border-dark rounded-lg p-3 text-sm text-slate-300 focus:outline-none focus:border-amber-500/50 transition-colors resize-none placeholder:text-slate-600"
+                            />
+                            <div className="flex justify-end">
+                                <button
+                                    disabled={!iterationPrompt.trim() || isBuilding}
+                                    onClick={() => {
+                                        onRunIteration(iterationPrompt);
+                                        setIterationPrompt("");
+                                    }}
+                                    className="px-6 py-2 bg-slate-800 hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold rounded-lg border border-border-dark transition-all flex items-center gap-2"
+                                >
+                                    {isBuilding ? (
+                                        <Loader2 className="animate-spin size-3" />
+                                    ) : (
+                                        <span className="material-symbols-outlined text-[16px]">refresh</span>
+                                    )}
+                                    {isBuilding ? "Rebuilding App..." : "Iterate App"}
+                                </button>
                             </div>
                         </div>
                     )}
