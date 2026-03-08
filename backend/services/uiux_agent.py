@@ -32,6 +32,7 @@ _UIUX_SYSTEM_PROMPT = (
     "   - header_font_classes\n"
     "   - body_font_classes\n"
     "5. layout_rules: A brief text (max 3 sentences) describing the spacing, border-radius, and overall aesthetic vibe.\n\n"
+    "CRITICAL: Return a FLAT JSON object. DO NOT wrap your response in a parent key like 'design_system'.\n"
     "Return ONLY valid JSON."
 )
 
@@ -71,4 +72,9 @@ async def run_uiux_agent(raw_idea: str, market_research: Dict[str, Any]) -> Desi
             text = text.rsplit("```", 1)[0]
     text = text.strip()
 
-    return DesignSystemResult.model_validate_json(text)
+    parsed_data = json.loads(text)
+    # Robust unwrapping fallback
+    if isinstance(parsed_data, dict) and "design_system" in parsed_data:
+        parsed_data = parsed_data["design_system"]
+
+    return DesignSystemResult.model_validate(parsed_data)

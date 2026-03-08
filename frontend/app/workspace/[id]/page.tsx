@@ -154,11 +154,17 @@ export default function WorkspacePage() {
                 method: "POST",
                 signal: uiuxAbortControllerRef.current.signal,
             });
+
+            if (!res.ok) {
+                const errorData = await res.json().catch(() => ({}));
+                throw new Error(errorData.detail || `Backend error: ${res.status}`);
+            }
+
             const data = await res.json();
-            if (res.ok) setWorkspace(data);
-        } catch (error) {
+            setWorkspace(data);
+        } catch (error: any) {
             console.error("UI/UX Agent failed:", error);
-            alert("UI/UX Master failed to generate the design system. Please ensure the 'ui_ux_design' column exists in your Supabase 'workspaces' table.");
+            alert(`UI/UX Master failed: ${error.message || "Unknown error"}. Please ensure the database schema is up to date.`);
         } finally {
             setIsUIUXing(false);
             setIsWorkspaceBusy(false);
