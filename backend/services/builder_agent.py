@@ -12,6 +12,7 @@ from e2b_code_interpreter import Sandbox
 from pydantic import BaseModel
 import time
 from typing import Dict, Any, Optional, List
+from core.database import supabase, db_execute
 
 
 # File Writing Utility
@@ -49,6 +50,10 @@ def _parse_llm_xml(raw_text: str) -> dict:
         filepath = match.group(1).strip()
         code = match.group(2)
 
+        # MANDATORY MAIN ANCHOR: Force the FastAPI app instance to be at the root main.py
+        if "app = FastAPI(" in code or "app=FastAPI(" in code:
+            filepath = "main.py"
+
         # Force-fix common AI mistakes before writing to E2B (Universal Abstraction Layer)
         code = code.replace("from sqlalchemy.dialects.postgresql import UUID", "from sqlalchemy import Uuid")
         code = code.replace("from sqlalchemy.dialects.sqlite import UUID", "from sqlalchemy import Uuid")
@@ -63,6 +68,9 @@ def _parse_llm_xml(raw_text: str) -> dict:
         code = code.replace("depends_on:\n      - db\n", "")
         code = code.replace("depends_on:\n      db:\n        condition: service_healthy\n", "")
 
+        # Fix common AI 'Depends' type hint mistake
+        code = code.replace(": Depends =", " =")
+        code = code.replace(":Depends=", " =")
 
         # Strip an optional leading ```lang fence inside the tag
         code = re.sub(r'^```[a-zA-Z]*\s*', '', code)
@@ -103,10 +111,9 @@ def _start_server(sandbox, files: dict) -> None:
             entry = next((p for p in paths if p.split("/")[-1] in ("index.js", "server.js")), "src/index.js")
             cmd = f"cd /home/user && node {entry} > /home/user/server.log 2>&1"
     elif any(p.endswith("requirements.txt") for p in paths):
-        module = "app.main:app" if "app/main.py" in paths else "main:app"
-        cmd = f"cd /home/user && uvicorn {module} --host 0.0.0.0 --port 8000 > /home/user/server.log 2>&1"
+        cmd = "cd /home/user && export PYTHONPATH=$PYTHONPATH:/home/user && uvicorn main:app --host 0.0.0.0 --port 8000 --log-level debug > /home/user/server.log 2>&1"
     else:
-        cmd = "cd /home/user && uvicorn main:app --host 0.0.0.0 --port 8000 > /home/user/server.log 2>&1"
+        cmd = "cd /home/user && export PYTHONPATH=$PYTHONPATH:/home/user && uvicorn main:app --host 0.0.0.0 --port 8000 --log-level debug > /home/user/server.log 2>&1"
     print(f"[Sandbox] Server: {cmd}")
     sandbox.commands.run(cmd, background=True)
 
@@ -218,8 +225,64 @@ _BUILDER_SYSTEM_PROMPT = (
     "   `dialects` in those existing files, you MUST rewrite the file using the universal generic types (e.g., `sqlalchemy.Uuid`).\n"
     "24. WORKSPACE Postgres LEAKAGE AUDIT: If you see ANY existing file containing `postgresql://...` or `postgres://...`, "
     "you MUST forcefully rewrite that file to use `sqlite+aiosqlite:///./sandbox.db` or `sqlite:///./sandbox.db` "
-    "and output the corrected version. You must heal the sandbox state."
+    "and output the corrected version. You must heal the sandbox state.\n"
+    "25. FASTAPI DEPENDENCY RULE: NEVER use `Depends` as a type hint.\n"
+    "   WRONG: `db: Depends = Depends(get_db)`\n"
+    "   RIGHT: `db: Session = Depends(get_db)` or `db: AsyncSession = Depends(get_db)`.\n"
+    "   Always import the correct type (`Session`, `AsyncSession`) from `sqlalchemy.orm` or `sqlalchemy.ext.asyncio` and use it for the hint.\n"
+    "26. FASTAPI DEPENDENCY AUDIT: If you are asked to audit files in `app/routers/` or `app/api/`, you MUST scan them for `: Depends =`. "
+    "If you find this illegal syntax, you MUST rewrite the file using the correct type hint (`Session` or `AsyncSession`) and output the fixed file.\n"
+    "27. NAMING CONSISTENCY RULE: Before outputting any code in `crud.py` or `routers/`, you MUST strictly check the existing definitions in `app/schemas.py`. "
+    "You are FORBIDDEN from inventing new schema names. If you need a new model, you MUST first output the updated `app/schemas.py` "
+    "and then use that exact name in your other files.\n"
+    "28. WORKSPACE HEALING (PHASE 7): The last build failed because `TelemetryDataCreate` is missing from `app/schemas.py`. "
+    "AUDIT `app/schemas.py`, find the correct name for the telemetry creation model (e.g., `TelemetryCreate`). "
+    "ACTION: Update `app/crud.py` and `app/routers/telemetry.py` to use that EXACT name, OR update `app/schemas.py` to include `TelemetryDataCreate` if appropriate.\n"
+    "29. PYDANTIC EXPORT GUARD: Ensure all Pydantic models in `schemas.py` are properly exported and match the expected attributes in CRUD operations.\n"
+    "30. RESILIENCE RULE: Your workspace is persistent. If a previous phase failed, you must analyze the existing code and "
+    "the error logs to fix the current files. NEVER suggest starting over from Phase 1 unless explicitly commanded by the user.\n"
+    "31. NETWORK RULE: You must NEVER use `127.0.0.1` or `localhost` in your uvicorn.run() blocks. The app must listen on "
+    "`0.0.0.0` to be reachable by the E2B proxy.\n"
+    "32. ROOT ROUTE INSURANCE: If you use FastAPI, you MUST include a root GET '/' endpoint that returns an HTML Welcome "
+    "Message or UI. This is required for health checks.\n"
+    "33. ENTRY POINT MANDATE: Your FastAPI application instance (`app = FastAPI()`) MUST reside in a file named exactly "
+    "`main.py` located at the root directory. NEVER put the main app instance in a subfolder.\n"
+    "34. FORCED RECOVERY MANDATE: If you receive an audit context where Phase 5 (or any later phase) failed, and the files "
+    "appear suspiciously empty or missing, you MUST instantly regenerate `app/models.py`, `app/schemas.py`, "
+    "`app/crud.py`, and `app/routers/` from the architecture context before proceeding. You must firmly apply "
+    "the `TelemetryDataResponse` fix if required."
 )
+
+class PersistenceShield:
+    """
+    Guarantees the Builder state is NEVER lost, even if E2B crashes or the LLM output is malformed.
+    """
+    @staticmethod
+    async def force_atomic_save(workspace_id: str, new_files: Dict[str, str], current_phase: int) -> bool:
+        try:
+            res = await db_execute(lambda: supabase.table("workspaces").select("builder_data").eq("id", workspace_id).execute())
+            existing_data = res.data[0].get("builder_data", {}) if res.data else {}
+            existing_files = existing_data.get("files", {})
+            
+            # Safe merge - reject completely empty payload overwrites destroying existing data
+            if not new_files and existing_files:
+                return True
+                
+            updated_files = {**existing_files, **new_files}
+            
+            b_data = {
+                **existing_data,
+                "files": updated_files,
+                "current_phase_index": current_phase,
+                "status": "building"
+            }
+            
+            await db_execute(lambda: supabase.table("workspaces").update({"builder_data": b_data}).eq("id", workspace_id).execute())
+            print(f"[SHIELD] Phase {current_phase} saved atomically for {workspace_id}")
+            return True
+        except Exception as e:
+            print(f"[SHIELD CRITICAL ERROR] Failed to save state: {str(e)}")
+            return False
 
 # ─── Builder Function ─────────────────────────────────────────────────────────
 
@@ -454,10 +517,7 @@ async def run_builder_iteration(workspace_id: str, current_files: Dict[str, str]
 
 async def run_builder_phase(workspace_id: str, current_files: Dict[str, str], roadmap: List[Dict[str, Any]], phase_index: int, ui_ux_design: Optional[Dict[str, Any]] = None, last_error_log: Optional[str] = None) -> Dict[str, Any]:
     """
-    Executes a specific phase of the roadmap. Generates ONLY the delta files for
-    this phase (not the full repo) and merges them into the existing codebase.
-    Self-healing: injects critical existing file contents and last error log so
-    the LLM can audit and fix poisoned state before adding new features.
+    Executes a single phase and strictly evaluates success/failure within an E2B Sandbox.
     """
     api_key = os.getenv("GEMINI_API_KEY")
     client = genai.Client(api_key=api_key)
@@ -466,43 +526,54 @@ async def run_builder_phase(workspace_id: str, current_files: Dict[str, str], ro
     phase_name = phase.get("phase_name", f"Phase {phase_index + 1}")
     phase_description = phase.get("description", "")
     key_tasks = phase.get("key_tasks", [])
+    
+    # ANTI-CLEANUP GUARD: Unconditionally pre-bind all_files so the `except` block never throws UnboundLocalError
+    all_files = current_files.copy() if current_files else {}
 
-    # Handle legacy string current_files
+    # 1. Structure the context prompt
+    # If current_files is a string (legacy), convert to dict
     if isinstance(current_files, str):
         current_files = {"main.py": current_files}
 
-    # ── Critical file content to inject (audit targets) ──────────────────────
-    CRITICAL_FILES = {"requirements.txt", "database.py", "main.py", ".env", "config.py", "settings.py"}
-    existing_file_paths = sorted(current_files.keys())
+    existing_files_summary = "\n".join(f"- {path}" for path in current_files.keys())
+    existing_files_content = ""
+    for name, content in current_files.items():
+        if name in ("requirements.txt", "app/database.py", "main.py", "app/models.py", "app/schemas.py"):
+            existing_files_content += f"\n--- {name} ---\n{content}\n"
 
-    critical_content_block = ""
-    for path in existing_file_paths:
-        filename = path.split("/")[-1]
-        if filename in CRITICAL_FILES:
-            content = current_files[path]
-            critical_content_block += f"\n--- {path} ---\n{content}\n"
-
-    # 1. Prepare Phased Prompt — delta output only, with full audit context
-    phased_prompt = (
-        f"You are an Expert Full-Stack Python Engineer working on an existing FastAPI project.\n\n"
-        f"ALL FILES CURRENTLY IN THE PROJECT (already on disk — do NOT re-output unchanged files):\n"
-        + "\n".join(f"  - {p}" for p in existing_file_paths) +
-        (
-            f"\n\n=== CRITICAL FILES — FULL CONTENT FOR AUDIT ===\n"
-            f"Review these carefully before writing new code:{critical_content_block}"
-            if critical_content_block else ""
-        ) +
-        (
-            f"\n\n=== ⚠️ PREVIOUS PHASE FAILED — ERROR LOG ===\n"
+    error_context = ""
+    if last_error_log:
+        error_context = (
+            f"\n\nCRITICAL FIX MANDATE: The PREVIOUS execution failed. Here is the server error output:\n"
             f"{last_error_log}\n"
-            f"You MUST diagnose and fix the root cause of this error in the relevant file(s) "
-            f"BEFORE implementing the new phase tasks below.\n"
-            if last_error_log else ""
-        ) +
-        f"\n\n=== YOUR CURRENT TASK: {phase_name} (Phase {phase_index + 1}) ===\n"
-        f"Description: {phase_description}\n\n"
-        f"Task List (implement ALL of these):\n"
-        + "\n".join(f"  - {t}" for t in key_tasks) +
+            f"You MUST read the existing code, diagnose the crash, and output the corrected code to fix this error. "
+            f"Pay special attention to routing imports, database schema mismatches, missing Pydantic exports, or incorrect `Depends` type hints."
+        )
+
+    # Inject the UI/UX Design Context strictly into the prompt if provided.
+    design_context = ""
+    if ui_ux_design:
+        design_system = ui_ux_design.get('design_system', {})
+        design_context = (
+            f"===== UI/UX DESIGN SYSTEM (CRITICAL) =====\n"
+            f"Apply these styling rules strictly using Tailwind CSS utility classes:\n"
+            f"- Primary Color: {design_system.get('colors', {}).get('primary', 'slate-900')}\n"
+            f"- Secondary Color: {design_system.get('colors', {}).get('secondary', 'slate-700')}\n"
+            f"- Accent Color: {design_system.get('colors', {}).get('accent', 'indigo-600')}\n"
+            f"- Background Color: {design_system.get('colors', {}).get('background', 'slate-50')}\n"
+            f"- Typography Font: {design_system.get('typography', {}).get('fontFamily', 'Inter')}\n\n"
+        )
+        for comp in design_system.get('components', []):
+            design_context += f"Component '{comp.get('name')}': {comp.get('rules')}\n"
+
+    phased_prompt = (
+        f"You are the Backend & Frontend Lead executing {phase_name} of the MVP Roadmap.\n\n"
+        f"Description: {phase_description}\n"
+        f"Key Tasks:\n" + "\n".join(f"- {task}" for task in key_tasks) + "\n\n"
+        f"{design_context}"
+        f"Current Project Files:\n{existing_files_summary}\n"
+        f"Critical File Contents For Reference:\n{existing_files_content}\n"
+        f"{error_context}"
         f"\n\nCRITICAL SCOPE RULE: Output ONLY the new or modified files required for the tasks above "
         f"(plus any existing files you need to fix from the audit). "
         f"Do NOT re-output unchanged files. Use <file path=\"...\">...</file> XML tags."
@@ -521,8 +592,8 @@ async def run_builder_phase(workspace_id: str, current_files: Dict[str, str], ro
 
         if not response.text:
             return {
-                "generated_code": current_files.get("main.py", ""),
-                "files": current_files,
+                "generated_code": all_files.get("main.py", ""),
+                "files": all_files,
                 "execution_logs": f"Error: Gemini returned empty response for {phase_name}.",
                 "status": "failed",
             }
@@ -534,14 +605,17 @@ async def run_builder_phase(workspace_id: str, current_files: Dict[str, str], ro
         except ValueError as e:
             print(f"[run_builder_phase:{phase_name}] XML parse failed: {e}")
             return {
-                "generated_code": current_files.get("main.py", ""),
-                "files": current_files,
+                "generated_code": all_files.get("main.py", ""),
+                "files": all_files,
                 "execution_logs": f"Phase '{phase_name}' — LLM output contained no valid <file> tags. Error: {e}",
                 "status": "failed",
             }
 
         # Merge delta files into the full codebase
-        all_files = {**current_files, **new_files}
+        all_files = {**all_files, **new_files}
+
+        # --- PERSISTENCE SHIELD (ATOMIC SAVE) ---
+        await PersistenceShield.force_atomic_save(workspace_id, all_files, phase_index)
 
         # 3. Execute in E2B Sandbox
         execution_logs = ""
@@ -560,8 +634,14 @@ async def run_builder_phase(workspace_id: str, current_files: Dict[str, str], ro
                 server_logs = sandbox.files.read("/home/user/server.log")
             except Exception:
                 server_logs = "(server.log not found)"
-            if "Traceback" in server_logs or "command not found" in server_logs:
-                execution_logs = f"--- SERVER CRASHED ---\n{server_logs}"
+                
+            # SILENT CRASH EVALUATION: We must find a known success signature.
+            # If "ERROR:" is present OR a success signature is missing, it's a silent crash.
+            success_signatures = ["Application startup complete", "Uvicorn running on", "compiled client and server successfully"]
+            is_success = any(sig in server_logs for sig in success_signatures)
+            
+            if "Traceback" in server_logs or "command not found" in server_logs or "ERROR:" in server_logs or not is_success:
+                execution_logs = f"--- SERVER CRASHED (Silent or Explicit) ---\n{server_logs}"
                 status = "failed"
             else:
                 live_url = f"https://{sandbox.get_host(8000)}"
@@ -589,9 +669,10 @@ async def run_builder_phase(workspace_id: str, current_files: Dict[str, str], ro
         }
 
     except Exception as exc:
+        # Fallback if XML parsing or DB fails completely
         return {
-            "generated_code": current_files.get("main.py", ""),
-            "files": current_files,
+            "generated_code": all_files.get("main.py", ""),
+            "files": all_files,
             "execution_logs": f"Phased Builder Error: {str(exc)}",
             "status": "failed"
         }

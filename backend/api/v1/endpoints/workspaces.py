@@ -791,8 +791,16 @@ async def iterate_build_next_phase_endpoint(
             await push_milestone_snapshot(workspace_id, f"Roadmap Phase Completed: {phase_name}")
         else:
             # NON-DESTRUCTIVE: keep existing builder_data intact on crash.
-            # Only update the execution_logs so the user can see what went wrong.
+            # Only update the execution_logs and retain new files so the user can see what went wrong without losing work.
             existing_builder_data = builder_data.copy()
+            
+            # Anti-Wipe Guard: Never overwrite existing files with an empty dict if the LLM/Engine failed entirely.
+            new_incoming = result.get("files", {})
+            if new_incoming:
+                existing_builder_data["files"] = new_incoming
+            else:
+                existing_builder_data["files"] = existing_builder_data.get("files", {})
+                
             existing_builder_data["execution_logs"] = result.get(
                 "execution_logs", "Phase failed with unknown error."
             )
