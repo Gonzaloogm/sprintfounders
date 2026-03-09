@@ -757,7 +757,16 @@ async def iterate_build_next_phase_endpoint(
 
         # 2. Run the phased build logic
         ui_ux_design = workspace.get("ui_ux_design")
-        result = await run_builder_phase(workspace_id, current_files, roadmap, current_phase_index, ui_ux_design)
+
+        # Pass last error log only if the previous phase failed (self-healing context)
+        last_status = builder_data.get("status", "success")
+        last_error_log = (
+            builder_data.get("execution_logs", "")
+            if last_status == "failed"
+            else None
+        )
+
+        result = await run_builder_phase(workspace_id, current_files, roadmap, current_phase_index, ui_ux_design, last_error_log)
 
         # 3. Merge new delta files into existing files
         existing_files = current_files if isinstance(current_files, dict) else {}

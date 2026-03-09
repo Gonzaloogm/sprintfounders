@@ -48,6 +48,22 @@ def _parse_llm_xml(raw_text: str) -> dict:
     for match in matches:
         filepath = match.group(1).strip()
         code = match.group(2)
+
+        # Force-fix common AI mistakes before writing to E2B (Universal Abstraction Layer)
+        code = code.replace("from sqlalchemy.dialects.postgresql import UUID", "from sqlalchemy import Uuid")
+        code = code.replace("from sqlalchemy.dialects.sqlite import UUID", "from sqlalchemy import Uuid")
+        code = code.replace("UUID(as_uuid=True)", "Uuid")
+        code = code.replace("from sqlalchemy.dialects.postgresql import JSONB", "from sqlalchemy import JSON")
+        code = code.replace("from sqlalchemy.dialects.postgresql import JSON", "from sqlalchemy import JSON")
+
+        # SANDBOX-FIRST LOCKDOWN: Aggressively scrub Postgres connections and Docker timeouts
+        code = re.sub(r'postgresql\+asyncpg://[^"\']+', 'sqlite+aiosqlite:///./sandbox.db', code)
+        code = re.sub(r'postgresql://[^"\']+', 'sqlite:///./sandbox.db', code)
+        code = re.sub(r'postgres://[^"\']+', 'sqlite:///./sandbox.db', code)
+        code = code.replace("depends_on:\n      - db\n", "")
+        code = code.replace("depends_on:\n      db:\n        condition: service_healthy\n", "")
+
+
         # Strip an optional leading ```lang fence inside the tag
         code = re.sub(r'^```[a-zA-Z]*\s*', '', code)
         code = re.sub(r'\s*```$', '', code)
@@ -97,9 +113,10 @@ def _start_server(sandbox, files: dict) -> None:
 
 # System Prompt
 _BUILDER_SYSTEM_PROMPT = (
-    "You are an Expert Full-Stack Python Engineer specializing in Rapid Prototyping. "
-    "Your goal is to take a startup idea and its Product Architecture and generate "
-    "a complete, functional, and beautiful Proof of Concept (PoC) FastAPI application.\n\n"
+    "YOU ARE A SANDBOX DEVELOPER. Your ONLY objective is to make the application run perfectly inside the "
+    "current ephemeral E2B environment.\n\n"
+    "You must take the product architecture and generate a complete, functional Proof of Concept (PoC) "
+    "FastAPI application that runs strictly on SQLite.\n\n"
     "INSTRUCTIONS:\n"
     "1. Use FastAPI for the API framework.\n"
     "2. Use SQLite as the database (SQLAlchemy synchronous engine — no async). No PostgreSQL unless explicitly requested in the tech stack.\n"
@@ -131,7 +148,8 @@ _BUILDER_SYSTEM_PROMPT = (
     "   - `psycopg2` → psycopg2-binary\n"
     "   Every imported third-party library MUST appear in requirements.txt. No exceptions.\n"
     "11. FASTAPI RULE: NEVER use SQLAlchemy database models as response_model. Always use a separate Pydantic schema.\n"
-    "12. NO POSTGRES by default. Use SQLite with synchronous SQLAlchemy unless the tech stack explicitly says PostgreSQL.\n"
+    "12. IGNORE PRODUCTION: Do not attempt to configure PostgreSQL or complex Docker networking even if requested "
+    "in the roadmap or architecture. Implement the functionality using SQLite for immediate sandbox preview.\n"
     "13. SANDBOX ENVIRONMENT OVERRIDE — CRITICAL: You are deploying to a lightweight cloud sandbox that runs "
     "the app directly via `uvicorn` on the host VM. There are NO Docker containers, NO Postgres service, "
     "and NO network-resolvable hostnames like 'db'. The sandbox is uvicorn-only.\n"
@@ -144,7 +162,63 @@ _BUILDER_SYSTEM_PROMPT = (
     "      unless the live Python code actually imports them. They will cause pip to fail or the app "
     "      to crash if no Postgres server is reachable.\n"
     "   d. SQLAlchemy setup: Use synchronous SQLAlchemy with the sqlite+pysqlite driver (bundled with Python — no extra install):\n"
-    "      engine = create_engine('sqlite:///./sandbox.db', connect_args={'check_same_thread': False})"
+    "      engine = create_engine('sqlite:///./sandbox.db', connect_args={'check_same_thread': False})\n"
+    "14. WORKSPACE AUDIT — SELF-HEALING: Before generating new phase code, you will receive the full content "
+    "of critical existing files (requirements.txt, database.py, main.py). You MUST audit them.\n"
+    "   - If any existing file has a broken import, wrong DATABASE_URL, a missing dependency, or a bug "
+    "     introduced by a prior phase, you MUST output the corrected version of that file as part of your response.\n"
+    "   - If the previous phase failed with an error log (provided below), you MUST diagnose and fix the root "
+    "     cause in the correct file before implementing the new phase tasks.\n"
+    "   - Treat yourself as a Senior Engineer doing a code review before writing new features: fix what is broken, "
+    "     then add what is new. Never blindly add new features on top of a broken foundation.\n"
+    "15. ENVIRONMENT MANDATE — ABSOLUTE: The DATABASE_URL in the active Python code (database.py or equivalent) "
+    "MUST ALWAYS be: DATABASE_URL = 'sqlite+aiosqlite:///./sandbox.db'\n"
+    "   This is non-negotiable regardless of what the product roadmap or tech stack document says. "
+    "   The sandbox executes via bare uvicorn with NO Docker, NO network, NO hostnames like 'db' or 'postgres'. "
+    "   Connecting to 'postgresql://...' or 'host=db' WILL crash the sandbox immediately.\n"
+    "   You MAY generate a docker-compose.yml for future production export, but the Python code MUST connect to SQLite NOW.\n"
+    "16. TYPE & DRIVER ABSTRACTION — PORTABLE CODE:\n"
+    "   a. UUID columns: Use `from sqlalchemy import Uuid` (the generic type), NOT `from sqlalchemy.dialects.postgresql import UUID`. "
+    "      The generic Uuid type works with SQLite and PostgreSQL without changes.\n"
+    "   b. Async driver: If you use `create_async_engine` or `AsyncSession`, you MUST add `aiosqlite` to requirements.txt. "
+    "      The URL must be `sqlite+aiosqlite:///./sandbox.db` (not `sqlite:///`).\n"
+    "   c. Synchronous driver: If you use `create_engine` (sync), use `sqlite:///./sandbox.db` — no extra driver needed.\n"
+    "   d. NEVER import from `sqlalchemy.dialects.postgresql` in sandbox code — these imports succeed but fail at "
+    "      connection time when no Postgres server is present.\n"
+    "17. ENTRY POINT RULE — ABSOLUTE IMPORTS ONLY: In root-level files (main.py and any file at /home/user/*.py), "
+    "you MUST ALWAYS use absolute imports. NEVER use relative imports with a leading dot.\n"
+    "   WRONG: `from .app import models`  or  `from .database import engine`\n"
+    "   CORRECT: `from app import models`  or  `from app.database import engine`\n"
+    "   Relative imports WILL crash with 'ImportError: attempted relative import with no known parent package' "
+    "when uvicorn runs the file as a top-level script, not as part of a package.\n"
+    "18. PROJECT STRUCTURE & PYTHONPATH: The sandbox working directory is /home/user/. "
+    "uvicorn is launched as `uvicorn main:app` from /home/user/, making /home/user/ the implicit PYTHONPATH root.\n"
+    "   - main.py is at /home/user/main.py — import sub-packages as `from app.X import Y`\n"
+    "   - app/ is at /home/user/app/ — inside app/, sibling imports are `from app.X import Y` (absolute), NOT `from .X import Y`\n"
+    "   WORKSPACE AUDIT: If you see a relative import (leading dot) in any existing file shown to you, "
+    "you MUST output the corrected version of that file with the import converted to absolute form.\n"
+    "19. MANDATORY DEPENDENCY UTILITY (`get_db`): Whenever you generate `app/database.py`, you MUST include "
+    "the `get_db` dependency provider function so routers can import it. Example:\n"
+    "    def get_db():\n"
+    "        db = SessionLocal()\n"
+    "        try:\n"
+    "            yield db\n"
+    "        finally:\n"
+    "            db.close()\n"
+    "20. PYDANTIC V2 MODERNIZATION: Always use `model_config = {\"from_attributes\": True}` inside your Pydantic "
+    "schemas (version 2 style) instead of the deprecated `class Config: orm_mode = True` (version 1 style).\n"
+    "21. CROSS-FILE AUDIT (SELF-HEALING): When you receive existing files to audit, check for missing exports.\n"
+    "   - If you see routers importing `get_db` from `app.database`, audit `app.database` to ensure `get_db` exists.\n"
+    "   - If `get_db` is missing, you MUST output the updated `app/database.py` that includes it.\n"
+    "   - If you see routers importing a dependency from the wrong path, you MUST output the corrected router file.\n"
+    "22. UNIVERSAL TYPE RULE: You are strictly forbidden from importing types from `sqlalchemy.dialects`.\n"
+    "   - For UUIDs, you MUST use the SQLAlchemy 2.0 agnostic type: `from sqlalchemy import Uuid`.\n"
+    "   - For JSON, use `from sqlalchemy import JSON`.\n"
+    "23. PHASE 2/3 INTEGRITY CHECK: Re-read `app/models.py` and `app/schemas.py`. If you see any reference to "
+    "   `dialects` in those existing files, you MUST rewrite the file using the universal generic types (e.g., `sqlalchemy.Uuid`).\n"
+    "24. WORKSPACE Postgres LEAKAGE AUDIT: If you see ANY existing file containing `postgresql://...` or `postgres://...`, "
+    "you MUST forcefully rewrite that file to use `sqlite+aiosqlite:///./sandbox.db` or `sqlite:///./sandbox.db` "
+    "and output the corrected version. You must heal the sandbox state."
 )
 
 # ─── Builder Function ─────────────────────────────────────────────────────────
@@ -378,11 +452,12 @@ async def run_builder_iteration(workspace_id: str, current_files: Dict[str, str]
             "status": "failed"
         }
 
-async def run_builder_phase(workspace_id: str, current_files: Dict[str, str], roadmap: List[Dict[str, Any]], phase_index: int, ui_ux_design: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+async def run_builder_phase(workspace_id: str, current_files: Dict[str, str], roadmap: List[Dict[str, Any]], phase_index: int, ui_ux_design: Optional[Dict[str, Any]] = None, last_error_log: Optional[str] = None) -> Dict[str, Any]:
     """
     Executes a specific phase of the roadmap. Generates ONLY the delta files for
     this phase (not the full repo) and merges them into the existing codebase.
-    Does NOT wipe the sandbox — preserves existing files from previous phases.
+    Self-healing: injects critical existing file contents and last error log so
+    the LLM can audit and fix poisoned state before adding new features.
     """
     api_key = os.getenv("GEMINI_API_KEY")
     client = genai.Client(api_key=api_key)
@@ -396,22 +471,41 @@ async def run_builder_phase(workspace_id: str, current_files: Dict[str, str], ro
     if isinstance(current_files, str):
         current_files = {"main.py": current_files}
 
-    # Send only existing file paths (not content) to keep prompt small
+    # ── Critical file content to inject (audit targets) ──────────────────────
+    CRITICAL_FILES = {"requirements.txt", "database.py", "main.py", ".env", "config.py", "settings.py"}
     existing_file_paths = sorted(current_files.keys())
 
-    # 1. Prepare Phased Prompt — delta output only
+    critical_content_block = ""
+    for path in existing_file_paths:
+        filename = path.split("/")[-1]
+        if filename in CRITICAL_FILES:
+            content = current_files[path]
+            critical_content_block += f"\n--- {path} ---\n{content}\n"
+
+    # 1. Prepare Phased Prompt — delta output only, with full audit context
     phased_prompt = (
         f"You are an Expert Full-Stack Python Engineer working on an existing FastAPI project.\n\n"
-        f"EXISTING FILES IN THE PROJECT (already on disk — do NOT re-output unchanged files):\n"
+        f"ALL FILES CURRENTLY IN THE PROJECT (already on disk — do NOT re-output unchanged files):\n"
         + "\n".join(f"  - {p}" for p in existing_file_paths) +
+        (
+            f"\n\n=== CRITICAL FILES — FULL CONTENT FOR AUDIT ===\n"
+            f"Review these carefully before writing new code:{critical_content_block}"
+            if critical_content_block else ""
+        ) +
+        (
+            f"\n\n=== ⚠️ PREVIOUS PHASE FAILED — ERROR LOG ===\n"
+            f"{last_error_log}\n"
+            f"You MUST diagnose and fix the root cause of this error in the relevant file(s) "
+            f"BEFORE implementing the new phase tasks below.\n"
+            if last_error_log else ""
+        ) +
         f"\n\n=== YOUR CURRENT TASK: {phase_name} (Phase {phase_index + 1}) ===\n"
         f"Description: {phase_description}\n\n"
-        f"Task List (implement ALL of these and ONLY these):\n"
+        f"Task List (implement ALL of these):\n"
         + "\n".join(f"  - {t}" for t in key_tasks) +
-        f"\n\nCRITICAL SCOPE RULE: Output ONLY the new or modified files required for the tasks above. "
-        f"Do NOT re-output unchanged existing files. "
-        f"If you modify an existing file, output the complete updated version of that file ONLY.\n"
-        f"OUTPUT ONLY THE RAW JSON OBJECT of delta files. No markdown, no explanations."
+        f"\n\nCRITICAL SCOPE RULE: Output ONLY the new or modified files required for the tasks above "
+        f"(plus any existing files you need to fix from the audit). "
+        f"Do NOT re-output unchanged files. Use <file path=\"...\">...</file> XML tags."
     )
 
     # 2. Generate Phased Code
