@@ -1,5 +1,6 @@
 import React from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { ExpandableText } from "@/components/ui/ExpandableText";
 
 interface PricingTier {
     tier_name: string;
@@ -90,7 +91,7 @@ export default function CFOView({ financialModel, isCFOing, onRunCFO, onStop }: 
     }
 
     return (
-        <div className="w-full space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 max-w-5xl mx-auto pb-10">
+        <div className="w-full space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-10">
             <div className="flex justify-center mb-6">
                 <span className="text-xs font-mono text-green-400 bg-green-500/10 px-3 py-1 rounded-full border border-green-500/20">
                     Financial Model Generated
@@ -107,7 +108,7 @@ export default function CFOView({ financialModel, isCFOing, onRunCFO, onStop }: 
                     </div>
                 </CardHeader>
                 <CardContent>
-                    <p className="text-sm text-slate-300 leading-relaxed font-medium italic border-l-2 border-green-500 pl-4">{financialModel.cfo_summary}</p>
+                    <ExpandableText text={financialModel.cfo_summary} clamp={3} className="font-medium italic border-l-2 border-green-500 pl-4" />
                 </CardContent>
             </Card>
 

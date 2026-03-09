@@ -35,6 +35,22 @@ class Competitor(BaseModel):
     weakness: str
 
 
+class ICPDetail(BaseModel):
+    """Ideal Customer Profile split into a headline summary and full analysis."""
+    summary: str
+    """One crisp sentence: WHO the customer is and WHAT specific pain they have."""
+    full_details: str
+    """Full demographic, psychographic, and behavioral deep-dive persona."""
+
+
+class MarketSizeDetail(BaseModel):
+    """Market size split into a headline number and the full estimation rationale."""
+    summary: str
+    """One headline sentence with the top-line TAM estimate (e.g., '$2B TAM, growing 18% YoY')."""
+    full_details: str
+    """Full TAM/SAM/SOM formula breakdown with mathematical rationale."""
+
+
 class MarketResearchResult(BaseModel):
     """
     Structured deliverable produced by the Market Research Agent.
@@ -52,8 +68,8 @@ class MarketResearchResult(BaseModel):
         viability_notes         — 1-2 sentence blunt explanation of the scores.
     """
 
-    icp: str
-    market_size_estimation: str
+    icp: ICPDetail
+    market_size_estimation: MarketSizeDetail
     competitors: list[Competitor]
     strategic_differentiators: list[str]
     pain_score: int
@@ -72,8 +88,12 @@ _SYSTEM_PROMPT = (
     "in a saturated market, state it clearly. "
     "INSTRUCTIONS FOR OUTPUT QUALITY:\n"
     "1. Be EXTREMELY verbose, highly analytical, and precise.\n"
-    "2. `icp`: Define the Ideal Customer Profile (ICP) with laser precision, including demographic, psychographic, and behavioral traits.\n"
-    "3. `market_size_estimation`: Provide a realistic, detailed TAM/SAM/SOM estimate with a step-by-step rationale and mathematical breakdown. CRITICAL RULE 2: Do NOT invent or hallucinate exact absolute numbers for TAM, SAM, or SOM unless you are 100% certain of a cited industry statistic. Instead, provide the EXACT MATHEMATICAL FORMULA the founder needs to calculate it. Example: [Number of businesses in niche] x [Estimated Monthly SaaS Price] x 12. You must explicitly state that these are estimation frameworks, not absolute verified facts.\n"
+    "2. `icp`: This field is a JSON object with TWO sub-fields:\n"
+    "   - `icp.summary`: A single crisp sentence identifying WHO the customer is (demographic, role) and WHAT their specific pain point is. Max 30 words.\n"
+    "   - `icp.full_details`: The full, verbose Ideal Customer Profile with laser precision — demographic, psychographic, behavioral traits, job-to-be-done, and a day-in-the-life narrative.\n"
+    "3. `market_size_estimation`: This field is a JSON object with TWO sub-fields:\n"
+    "   - `market_size_estimation.summary`: A single headline sentence with the top-line market opportunity (e.g., '$2.1B TAM growing at 18% YoY in North America'). Max 25 words.\n"
+    "   - `market_size_estimation.full_details`: The full TAM/SAM/SOM analysis with step-by-step mathematical formula framework and rationale. CRITICAL RULE 2: Do NOT invent or hallucinate exact absolute numbers unless you are 100% certain of a cited industry statistic.\n"
     "4. `competitors`: Identify at least 3 competitors, doing a deep dive into their core weaknesses and tech debt. CRITICAL RULE 1: Do NOT only list generic, multi-billion dollar enterprise competitors (like Salesforce, Samsara, ServiceTitan). You MUST divide your competitor analysis into two categories: A) Direct Niche Competitors: Attempt to name at least one smaller startup or specialized software currently solving this exact specific problem. B) Indirect Giants: Name the incumbent giant and explain why their generic solution is too complex or expensive for this specific ICP.\n"
     "5. `strategic_differentiators`: Propose highly viable, specific strategic differentiators (technical, GTM, or operational).\n"
     "6. VIABILITY SCORING (CRITICAL):\n"

@@ -27,12 +27,13 @@ interface AgentStep {
 const AGENTS: AgentStep[] = [
     { name: "Market Researcher", shortName: "Research", icon: Search, accentColor: "border-purple-500/50 text-purple-300", glowColor: "shadow-purple-500/20" },
     { name: "Product Architect Agent", shortName: "Architect", icon: Building2, accentColor: "border-blue-500/50 text-blue-300", glowColor: "shadow-blue-500/20" },
-    { name: "UI/UX Master", shortName: "UI/UX", icon: Palette, accentColor: "border-indigo-500/50 text-indigo-300", glowColor: "shadow-indigo-500/20" },
     { name: "Virtual CFO", shortName: "CFO", icon: TrendingUp, accentColor: "border-green-500/50 text-green-300", glowColor: "shadow-green-500/20" },
     { name: "VC Simulator", shortName: "VC", icon: Gavel, accentColor: "border-red-500/50 text-red-300", glowColor: "shadow-red-500/20" },
+    { name: "UI/UX Master", shortName: "UI/UX", icon: Palette, accentColor: "border-indigo-500/50 text-indigo-300", glowColor: "shadow-indigo-500/20" },
     { name: "MVP Builder Agent", shortName: "Builder", icon: Terminal, accentColor: "border-amber-500/50 text-amber-300", glowColor: "shadow-amber-500/20" },
     { name: "Launch Strategist Agent", shortName: "Launch", icon: Megaphone, accentColor: "border-pink-500/50 text-pink-300", glowColor: "shadow-pink-500/20" },
 ];
+
 
 function getBusyForAgent(
     name: string,

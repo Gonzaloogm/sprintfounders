@@ -26,11 +26,19 @@ class RoadmapPhase(BaseModel):
     key_tasks: list[str]
 
 
+class MVPScopeDetail(BaseModel):
+    """MVP scope split into a headline summary and full technical spec."""
+    summary: str
+    """A crisp 1-2 sentence elevator pitch of the MVP. Max 40 words."""
+    full_details: str
+    """Full 2-3 paragraph technical specification: core features, data flows, and constraints."""
+
+
 class ProductArchitectureResult(BaseModel):
     """
     Structured deliverable produced by the Product Architect Agent.
     """
-    mvp_scope: str
+    mvp_scope: MVPScopeDetail
     tech_stack: list[str]
     roadmap: list[RoadmapPhase]
 
@@ -53,7 +61,9 @@ _SYSTEM_PROMPT = (
     "This precision is mandatory so the downstream code generator has zero ambiguity and does not hallucinate.\n\n"
     "INSTRUCTIONS FOR OUTPUT QUALITY:\n"
     "1. Be EXTREMELY verbose, highly technical, and precise.\n"
-    "2. For `mvp_scope`: Generate a comprehensive 2-3 paragraph technical specification, not just a summary. Detail the core features, data flows, and constraints.\n"
+    "2. `mvp_scope`: This field is a JSON object with TWO sub-fields:\n"
+    "   - `mvp_scope.summary`: A crisp 1-2 sentence elevator pitch describing what the MVP does and who it serves. Max 40 words. This is the TL;DR for a non-technical stakeholder.\n"
+    "   - `mvp_scope.full_details`: A comprehensive 2-3 paragraph technical specification. Detail the core features, data models, API surface, integration points, and hard constraints. This should read like a senior CTO's architecture decision record.\n"
     "3. CRITICAL RULE 1: You MUST NOT strip away the core technical differentiators to create a 'simple' MVP. If the user's idea requires complex infrastructure (like E2B isolated cloud sandboxes, LangGraph for agent orchestration, or pgvector for semantic memory), you MUST include them in the `tech_stack` and `roadmap`.\n"
     "4. For `roadmap`: Generate the 8-12 micro-phases as defined above. Format phases like 'Phase 1: Foundation - FastAPI Setup & Health Check (1 week)'. Each phase MUST contain 4-6 distinct, highly actionable technical tasks specifying files and schemas.\n"
     "5. CRITICAL RULE 2: The roadmap tasks must read like senior-level Jira tickets (e.g., 'Implement pgvector extension in Supabase for agent long-term memory' or 'Integrate E2B SDK for secure code execution sandboxing'), NOT generic tutorial steps.\n"

@@ -1,5 +1,11 @@
 import React from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import SmartExpandableText from "@/components/ui/SmartExpandableText";
+
+interface MVPScopeDetail {
+    summary: string;
+    full_details: string;
+}
 
 interface RoadmapPhase {
     phase_name: string;
@@ -8,7 +14,7 @@ interface RoadmapPhase {
 }
 
 interface ProductArchitecture {
-    mvp_scope: string;
+    mvp_scope: MVPScopeDetail | string; // string for backward compat
     tech_stack: string[];
     roadmap: RoadmapPhase[];
 }
@@ -78,7 +84,11 @@ export default function ArchitectureView({
                     </div>
                 </CardHeader>
                 <CardContent>
-                    <p className="text-sm text-slate-300 leading-relaxed font-medium">{productArchitecture.mvp_scope}</p>
+                    <SmartExpandableText
+                        summary={(productArchitecture.mvp_scope as any)?.summary ?? (productArchitecture.mvp_scope as string)}
+                        fullDetails={(productArchitecture.mvp_scope as any)?.full_details}
+                        className="font-medium"
+                    />
                 </CardContent>
             </Card>
 

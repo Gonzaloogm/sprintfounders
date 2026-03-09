@@ -1,5 +1,6 @@
 import React from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { ExpandableText } from "@/components/ui/ExpandableText";
 
 interface VCAnalysis {
     vc_score: number;
@@ -24,7 +25,7 @@ export default function VCView({ vcAnalysis, isVCing, isWorkspaceBusy, financial
 
     if (!hasFinancials) {
         return (
-            <div className="w-full max-w-4xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <div className="w-full space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
                 <Card className="bg-surface-dark border-border-dark text-white shadow-xl overflow-hidden relative group">
                     <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-red-500/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                     <CardHeader className="pb-4">
@@ -115,7 +116,7 @@ export default function VCView({ vcAnalysis, isVCing, isWorkspaceBusy, financial
     }
 
     return (
-        <div className="w-full space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 max-w-4xl mx-auto pb-10">
+        <div className="w-full space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-10">
             <div className="flex justify-center mb-6">
                 <span className="text-xs font-mono text-red-400 bg-red-500/10 px-3 py-1 rounded-full border border-red-500/20 flex items-center gap-1">
                     <span className="material-symbols-outlined text-[14px]">warning</span>
@@ -147,9 +148,7 @@ export default function VCView({ vcAnalysis, isVCing, isWorkspaceBusy, financial
                         </div>
                     </CardHeader>
                     <CardContent>
-                        <p className="text-sm text-slate-300 leading-relaxed font-medium">
-                            {vcAnalysis?.the_bear_case || "No bear case provided."}
-                        </p>
+                        <ExpandableText text={vcAnalysis?.the_bear_case || "No bear case provided."} clamp={4} className="font-medium" />
                     </CardContent>
                 </Card>
 
@@ -165,9 +164,7 @@ export default function VCView({ vcAnalysis, isVCing, isWorkspaceBusy, financial
                         </div>
                     </CardHeader>
                     <CardContent>
-                        <p className="text-sm text-slate-300 leading-relaxed font-medium">
-                            {vcAnalysis?.the_bull_case || "No bull case provided."}
-                        </p>
+                        <ExpandableText text={vcAnalysis?.the_bull_case || "No bull case provided."} clamp={4} className="font-medium" />
                     </CardContent>
                 </Card>
 

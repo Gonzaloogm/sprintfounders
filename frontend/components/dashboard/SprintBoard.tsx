@@ -8,6 +8,8 @@ import VCView from "./VCView";
 import ArchitectureView from "./ArchitectureView";
 import MVPBuilderView from "./MVPBuilderView";
 import UIUXMasterView from "@/components/dashboard/UIUXMasterView";
+import { ExpandableText } from "@/components/ui/ExpandableText";
+import SmartExpandableText from "@/components/ui/SmartExpandableText";
 
 interface SprintBoardProps {
     workspaceId: string;
@@ -176,9 +178,7 @@ function ViabilityGate({
                 )}
 
                 {/* Notes */}
-                <p className="text-sm text-slate-300 leading-relaxed italic border-l-2 border-slate-700 pl-3">
-                    &ldquo;{viabilityNotes}&rdquo;
-                </p>
+                <ExpandableText text={viabilityNotes} clamp={3} className="italic border-l-2 border-slate-700 pl-3" />
 
                 {/* Auto-Pivot CTA (Available for all levels) */}
                 <div className="pt-2 border-t border-border-dark/50">
@@ -580,7 +580,7 @@ export default function SprintBoard({
                         {isResearching ? "Analyzing Market..." : isArchitecting ? "Architecting MVP..." : isCFOing ? "Modeling Finances..." : isVCPivoting ? "Pivoting via VC..." : isVCing ? "Pitching to VC..." : "Sprint Board"}
                     </h2>
                     <p className="text-slate-400 text-sm mt-1">
-                        {isProcessing ? "LangGraph Node Execution" : "HITL Pipeline • Research → Viability Gate → Architecture → Virtual CFO → VC Simulator"}
+                        {isProcessing ? "LangGraph Node Execution" : "HITL Pipeline: Research → Architect → CFO → VC → UI/UX → Builder → Launch"}
                     </p>
                 </div>
                 <div className="flex gap-2">
@@ -600,7 +600,7 @@ export default function SprintBoard({
             </div>
 
             {/* Content Area */}
-            <div className="flex-1 overflow-y-auto p-6 pb-24 space-y-6 flex flex-col relative w-full items-center">
+            <div className="flex-1 overflow-y-auto p-6 pb-24 space-y-6 flex flex-col relative w-full">
 
                 {isInitialLoading || isFullReanalyzing ? (
                     <div className="flex-1 flex flex-col items-center justify-center opacity-70 animate-in fade-in zoom-in-95 duration-500">
@@ -635,7 +635,7 @@ export default function SprintBoard({
                             </span>
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto w-full">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
                             {/* ICP Card */}
                             <Card className="bg-surface-dark border-border-dark text-white shadow-xl hover:border-primary/50 transition-colors">
                                 <CardHeader>
@@ -647,7 +647,10 @@ export default function SprintBoard({
                                     </div>
                                 </CardHeader>
                                 <CardContent>
-                                    <p className="text-sm text-slate-300 leading-relaxed">{marketResearch.icp}</p>
+                                    <SmartExpandableText
+                                        summary={marketResearch.icp?.summary ?? marketResearch.icp}
+                                        fullDetails={marketResearch.icp?.full_details}
+                                    />
                                 </CardContent>
                             </Card>
 
@@ -662,7 +665,10 @@ export default function SprintBoard({
                                     </div>
                                 </CardHeader>
                                 <CardContent>
-                                    <p className="text-sm text-slate-300 leading-relaxed">{marketResearch.market_size_estimation}</p>
+                                    <SmartExpandableText
+                                        summary={marketResearch.market_size_estimation?.summary ?? marketResearch.market_size_estimation}
+                                        fullDetails={marketResearch.market_size_estimation?.full_details}
+                                    />
                                 </CardContent>
                             </Card>
 

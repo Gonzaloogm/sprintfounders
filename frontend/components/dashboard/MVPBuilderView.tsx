@@ -116,7 +116,7 @@ export default function MVPBuilderView({
     }
 
     return (
-        <div className="w-full max-w-4xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+        <div className="w-full space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
             <div className="flex justify-center mb-6">
                 <span className={`text-xs font-mono px-3 py-1 rounded-full border ${hasResults ? 'text-amber-400 bg-amber-400/10 border-amber-400/20' : 'text-slate-500 bg-surface-dark border-border-dark'}`}>
                     {hasResults ? "MVP Build Complete" : "MVP Builder Standby"}
