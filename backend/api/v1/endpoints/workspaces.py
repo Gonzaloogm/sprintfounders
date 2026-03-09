@@ -4,10 +4,12 @@ workspaces.py — API endpoints for workspace management
 CRUD operations + decoupled LangGraph node triggers for HITL orchestration.
 All Supabase calls are wrapped in db_execute() to avoid blocking the event loop.
 """
+import copy
 from fastapi import APIRouter, HTTPException, Path
 from pydantic import BaseModel
 from typing import Dict, Any, Optional
 
+import datetime
 from core.database import supabase, db_execute
 from services.market_researcher import run_market_research, MarketResearchResult
 from services.product_architect import run_product_architect, ProductArchitectureResult
@@ -28,6 +30,7 @@ class WorkspaceCreateResponse(BaseModel):
     created_at: str
     current_phase: str = "Market Research"
     idea_history: list[Dict[str, Any]] = []
+    activity_log: list[Dict[str, Any]] = []
     vc_analysis: Optional[Dict[str, Any]] = None
 
 class RawIdeaRequest(BaseModel):
@@ -55,6 +58,7 @@ class WorkspaceResponse(BaseModel):
     ui_ux_design: Optional[Dict[str, Any]] = None
     builder_data: Optional[Dict[str, Any]] = None
     idea_history: list[Dict[str, Any]] = []
+    activity_log: list[Dict[str, Any]] = []
 
 class PhaseUpdateRequest(BaseModel):
     current_phase: str
@@ -66,6 +70,34 @@ class RestoreSnapshotRequest(BaseModel):
     product_architecture: Optional[Dict[str, Any]] = None
     financial_model: Optional[Dict[str, Any]] = None
     vc_analysis: Optional[Dict[str, Any]] = None
+    ui_ux_design: Optional[Dict[str, Any]] = None
+    builder_data: Optional[Dict[str, Any]] = None
+
+# ─── Activity Log Helper ─────────────────────────────────────────────────────
+
+async def add_activity_log(workspace_id: str, action: str, details: str):
+    """Appends an audit entry to the workspace's activity_log JSONB array."""
+    try:
+        # Fetch existing log
+        res = await db_execute(
+            lambda: supabase.table("workspaces").select("activity_log").eq("id", workspace_id).execute()
+        )
+        log = res.data[0].get("activity_log") or []
+        
+        # Avoid duplication if log is already present (safety)
+        new_entry = {
+            "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            "action": action,
+            "details": details
+        }
+        log.append(new_entry)
+        
+        # Persist
+        await db_execute(
+            lambda: supabase.table("workspaces").update({"activity_log": log}).eq("id", workspace_id).execute()
+        )
+    except Exception as e:
+        print(f"Failed to add activity log: {e}")
 
 
 # ─── POST / — Create empty workspace ─────────────────────────────────────────
@@ -83,6 +115,11 @@ async def create_workspace() -> WorkspaceCreateResponse:
                 "raw_idea": "New Project", 
                 "market_research": {}, 
                 "idea_history": [],
+                "activity_log": [{
+                    "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                    "action": "Workspace Created",
+                    "details": "Initialized new startup sprint"
+                }],
                 "current_phase": "Market Research",
                 "financial_model": None,
                 "vc_analysis": None
@@ -94,7 +131,8 @@ async def create_workspace() -> WorkspaceCreateResponse:
             id=row["id"], 
             created_at=row["created_at"], 
             current_phase=row.get("current_phase", "Market Research"),
-            idea_history=row.get("idea_history", [])
+            idea_history=row.get("idea_history", []),
+            activity_log=row.get("activity_log", [])
         )
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
@@ -202,16 +240,17 @@ async def run_research(
         if idea_history is None:
             idea_history = []
 
-        import datetime
         idea_history.append({
             "timestamp": datetime.datetime.utcnow().isoformat() + "Z",
             "author": "👤 Manual Input",
             "raw_idea": workspace_data.get("raw_idea", ""),
             "total_viability_score": workspace_data.get("market_research", {}).get("viability_score"),
-            "market_research": workspace_data.get("market_research", {}),
-            "product_architecture": workspace_data.get("product_architecture"),
-            "financial_model": workspace_data.get("financial_model"),
-            "vc_analysis": workspace_data.get("vc_analysis")
+            "market_research": copy.deepcopy(workspace_data.get("market_research", {})),
+            "product_architecture": copy.deepcopy(workspace_data.get("product_architecture")),
+            "ui_ux_design": copy.deepcopy(workspace_data.get("ui_ux_design")),
+            "financial_model": copy.deepcopy(workspace_data.get("financial_model")),
+            "vc_analysis": copy.deepcopy(workspace_data.get("vc_analysis")),
+            "builder_data": copy.deepcopy(workspace_data.get("builder_data"))
         })
 
         await db_execute(
@@ -221,8 +260,17 @@ async def run_research(
             .execute()
         )
 
-        workspace_data["idea_history"] = idea_history
-        return WorkspaceResponse(**workspace_data)
+        # Log activity
+        await add_activity_log(workspace_id, "Context Added", f"Idea: {body.raw_idea[:50]}...")
+
+        # Fetch the updated workspace from DB to include activity_log
+        db_response = await db_execute(
+            lambda: supabase.table("workspaces")
+            .select("*")
+            .eq("id", workspace_id)
+            .execute()
+        )
+        return WorkspaceResponse(**db_response.data[0])
     except Exception as exc:
         if isinstance(exc, HTTPException):
             raise exc
@@ -268,15 +316,17 @@ async def run_architect(
 
         # Build Version Control: Snapshot current code/architecture if it exists
         if builder_data and builder_data.get("generated_code"):
-            from datetime import datetime
             snapshot = {
-                "timestamp": datetime.now().isoformat(),
+                "timestamp": datetime.datetime.now().isoformat(),
                 "type": "Build Snapshot",
                 "author": "System (Regeneration)",
                 "raw_idea": raw_idea,
-                "market_research": market_research,
-                "previous_architecture": workspace.get("product_architecture"),
-                "previous_builder_data": builder_data
+                "market_research": copy.deepcopy(market_research),
+                "product_architecture": copy.deepcopy(workspace.get("product_architecture")),
+                "ui_ux_design": copy.deepcopy(workspace.get("ui_ux_design")),
+                "financial_model": copy.deepcopy(workspace.get("financial_model")),
+                "vc_analysis": copy.deepcopy(workspace.get("vc_analysis")),
+                "builder_data": copy.deepcopy(builder_data)
             }
             idea_history.append(snapshot)
             
@@ -309,6 +359,10 @@ async def run_architect(
                 status_code=500,
                 detail=f"Product Architect errors: {'; '.join(result['errors'])}"
             )
+
+        # Log activity
+        action = "Architecture Generated" if not builder_data else "Architecture Regenerated"
+        await add_activity_log(workspace_id, action, f"Generated roadmap for {raw_idea[:40]}...")
 
         # Fetch updated workspace
         db_response = await db_execute(
@@ -378,10 +432,17 @@ async def run_uiux_endpoint(
             .execute()
         )
 
-        if not db_update.data:
-            raise HTTPException(status_code=500, detail="Failed to update workspace with design data")
+        # Log activity
+        await add_activity_log(workspace_id, "Design Generated", f"Theme: {design_data.get('theme_name', 'N/A')}")
 
-        return WorkspaceResponse(**db_update.data[0])
+        # Fetch updated workspace to get full serialized result
+        db_final = await db_execute(
+            lambda: supabase.table("workspaces")
+            .select("*")
+            .eq("id", workspace_id)
+            .execute()
+        )
+        return WorkspaceResponse(**db_final.data[0])
     except Exception as exc:
         if isinstance(exc, HTTPException):
             raise exc
@@ -436,6 +497,9 @@ async def run_cfo_endpoint(
             .eq("id", workspace_id)
             .execute()
         )
+
+        # Log activity
+        await add_activity_log(workspace_id, "Financials Modeled", f"Target MRR: ${financial_model_data.get('break_even_metrics', {}).get('target_mrr', 0):,.0f}")
 
         # Fetch updated workspace
         db_response = await db_execute(
@@ -512,6 +576,9 @@ async def run_build_endpoint(
             .execute()
         )
 
+        # Log activity
+        await add_activity_log(workspace_id, "MVP Build Started", f"Initialized E2B Sandbox for {raw_idea[:40]}...")
+
         # 5. Fetch and return updated workspace
         db_response = await db_execute(
             lambda: supabase.table("workspaces")
@@ -583,6 +650,9 @@ async def iterate_build_endpoint(
             .eq("id", workspace_id)
             .execute()
         )
+
+        # Log activity
+        await add_activity_log(workspace_id, "MVP Iterated", f"Prompt: {body.user_prompt[:50]}...")
 
         # 4. Return updated workspace
         db_response = await db_execute(
@@ -658,6 +728,10 @@ async def iterate_build_next_phase_endpoint(
             .execute()
         )
 
+        # Log activity
+        phase_name = roadmap[current_phase_index].get("phase_name", "Unknown")
+        await add_activity_log(workspace_id, "Roadmap Phase Executed", f"Phase: {phase_name}")
+
         # 4. Return updated workspace
         db_response = await db_execute(
             lambda: supabase.table("workspaces")
@@ -727,6 +801,9 @@ async def run_vc_endpoint(
             .execute()
         )
 
+        # Log activity
+        await add_activity_log(workspace_id, "VC Pitch Completed", f"Score: {result.get('vc_score', 0)}%")
+
         # Fetch updated workspace
         db_response = await db_execute(
             lambda: supabase.table("workspaces")
@@ -783,16 +860,17 @@ async def run_vc_pivot_endpoint(
 
         # Archive pre-pivot snapshot
         idea_history = workspace.get("idea_history", [])
-        import datetime
         idea_history.append({
             "timestamp": datetime.datetime.utcnow().isoformat() + "Z",
             "author": "📦 Pre-VC Pivot Snapshot",
             "raw_idea": raw_idea,
             "total_viability_score": market_research.get("viability_score"),
-            "market_research": market_research,
-            "product_architecture": workspace.get("product_architecture"),
-            "financial_model": workspace.get("financial_model"),
-            "vc_analysis": vc_analysis
+            "market_research": copy.deepcopy(market_research),
+            "product_architecture": copy.deepcopy(workspace.get("product_architecture")),
+            "ui_ux_design": copy.deepcopy(workspace.get("ui_ux_design")),
+            "financial_model": copy.deepcopy(workspace.get("financial_model")),
+            "vc_analysis": copy.deepcopy(vc_analysis),
+            "builder_data": copy.deepcopy(workspace.get("builder_data"))
         })
 
         # Run the VC pivot LLM chain locally mapping to MarketResearch result
@@ -839,6 +917,10 @@ async def run_vc_pivot_endpoint(
             .eq("id", workspace_id)
             .execute()
         )
+
+        # Log activity
+        await add_activity_log(workspace_id, "VC Driven Pivot", f"Addressed: {bear_case[:50]}...")
+
         return WorkspaceResponse(**db_response.data[0])
     except Exception as exc:
         if isinstance(exc, HTTPException):
@@ -866,9 +948,9 @@ async def update_workspace_phase(
             .eq("id", workspace_id)
             .execute()
         )
-        if not db_response.data:
-            raise HTTPException(status_code=404, detail="Workspace not found")
-            
+        # Log activity
+        await add_activity_log(workspace_id, "Phase Changed", f"New Phase: {body.current_phase}")
+
         return WorkspaceResponse(**db_response.data[0])
     except Exception as exc:
         if isinstance(exc, HTTPException):
@@ -974,10 +1056,12 @@ async def rewrite_idea(
                 "author": "✏️ User Prompted Rewrite",
                 "raw_idea": old_idea,
                 "total_viability_score": old_market_research.get("viability_score"),
-                "market_research": old_market_research,
-                "product_architecture": current_data.get("product_architecture"),
-                "financial_model": current_data.get("financial_model"),
-                "vc_analysis": current_data.get("vc_analysis"),
+                "market_research": copy.deepcopy(old_market_research),
+                "product_architecture": copy.deepcopy(current_data.get("product_architecture")),
+                "ui_ux_design": copy.deepcopy(current_data.get("ui_ux_design")),
+                "financial_model": copy.deepcopy(current_data.get("financial_model")),
+                "vc_analysis": copy.deepcopy(current_data.get("vc_analysis")),
+                "builder_data": copy.deepcopy(current_data.get("builder_data")),
             })
 
         # 4. Persist the rewritten idea
@@ -990,6 +1074,9 @@ async def rewrite_idea(
             .eq("id", workspace_id)
             .execute()
         )
+
+        # Log activity
+        await add_activity_log(workspace_id, "Idea Refined", f"Instruction: {body.instruction[:50]}...")
 
         return RewriteIdeaResponse(rewritten_idea=rewritten_idea)
 
@@ -1026,7 +1113,19 @@ async def update_workspace(
         )
         if not db_response.data:
             raise HTTPException(status_code=404, detail="Workspace not found")
-        return WorkspaceResponse(**db_response.data[0])
+
+        # Log activity
+        fields = ", ".join(update_payload.keys())
+        await add_activity_log(workspace_id, "Workspace Updated", f"Fields modified: {fields}")
+
+        # Fetch updated workspace to include activity_log
+        db_final = await db_execute(
+            lambda: supabase.table("workspaces")
+            .select("*")
+            .eq("id", workspace_id)
+            .execute()
+        )
+        return WorkspaceResponse(**db_final.data[0])
     except Exception as exc:
         if isinstance(exc, HTTPException):
             raise exc
@@ -1128,27 +1227,28 @@ async def accept_pivot(
         if idea_history is None:
             idea_history = []
 
-        import datetime
         idea_history.append({
             "timestamp": datetime.datetime.utcnow().isoformat() + "Z",
             "author": "✨ AI Pivot",
             "raw_idea": workspace_data.get("raw_idea", ""),
             "total_viability_score": workspace_data.get("market_research", {}).get("viability_score"),
-            "market_research": workspace_data.get("market_research", {}),
-            "product_architecture": workspace_data.get("product_architecture"),
-            "financial_model": workspace_data.get("financial_model"),
-            "vc_analysis": workspace_data.get("vc_analysis")
+            "market_research": copy.deepcopy(workspace_data.get("market_research", {})),
+            "product_architecture": copy.deepcopy(workspace_data.get("product_architecture")),
+            "ui_ux_design": copy.deepcopy(workspace_data.get("ui_ux_design")),
+            "financial_model": copy.deepcopy(workspace_data.get("financial_model")),
+            "vc_analysis": copy.deepcopy(workspace_data.get("vc_analysis")),
+            "builder_data": copy.deepcopy(workspace_data.get("builder_data"))
         })
 
-        await db_execute(
-            lambda: supabase.table("workspaces")
-            .update({"idea_history": idea_history})
-            .eq("id", workspace_id)
-            .execute()
-        )
+        # Log activity
+        await add_activity_log(workspace_id, "Pivot Accepted", f"New Idea: {body.raw_idea[:50]}...")
 
         workspace_data["idea_history"] = idea_history
-        return WorkspaceResponse(**workspace_data)
+        # Fetch updated workspace to include activity_log
+        db_final = await db_execute(
+            lambda: supabase.table("workspaces").select("*").eq("id", workspace_id).execute()
+        )
+        return WorkspaceResponse(**db_final.data[0])
     except Exception as exc:
         if isinstance(exc, HTTPException):
             raise exc
@@ -1194,16 +1294,16 @@ async def run_sprint(
                 detail=f"Sprint pipeline errors: {'; '.join(final_state['errors'])}"
             )
 
+        # Log activity
+        await add_activity_log(workspace_id, "Legacy Sprint Run", f"Idea: {body.raw_idea[:50]}...")
+
+        # Fetch updated workspace
         db_response = await db_execute(
             lambda: supabase.table("workspaces")
             .select("*")
             .eq("id", workspace_id)
             .execute()
         )
-
-        if not db_response.data:
-            raise HTTPException(status_code=404, detail="Workspace not found after sprint")
-
         return WorkspaceResponse(**db_response.data[0])
     except Exception as exc:
         if isinstance(exc, HTTPException):
@@ -1241,16 +1341,17 @@ async def restore_workspace_version(
         idea_history = workspace_data.get("idea_history", [])
 
         # Create the new immutable restored snapshot entry
-        import datetime
         restored_entry = {
             "timestamp": datetime.datetime.utcnow().isoformat() + "Z",
             "author": "🔄 Restored Version",
             "raw_idea": body.raw_idea,
             "total_viability_score": body.total_viability_score,
-            "market_research": body.market_research,
-            "product_architecture": body.product_architecture,
-            "financial_model": body.financial_model,
-            "vc_analysis": body.vc_analysis
+            "market_research": copy.deepcopy(body.market_research),
+            "product_architecture": copy.deepcopy(body.product_architecture),
+            "ui_ux_design": copy.deepcopy(body.ui_ux_design),
+            "financial_model": copy.deepcopy(body.financial_model),
+            "vc_analysis": copy.deepcopy(body.vc_analysis),
+            "builder_data": copy.deepcopy(body.builder_data)
         }
         idea_history.append(restored_entry)
 
@@ -1263,20 +1364,25 @@ async def restore_workspace_version(
                 "product_architecture": body.product_architecture,
                 "financial_model": body.financial_model,
                 "vc_analysis": body.vc_analysis,
+                "ui_ux_design": body.ui_ux_design,
+                "builder_data": body.builder_data,
                 "idea_history": idea_history
             })
             .eq("id", workspace_id)
             .execute()
         )
 
-        workspace_data["raw_idea"] = body.raw_idea
-        workspace_data["market_research"] = body.market_research
-        workspace_data["product_architecture"] = body.product_architecture
-        workspace_data["financial_model"] = body.financial_model
-        workspace_data["vc_analysis"] = body.vc_analysis
-        workspace_data["idea_history"] = idea_history
+        # Log activity
+        await add_activity_log(workspace_id, "Iteration Restored", f"Restored version from {restored_entry['timestamp']}")
 
-        return WorkspaceResponse(**workspace_data)
+        # Fetch full object to include activity_log
+        db_final = await db_execute(
+            lambda: supabase.table("workspaces")
+            .select("*")
+            .eq("id", workspace_id)
+            .execute()
+        )
+        return WorkspaceResponse(**db_final.data[0])
     except Exception as exc:
         if isinstance(exc, HTTPException):
             raise exc

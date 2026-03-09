@@ -765,6 +765,7 @@ export default function SprintBoard({
                 ) : activeAgentName === "UI/UX Master" ? (
                     <UIUXMasterView
                         uiUXDesign={uiUXDesign}
+                        productArchitecture={productArchitecture}
                         isUIUXing={isUIUXing || false}
                         onRunUIUX={onRunUIUX || (() => { })}
                         onStop={onStopCurrentAgent || (() => { })}
@@ -775,6 +776,7 @@ export default function SprintBoard({
                         workspaceId={workspaceId}
                         builderData={builderData}
                         roadmap={productArchitecture?.roadmap}
+                        uiUXDesign={uiUXDesign}
                         isBuilding={isBuilding || false}
                         onRunBuild={onRunBuild || (() => { })}
                         onRunIteration={onRunIteration || (() => { })}

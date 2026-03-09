@@ -14,13 +14,17 @@ interface UIUXDesign {
 
 interface UIUXMasterViewProps {
     uiUXDesign?: UIUXDesign;
+    productArchitecture?: any;
     isUIUXing: boolean;
     onRunUIUX: () => void;
     onStop: () => void;
     onSelectAgent: (name: string) => void;
 }
 
-export default function UIUXMasterView({ uiUXDesign, isUIUXing, onRunUIUX, onStop, onSelectAgent }: UIUXMasterViewProps) {
+export default function UIUXMasterView({ uiUXDesign, productArchitecture, isUIUXing, onRunUIUX, onStop, onSelectAgent }: UIUXMasterViewProps) {
+    const hasArch = !!productArchitecture;
+    const progress = hasArch ? 100 : 0;
+
     if (isUIUXing && !uiUXDesign) {
         return (
             <div className="flex-1 flex flex-col items-center justify-center opacity-70 animate-in fade-in zoom-in-95 duration-500 min-h-[400px]">
@@ -44,23 +48,56 @@ export default function UIUXMasterView({ uiUXDesign, isUIUXing, onRunUIUX, onSto
                     </div>
                     <CardHeader className="text-center pb-2">
                         <div className="size-16 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center mx-auto mb-4">
-                            <Palette className="size-8 text-indigo-400" />
+                            <Palette className={`size-8 ${hasArch ? 'text-indigo-400' : 'text-slate-500'}`} />
                         </div>
                         <CardTitle className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-indigo-400 to-purple-400">
-                            UI/UX Master Agent
+                            {hasArch ? "UI/UX Master Agent" : "Architecture Required"}
                         </CardTitle>
                         <p className="text-slate-400 mt-2 max-w-md mx-auto">
-                            Transform your product architecture into a high-end design system before building the MVP.
+                            {hasArch
+                                ? "Transform your product architecture into a high-end design system before building the MVP."
+                                : "The UI/UX Master needs a technical blueprint to curate a matching design system. Please complete the architecture phase first."
+                            }
                         </p>
                     </CardHeader>
-                    <CardContent className="flex flex-col items-center pt-6 pb-10">
-                        <button
-                            onClick={onRunUIUX}
-                            className="px-8 py-4 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-2xl shadow-lg shadow-indigo-500/20 transition-all transform hover:scale-[1.02] active:scale-[0.98] flex items-center gap-3"
-                        >
-                            <Sparkles className="size-5" />
-                            Generate Design System
-                        </button>
+                    <CardContent className="flex flex-col items-center pt-6 pb-10 space-y-8">
+                        {/* Progress Tracker */}
+                        <div className="w-full max-w-md space-y-4">
+                            <div className="flex justify-between items-end mb-1">
+                                <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">Prerequisites</span>
+                                <span className="text-xs font-mono font-bold text-indigo-400">{progress}%</span>
+                            </div>
+                            <div className="w-full bg-background-dark/50 rounded-full h-2 overflow-hidden border border-white/5">
+                                <div
+                                    className="h-full bg-gradient-to-r from-indigo-500 to-purple-500 transition-all duration-1000 ease-out"
+                                    style={{ width: `${progress}%` }}
+                                />
+                            </div>
+
+                            <div className="space-y-3 pt-2">
+                                <div className="flex items-center gap-3">
+                                    <div className={`size-5 rounded-full flex items-center justify-center ${hasArch ? 'bg-green-500/20 text-green-500' : 'bg-slate-800 text-slate-600'}`}>
+                                        <span className="material-symbols-outlined text-[14px]">{hasArch ? 'check' : 'circle'}</span>
+                                    </div>
+                                    <span className={`text-sm ${hasArch ? 'text-slate-200' : 'text-slate-500'}`}>Step 1: Product Architecture</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        {hasArch ? (
+                            <button
+                                onClick={onRunUIUX}
+                                className="px-8 py-4 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-2xl shadow-lg shadow-indigo-500/20 transition-all transform hover:scale-[1.02] active:scale-[0.98] flex items-center gap-3 mt-4"
+                            >
+                                <Sparkles className="size-5" />
+                                Generate Design System
+                            </button>
+                        ) : (
+                            <div className="flex items-center gap-2 text-slate-500 text-sm italic bg-black/20 px-4 py-2 rounded-lg border border-white/5">
+                                <span className="material-symbols-outlined text-[18px]">lock</span>
+                                Awaiting Roadmap Completion
+                            </div>
+                        )}
                     </CardContent>
                 </Card>
             </div>

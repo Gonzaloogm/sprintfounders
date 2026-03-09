@@ -23,6 +23,7 @@ interface MVPBuilderViewProps {
         duration: string;
         key_tasks: string[];
     }[];
+    uiUXDesign?: any;
     isBuilding: boolean;
     onRunBuild: () => void;
     onRunIteration: (prompt: string) => void;
@@ -34,6 +35,7 @@ export default function MVPBuilderView({
     workspaceId,
     builderData,
     roadmap,
+    uiUXDesign,
     isBuilding,
     onRunBuild,
     onRunIteration,
@@ -47,31 +49,65 @@ export default function MVPBuilderView({
     const currentPhaseIndex = builderData?.current_phase_index || 0;
     const nextPhase = roadmap && currentPhaseIndex < roadmap.length ? roadmap[currentPhaseIndex] : null;
 
-    if (!roadmap || roadmap.length === 0) {
+    const hasArch = !!roadmap && roadmap.length > 0;
+    const hasUI = !!uiUXDesign;
+    const progress = (hasArch ? 50 : 0) + (hasUI ? 50 : 0);
+
+    if (progress < 100 && !hasResults) {
         return (
             <div className="w-full max-w-4xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                <Card className="bg-surface-dark border-border-dark text-white shadow-xl overflow-hidden relative">
+                <Card className="bg-surface-dark border-border-dark text-white shadow-xl overflow-hidden relative group">
+                    <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-amber-500/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                     <CardHeader className="pb-4">
                         <div className="flex items-center gap-3">
-                            <div className="size-10 rounded-xl bg-slate-800 flex items-center justify-center text-slate-400">
+                            <div className={`size-10 rounded-xl ${progress === 100 ? 'bg-amber-500/20 text-amber-500' : 'bg-slate-800 text-slate-500'} flex items-center justify-center`}>
                                 <Lock className="size-5" />
                             </div>
                             <div>
-                                <CardTitle className="text-xl">Builder Locked</CardTitle>
-                                <p className="text-xs text-slate-500 font-mono mt-0.5">Architecture Roadmap Required</p>
+                                <CardTitle className="text-xl">Prerequisites Required</CardTitle>
+                                <p className="text-xs text-slate-500 font-mono mt-0.5">Build Pipeline Locked</p>
                             </div>
                         </div>
                     </CardHeader>
-                    <CardContent className="py-12 flex flex-col items-center text-center">
+                    <CardContent className="py-12 flex flex-col items-center">
                         <div className="size-16 rounded-full bg-slate-800/50 flex items-center justify-center text-slate-500 mb-6 border border-border-dark">
                             <Lock className="size-8" />
                         </div>
-                        <h4 className="text-lg font-bold text-white mb-2">Architecture Required</h4>
-                        <p className="text-sm text-slate-400 max-w-md mx-auto mb-8">
-                            Please run the **Product Architect Agent** first to generate the development roadmap before building. The builder needs the technical blueprint to provision your cloud sandbox.
+                        <h4 className="text-lg font-bold text-white mb-2">Development Prerequisites</h4>
+                        <p className="text-sm text-slate-400 max-w-md mx-auto mb-10 text-center">
+                            The MVP Builder requires both a technical roadmap and a design system to provision your environment and generate code.
                         </p>
-                        <div className="w-full max-w-sm h-1.5 bg-slate-800 rounded-full overflow-hidden">
-                            <div className="w-1/3 h-full bg-slate-700 animate-[shimmer_2s_infinite]" style={{ backgroundImage: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.05), transparent)' }}></div>
+
+                        <div className="w-full max-w-sm space-y-6">
+                            {/* Progress bar */}
+                            <div className="space-y-2">
+                                <div className="flex justify-between items-end mb-1">
+                                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Build Readiness</span>
+                                    <span className="text-xs font-mono font-bold text-amber-500">{progress}%</span>
+                                </div>
+                                <div className="w-full h-2 bg-background-dark/50 rounded-full overflow-hidden border border-white/5">
+                                    <div
+                                        className="h-full bg-amber-500 transition-all duration-1000 ease-out"
+                                        style={{ width: `${progress}%` }}
+                                    ></div>
+                                </div>
+                            </div>
+
+                            {/* Checklist */}
+                            <div className="space-y-3 bg-black/20 p-4 rounded-xl border border-white/5">
+                                <div className="flex items-center gap-3">
+                                    <div className={`size-5 rounded-full flex items-center justify-center ${hasArch ? 'bg-green-500/20 text-green-500' : 'bg-slate-800 text-slate-600'}`}>
+                                        <span className="material-symbols-outlined text-[14px]">{hasArch ? 'check' : 'circle'}</span>
+                                    </div>
+                                    <span className={`text-sm ${hasArch ? 'text-slate-200' : 'text-slate-500'}`}>Step 1: Product Architecture</span>
+                                </div>
+                                <div className="flex items-center gap-3">
+                                    <div className={`size-5 rounded-full flex items-center justify-center ${hasUI ? 'bg-green-500/20 text-green-500' : 'bg-slate-800 text-slate-600'}`}>
+                                        <span className="material-symbols-outlined text-[14px]">{hasUI ? 'check' : 'circle'}</span>
+                                    </div>
+                                    <span className={`text-sm ${hasUI ? 'text-slate-200' : 'text-slate-500'}`}>Step 2: UI/UX Design System</span>
+                                </div>
+                            </div>
                         </div>
                     </CardContent>
                 </Card>

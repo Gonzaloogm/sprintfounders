@@ -181,9 +181,11 @@ export default function WorkspacePage() {
                     raw_idea: snapshot.raw_idea || snapshot.idea,
                     market_research: snapshot.market_research || {},
                     total_viability_score: snapshot.total_viability_score,
-                    product_architecture: snapshot.product_architecture || null,
+                    product_architecture: snapshot.previous_architecture || snapshot.product_architecture || null,
+                    ui_ux_design: snapshot.previous_ui_ux_design || snapshot.ui_ux_design || null,
                     financial_model: snapshot.financial_model || null,
                     vc_analysis: snapshot.vc_analysis || null,
+                    builder_data: snapshot.previous_builder_data || snapshot.builder_data || null
                 })
             });
 
@@ -601,6 +603,7 @@ export default function WorkspacePage() {
                         <ArchivesView
                             workspaceId={id}
                             ideaHistory={workspace?.idea_history as Record<string, unknown>[] || []}
+                            activityLog={workspace?.activity_log as Record<string, unknown>[] || []}
                             onRestoreVersion={handleRestoreVersion}
                         />
                     )}
