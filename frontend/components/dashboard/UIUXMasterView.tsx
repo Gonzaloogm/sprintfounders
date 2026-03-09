@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Palette, Type, Layout, Terminal, Sparkles, RefreshCw } from "lucide-react";
+import { Palette, Type, Layout, Terminal, Sparkles, RefreshCw, LockKeyhole } from "lucide-react";
 
 interface UIUXDesign {
     theme_name: string;
@@ -22,7 +22,7 @@ interface UIUXMasterViewProps {
 }
 
 export default function UIUXMasterView({ uiUXDesign, productArchitecture, isUIUXing, onRunUIUX, onStop, onSelectAgent }: UIUXMasterViewProps) {
-    const hasArch = !!productArchitecture;
+    const hasArch = !!(productArchitecture?.roadmap && productArchitecture.roadmap.length > 0);
     const progress = hasArch ? 100 : 0;
 
     if (isUIUXing && !uiUXDesign) {
@@ -39,6 +39,63 @@ export default function UIUXMasterView({ uiUXDesign, productArchitecture, isUIUX
         );
     }
 
+    if (progress < 100) {
+        return (
+            <div className="w-full max-w-4xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                <Card className="bg-surface-dark border-border-dark text-white shadow-xl overflow-hidden relative group">
+                    <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-indigo-500/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                    <CardHeader className="pb-4">
+                        <div className="flex items-center gap-3">
+                            <div className="size-10 rounded-xl bg-slate-800 text-slate-500 flex items-center justify-center">
+                                <LockKeyhole className="size-5" />
+                            </div>
+                            <div>
+                                <CardTitle className="text-xl">Prerequisites Required</CardTitle>
+                                <p className="text-xs text-slate-500 font-mono mt-0.5">Design System Locked</p>
+                            </div>
+                        </div>
+                    </CardHeader>
+                    <CardContent className="py-12 flex flex-col items-center">
+                        <div className="size-16 rounded-full bg-slate-800/50 flex items-center justify-center text-slate-500 mb-6 border border-border-dark">
+                            <LockKeyhole className="size-8" />
+                        </div>
+                        <h4 className="text-lg font-bold text-white mb-2">Design System Prerequisites</h4>
+                        <p className="text-sm text-slate-400 max-w-md mx-auto mb-10 text-center">
+                            The UI/UX Master needs a technical blueprint to curate a matching design system. Please complete the architecture phase first.
+                        </p>
+
+                        <div className="w-full max-w-sm space-y-6">
+                            {/* Progress bar */}
+                            <div className="space-y-2">
+                                <div className="flex justify-between items-end mb-1">
+                                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Design Readiness</span>
+                                    <span className="text-xs font-mono font-bold text-indigo-400">{progress}%</span>
+                                </div>
+                                <div className="w-full h-2 bg-background-dark/50 rounded-full overflow-hidden border border-white/5">
+                                    <div
+                                        className="h-full bg-gradient-to-r from-indigo-500 to-purple-500 transition-all duration-1000 ease-out"
+                                        style={{ width: `${progress}%` }}
+                                    ></div>
+                                </div>
+                            </div>
+
+                            {/* Checklist */}
+                            <div className="space-y-3 bg-black/20 p-4 rounded-xl border border-white/5">
+                                <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1">Pending steps:</p>
+                                <div className="flex items-center gap-3">
+                                    <div className={`size-5 rounded-full flex items-center justify-center ${hasArch ? 'bg-green-500/20 text-green-500' : 'bg-slate-800 text-slate-600'}`}>
+                                        <span className="material-symbols-outlined text-[14px]">{hasArch ? 'check' : 'circle'}</span>
+                                    </div>
+                                    <span className={`text-sm ${hasArch ? 'text-slate-200' : 'text-slate-500'}`}>Step 1: Product Architecture</span>
+                                </div>
+                            </div>
+                        </div>
+                    </CardContent>
+                </Card>
+            </div>
+        );
+    }
+
     if (!uiUXDesign) {
         return (
             <div className="max-w-4xl mx-auto w-full py-12">
@@ -48,56 +105,43 @@ export default function UIUXMasterView({ uiUXDesign, productArchitecture, isUIUX
                     </div>
                     <CardHeader className="text-center pb-2">
                         <div className="size-16 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center mx-auto mb-4">
-                            <Palette className={`size-8 ${hasArch ? 'text-indigo-400' : 'text-slate-500'}`} />
+                            <Palette className="size-8 text-indigo-400" />
                         </div>
                         <CardTitle className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-indigo-400 to-purple-400">
-                            {hasArch ? "UI/UX Master Agent" : "Architecture Required"}
+                            UI/UX Master Agent
                         </CardTitle>
                         <p className="text-slate-400 mt-2 max-w-md mx-auto">
-                            {hasArch
-                                ? "Transform your product architecture into a high-end design system before building the MVP."
-                                : "The UI/UX Master needs a technical blueprint to curate a matching design system. Please complete the architecture phase first."
-                            }
+                            Transform your product architecture into a high-end design system before building the MVP.
                         </p>
                     </CardHeader>
                     <CardContent className="flex flex-col items-center pt-6 pb-10 space-y-8">
-                        {/* Progress Tracker */}
+                        {/* Progress Tracker (Unlocked) */}
                         <div className="w-full max-w-md space-y-4">
                             <div className="flex justify-between items-end mb-1">
                                 <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">Prerequisites</span>
-                                <span className="text-xs font-mono font-bold text-indigo-400">{progress}%</span>
+                                <span className="text-xs font-mono font-bold text-indigo-400">100%</span>
                             </div>
                             <div className="w-full bg-background-dark/50 rounded-full h-2 overflow-hidden border border-white/5">
-                                <div
-                                    className="h-full bg-gradient-to-r from-indigo-500 to-purple-500 transition-all duration-1000 ease-out"
-                                    style={{ width: `${progress}%` }}
-                                />
+                                <div className="h-full bg-gradient-to-r from-indigo-500 to-purple-500 transition-all duration-1000 ease-out w-full" />
                             </div>
 
                             <div className="space-y-3 pt-2">
                                 <div className="flex items-center gap-3">
-                                    <div className={`size-5 rounded-full flex items-center justify-center ${hasArch ? 'bg-green-500/20 text-green-500' : 'bg-slate-800 text-slate-600'}`}>
-                                        <span className="material-symbols-outlined text-[14px]">{hasArch ? 'check' : 'circle'}</span>
+                                    <div className="size-5 rounded-full flex items-center justify-center bg-green-500/20 text-green-500">
+                                        <span className="material-symbols-outlined text-[14px]">check</span>
                                     </div>
-                                    <span className={`text-sm ${hasArch ? 'text-slate-200' : 'text-slate-500'}`}>Step 1: Product Architecture</span>
+                                    <span className="text-sm text-slate-200">Step 1: Product Architecture</span>
                                 </div>
                             </div>
                         </div>
 
-                        {hasArch ? (
-                            <button
-                                onClick={onRunUIUX}
-                                className="px-8 py-4 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-2xl shadow-lg shadow-indigo-500/20 transition-all transform hover:scale-[1.02] active:scale-[0.98] flex items-center gap-3 mt-4"
-                            >
-                                <Sparkles className="size-5" />
-                                Generate Design System
-                            </button>
-                        ) : (
-                            <div className="flex items-center gap-2 text-slate-500 text-sm italic bg-black/20 px-4 py-2 rounded-lg border border-white/5">
-                                <span className="material-symbols-outlined text-[18px]">lock</span>
-                                Awaiting Roadmap Completion
-                            </div>
-                        )}
+                        <button
+                            onClick={onRunUIUX}
+                            className="px-8 py-4 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-2xl shadow-lg shadow-indigo-500/20 transition-all transform hover:scale-[1.02] active:scale-[0.98] flex items-center gap-3 mt-4"
+                        >
+                            <Sparkles className="size-5" />
+                            Generate Design System
+                        </button>
                     </CardContent>
                 </Card>
             </div>

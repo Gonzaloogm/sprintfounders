@@ -665,16 +665,16 @@ async def iterate_build_endpoint(
 
         workspace = db_fetch.data[0]
         builder_data = workspace.get("builder_data") or {}
-        current_code = builder_data.get("generated_code", "")
+        current_files = builder_data.get("files") or builder_data.get("generated_code", "")
 
-        if not current_code:
+        if not current_files:
             raise HTTPException(
                 status_code=400,
                 detail="Cannot iterate: no existing code found in builder_data."
             )
 
         # 2. Run the iteration logic
-        result = await run_builder_iteration(workspace_id, current_code, body.user_prompt)
+        result = await run_builder_iteration(workspace_id, current_files, body.user_prompt)
 
         # 3. Update the database
         await db_execute(
@@ -735,7 +735,7 @@ async def iterate_build_next_phase_endpoint(
 
         workspace = db_fetch.data[0]
         builder_data = workspace.get("builder_data") or {}
-        current_code = builder_data.get("generated_code", "")
+        current_files = builder_data.get("files") or builder_data.get("generated_code", "")
         current_phase_index = builder_data.get("current_phase_index", 0)
 
         product_architecture = workspace.get("product_architecture") or {}
@@ -754,7 +754,7 @@ async def iterate_build_next_phase_endpoint(
             )
 
         # 2. Run the phased build logic
-        result = await run_builder_phase(workspace_id, current_code, roadmap, current_phase_index)
+        result = await run_builder_phase(workspace_id, current_files, roadmap, current_phase_index)
 
         # 3. Update the database
         await db_execute(

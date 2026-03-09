@@ -19,19 +19,61 @@ interface VCViewProps {
 }
 
 export default function VCView({ vcAnalysis, isVCing, isWorkspaceBusy, financialModel, onRunVC, onRunVCPivot, onStop }: VCViewProps) {
-    // 1. Task: Prerequisite UI Guardrail
-    if (!financialModel) {
+    const hasFinancials = !!(financialModel?.target_mrr || (financialModel && Object.keys(financialModel).length > 0));
+    const progress = hasFinancials ? 100 : 0;
+
+    if (!hasFinancials) {
         return (
-            <div className="flex-1 flex flex-col items-center justify-center p-6 w-full relative z-20">
-                <div className="flex flex-col items-center max-w-lg text-center animate-in fade-in zoom-in-95 duration-500">
-                    <div className="size-16 rounded-2xl bg-surface-dark border border-amber-500/20 flex items-center justify-center mb-4 shadow-xl shadow-amber-500/10">
-                        <span className="material-symbols-outlined text-[32px] text-amber-400">warning</span>
-                    </div>
-                    <h3 className="text-white text-lg font-bold mb-2">Financial Model Required</h3>
-                    <p className="text-slate-400 text-sm max-w-sm text-center mb-6">
-                        The VC Simulator needs your pricing and cost estimates to stress-test the business. Please run the Virtual CFO first before pitching.
-                    </p>
-                </div>
+            <div className="w-full max-w-4xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                <Card className="bg-surface-dark border-border-dark text-white shadow-xl overflow-hidden relative group">
+                    <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-red-500/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                    <CardHeader className="pb-4">
+                        <div className="flex items-center gap-3">
+                            <div className={`size-10 rounded-xl ${progress === 100 ? 'bg-red-500/20 text-red-500' : 'bg-slate-800 text-slate-500'} flex items-center justify-center`}>
+                                <span className="material-symbols-outlined text-[20px]">lock</span>
+                            </div>
+                            <div>
+                                <CardTitle className="text-xl">Financial Model Required</CardTitle>
+                                <p className="text-xs text-slate-500 font-mono mt-0.5">Simulation Locked</p>
+                            </div>
+                        </div>
+                    </CardHeader>
+                    <CardContent className="py-12 flex flex-col items-center">
+                        <div className="size-16 rounded-full bg-slate-800/50 flex items-center justify-center text-slate-500 mb-6 border border-border-dark">
+                            <span className="material-symbols-outlined text-[32px]">monitoring</span>
+                        </div>
+                        <h4 className="text-lg font-bold text-white mb-2">Investment Prerequisites</h4>
+                        <p className="text-sm text-slate-400 max-w-md mx-auto mb-10 text-center">
+                            The VC Simulator needs your pricing and cost estimates to stress-test the business. Please run the Virtual CFO first before pitching.
+                        </p>
+
+                        <div className="w-full max-w-sm space-y-6">
+                            {/* Progress bar */}
+                            <div className="space-y-2">
+                                <div className="flex justify-between items-end mb-1">
+                                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Readiness Score</span>
+                                    <span className="text-xs font-mono font-bold text-red-500">{progress}%</span>
+                                </div>
+                                <div className="w-full h-2 bg-background-dark/50 rounded-full overflow-hidden border border-white/5">
+                                    <div
+                                        className="h-full bg-red-500 transition-all duration-1000 ease-out"
+                                        style={{ width: `${progress}%` }}
+                                    ></div>
+                                </div>
+                            </div>
+
+                            {/* Checklist */}
+                            <div className="space-y-3 bg-black/20 p-4 rounded-xl border border-white/5">
+                                <div className="flex items-center gap-3">
+                                    <div className={`size-5 rounded-full flex items-center justify-center ${hasFinancials ? 'bg-green-500/20 text-green-500' : 'bg-slate-800 text-slate-600'}`}>
+                                        <span className="material-symbols-outlined text-[14px]">{hasFinancials ? 'check' : 'circle'}</span>
+                                    </div>
+                                    <span className={`text-sm ${hasFinancials ? 'text-slate-200' : 'text-slate-500'}`}>Step 1: Virtual CFO Projections</span>
+                                </div>
+                            </div>
+                        </div>
+                    </CardContent>
+                </Card>
             </div>
         );
     }

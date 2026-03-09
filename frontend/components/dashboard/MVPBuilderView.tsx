@@ -49,8 +49,8 @@ export default function MVPBuilderView({
     const currentPhaseIndex = builderData?.current_phase_index || 0;
     const nextPhase = roadmap && currentPhaseIndex < roadmap.length ? roadmap[currentPhaseIndex] : null;
 
-    const hasArch = !!roadmap && roadmap.length > 0;
-    const hasUI = !!uiUXDesign;
+    const hasArch = !!(roadmap && roadmap.length > 0);
+    const hasUI = !!(uiUXDesign?.theme_name);
     const progress = (hasArch ? 50 : 0) + (hasUI ? 50 : 0);
 
     if (progress < 100 && !hasResults) {

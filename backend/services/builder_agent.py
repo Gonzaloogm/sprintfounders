@@ -31,7 +31,10 @@ _BUILDER_SYSTEM_PROMPT = (
     "Use the exact hex colors (e.g., via Tailwind arbitrary values like bg-[#xxxxxx]), the exact typography, and the exact component class strings provided. "
     "The output must look premium, modern, and cohesive.\n"
     "7. CRITICAL FASTAPI RULE: NEVER use SQLAlchemy database models as response_model in your endpoints. You MUST ALWAYS create and use separate Pydantic schemas (inheriting from BaseModel, e.g., UserResponse) for API input/output validation.\n"
-    "8. OUTPUT ONLY RAW PYTHON CODE. Do not include markdown blocks, explanations, or any other text."
+    "8. OUTPUT FORMAT: You MUST output a structured JSON object representing the file system. "
+    "The keys must be the exact file paths (e.g., 'main.py', 'models.py', 'schemas.py'), and the values must be the raw code for those files. "
+    "The 'main.py' file must contain the FastAPI app and the root GET '/' endpoint. "
+    "DO NOT include markdown blocks, explanations, or any text outside the JSON object."
 )
 
 # ─── Builder Function ─────────────────────────────────────────────────────────
@@ -69,12 +72,18 @@ async def run_builder(workspace_id: str, raw_idea: str, architecture_data: Dict[
                 "status": "failed"
             }
 
-        generated_code = response.text.strip()
-        # Remove markdown code fences if LLM ignored instructions
-        if generated_code.startswith("```python"):
-            generated_code = generated_code[9:-3].strip()
-        elif generated_code.startswith("```"):
-            generated_code = generated_code[3:-3].strip()
+        raw_response = response.text.strip()
+        # Remove potential markdown code fences
+        if raw_response.startswith("```json"):
+            raw_response = raw_response[7:-3].strip()
+        elif raw_response.startswith("```"):
+            raw_response = raw_response[3:-3].strip()
+
+        try:
+            files = json.loads(raw_response)
+        except Exception as e:
+            print(f"JSON Parsing failed: {e}. Fallback to flat string.")
+            files = {"main.py": raw_response}
 
         # 3. Execute in E2B Sandbox
         execution_logs = ""
@@ -82,47 +91,48 @@ async def run_builder(workspace_id: str, raw_idea: str, architecture_data: Dict[
         live_url = None
         
         try:
-            # 1. Create persistent sandbox (No 'with' statement)
             sandbox = Sandbox.create(timeout=900)
             
-            # 2. Install dependencies via the sandbox bash terminal
+            # Install dependencies
             print(f"Installing dependencies in E2B Sandbox for Workspace {workspace_id}...")
-            install_result = sandbox.commands.run("pip install fastapi pydantic httpx sqlalchemy uvicorn email-validator")
-            install_logs = f"STDOUT:\n{install_result.stdout}\nSTDERR:\n{install_result.stderr}"
+            sandbox.commands.run("pip install fastapi pydantic httpx sqlalchemy uvicorn email-validator")
             
-            # 3. Write and Run the Server in background
-            print(f"Starting Full-Stack Server in E2B Sandbox...")
-            sandbox.files.write("main.py", generated_code)
+            # Write EVERY file to the filesystem
+            for filepath, content in files.items():
+                print(f"Writing {filepath}...")
+                # Ensure directory exists if path contains '/'
+                if "/" in filepath:
+                    dir_path = "/".join(filepath.split("/")[:-1])
+                    sandbox.commands.run(f"mkdir -p {dir_path}")
+                sandbox.files.write(filepath, content)
             
-            # Run uvicorn in background and pipe logs
+            # Run uvicorn in background
             sandbox.commands.run("uvicorn main:app --host 0.0.0.0 --port 8000 > server.log 2>&1", background=True)
             
-            # Wait to check for instant crashes
             time.sleep(3)
             server_logs = sandbox.files.read("server.log")
             
             if "Traceback" in server_logs or "Error" in server_logs:
-                execution_logs = f"--- INSTALLATION LOGS ---\n{install_logs}\n\n--- SERVER CRASHED ON STARTUP ---\n{server_logs}"
+                execution_logs = f"--- SERVER CRASHED ON STARTUP ---\n{server_logs}"
                 status = "failed"
-                live_url = None
             else:
                 live_url = f"https://{sandbox.get_host(8000)}"
-                execution_logs = f"--- INSTALLATION LOGS ---\n{install_logs}\n\n--- SERVER STATUS ---\nRunning successfully. Live URL: {live_url}\n\n--- SERVER LOGS ---\n{server_logs}"
+                execution_logs = f"--- SERVER STATUS ---\nRunning successfully. Live URL: {live_url}\n\n--- SERVER LOGS ---\n{server_logs}"
                 status = "success"
 
         except Exception as e:
             execution_logs = f"E2B Cloud Execution failed: {str(e)}"
             status = "failed"
-            live_url = None
-            print(f"E2B implementation failed: {str(e)}")
 
-        # Generate AI suggestions for next steps
+        # Generate AI suggestions
         suggestions = []
         if status == "success":
-            suggestions = await generate_suggestions(generated_code)
+            main_code = files.get("main.py", "")
+            suggestions = await generate_suggestions(main_code)
 
         return {
-            "generated_code": generated_code,
+            "generated_code": files.get("main.py", ""), # Keep for legacy compat
+            "files": files,
             "execution_logs": execution_logs,
             "status": status,
             "live_url": live_url,
@@ -137,24 +147,28 @@ async def run_builder(workspace_id: str, raw_idea: str, architecture_data: Dict[
             "status": "failed"
         }
 
-async def run_builder_iteration(workspace_id: str, current_code: str, user_prompt: str, ui_ux_design: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+async def run_builder_iteration(workspace_id: str, current_files: Dict[str, str], user_prompt: str, ui_ux_design: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """
-    Modifies existing PoC code based on a user prompt and executes it in a fresh E2B Sandbox.
+    Modifies existing codebase based on a user prompt and executes it in a fresh E2B Sandbox.
     """
     api_key = os.getenv("GEMINI_API_KEY")
     client = genai.Client(api_key=api_key)
 
     # 1. Prepare Iteration Prompt
+    # If current_files is a string (legacy), convert to dict
+    if isinstance(current_files, str):
+        current_files = {"main.py": current_files}
+
     iteration_prompt = (
-        f"You are an Expert Full-Stack Python Engineer. Below is the current functional FastAPI code for an MVP.\n\n"
-        f"CURRENT CODE:\n```python\n{current_code}\n```\n\n"
+        f"You are an Expert Full-Stack Python Engineer. Below is the current functional FastAPI codebase as a JSON object.\n\n"
+        f"CURRENT CODEBASE:\n{json.dumps(current_files, indent=2)}\n\n"
         f"UI/UX DESIGN SYSTEM:\n{json.dumps(ui_ux_design, indent=2) if ui_ux_design else 'Keep existing design or use premium modern SaaS defaults.'}\n\n"
         f"USER REQUEST FOR MODIFICATION:\n{user_prompt}\n\n"
-        f"Rewrite the ENTIRE Python script to incorporate these changes. "
+        f"Rewrite the ENTIRE file system JSON object to incorporate these changes. "
         f"Maintain all existing functionality unless explicitly asked to change it. "
         f"CRITICAL: You MUST strictly apply the UI/UX Design System provided. "
-        f"Ensure the GET '/' root endpoint still returns a beautiful HTMLResponse with the updated frontend UI.\n"
-        f"OUTPUT ONLY RAW PYTHON CODE. Do not include markdown blocks or explanations."
+        f"Ensure the GET '/' root endpoint in 'main.py' still returns a beautiful HTMLResponse.\n"
+        f"OUTPUT ONLY THE JSON OBJECT. No markdown blocks or explanations."
     )
 
     # 2. Generate Updated Code
@@ -170,16 +184,23 @@ async def run_builder_iteration(workspace_id: str, current_code: str, user_promp
 
         if not response.text:
             return {
-                "generated_code": current_code,
+                "generated_code": current_files.get("main.py", ""),
+                "files": current_files,
                 "execution_logs": "Error: Gemini returned empty iteration response.",
                 "status": "failed"
             }
 
-        updated_code = response.text.strip()
-        if updated_code.startswith("```python"):
-            updated_code = updated_code[9:-3].strip()
-        elif updated_code.startswith("```"):
-            updated_code = updated_code[3:-3].strip()
+        raw_response = response.text.strip()
+        if raw_response.startswith("```json"):
+            raw_response = raw_response[7:-3].strip()
+        elif raw_response.startswith("```"):
+            raw_response = raw_response[3:-3].strip()
+
+        try:
+            files = json.loads(raw_response)
+        except Exception as e:
+            print(f"Iteration JSON Parsing failed: {e}. Fallback to flat string.")
+            files = {"main.py": raw_response}
 
         # 3. Execute in Persistent E2B Sandbox
         execution_logs = ""
@@ -189,57 +210,60 @@ async def run_builder_iteration(workspace_id: str, current_code: str, user_promp
         try:
             sandbox = Sandbox.create(timeout=900)
             print(f"Installing dependencies for Iteration in Workspace {workspace_id}...")
-            install_result = sandbox.commands.run("pip install fastapi pydantic httpx sqlalchemy uvicorn email-validator")
-            install_logs = f"STDOUT:\n{install_result.stdout}\nSTDERR:\n{install_result.stderr}"
+            sandbox.commands.run("pip install fastapi pydantic httpx sqlalchemy uvicorn email-validator")
             
-            print(f"Starting Updated Full-Stack Server in E2B Sandbox...")
-            sandbox.files.write("main.py", updated_code)
+            # Write EVERY file
+            for filepath, content in files.items():
+                if "/" in filepath:
+                    dir_path = "/".join(filepath.split("/")[:-1])
+                    sandbox.commands.run(f"mkdir -p {dir_path}")
+                sandbox.files.write(filepath, content)
             
-            # Run uvicorn in background and pipe logs
+            # Run uvicorn in background
             sandbox.commands.run("uvicorn main:app --host 0.0.0.0 --port 8000 > server.log 2>&1", background=True)
             
-            # Wait to check for instant crashes
             time.sleep(3)
             server_logs = sandbox.files.read("server.log")
             
             if "Traceback" in server_logs or "Error" in server_logs:
-                execution_logs = f"--- ITERATION INSTALLATION LOGS ---\n{install_logs}\n\n--- SERVER CRASHED ON STARTUP ---\n{server_logs}"
+                execution_logs = f"--- SERVER CRASHED ON STARTUP ---\n{server_logs}"
                 status = "failed"
-                live_url = None
             else:
                 live_url = f"https://{sandbox.get_host(8000)}"
-                execution_logs = f"--- ITERATION INSTALLATION LOGS ---\n{install_logs}\n\n--- SERVER STATUS ---\nServer started successfully with modifications. Live URL: {live_url}\n\n--- SERVER LOGS ---\n{server_logs}"
+                execution_logs = f"--- SERVER STATUS ---\nServer started successfully with modifications. Live URL: {live_url}\n\n--- SERVER LOGS ---\n{server_logs}"
                 status = "success"
 
         except Exception as e:
             execution_logs = f"E2B Cloud Iteration failed: {str(e)}"
             status = "failed"
-            live_url = None
 
-        # Generate AI suggestions for next steps
+        # Generate AI suggestions
         suggestions = []
         if status == "success":
-            suggestions = await generate_suggestions(updated_code)
+            main_code = files.get("main.py", "")
+            suggestions = await generate_suggestions(main_code)
 
         return {
-            "generated_code": updated_code,
+            "generated_code": files.get("main.py", ""),
+            "files": files,
             "execution_logs": execution_logs,
             "status": status,
             "live_url": live_url,
             "suggestions": suggestions,
-            "current_phase_index": 1 # Iteration stays on the same phase track usually
+            "current_phase_index": 1
         }
 
     except Exception as exc:
         return {
-            "generated_code": current_code,
+            "generated_code": current_files.get("main.py", ""),
+            "files": current_files,
             "execution_logs": f"Iteration Agent Error: {str(exc)}",
             "status": "failed"
         }
 
-async def run_builder_phase(workspace_id: str, current_code: str, roadmap: List[Dict[str, Any]], phase_index: int, ui_ux_design: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+async def run_builder_phase(workspace_id: str, current_files: Dict[str, str], roadmap: List[Dict[str, Any]], phase_index: int, ui_ux_design: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """
-    Executes a specific phase of the product roadmap, integrating it into the existing code.
+    Executes a specific phase of the product roadmap, integrating it into the existing codebase.
     """
     api_key = os.getenv("GEMINI_API_KEY")
     client = genai.Client(api_key=api_key)
@@ -248,16 +272,20 @@ async def run_builder_phase(workspace_id: str, current_code: str, roadmap: List[
     phase_name = phase.get("phase_name", f"Phase {phase_index + 1}")
     key_tasks = phase.get("key_tasks", [])
 
+    # Handle legacy string current_files
+    if isinstance(current_files, str):
+        current_files = {"main.py": current_files}
+
     # 1. Prepare Phased Prompt
     phased_prompt = (
-        f"You are an Expert Full-Stack Python Engineer. Below is the current functional FastAPI code for an MVP.\n\n"
-        f"CURRENT CODE:\n```python\n{current_code}\n```\n\n"
+        f"You are an Expert Full-Stack Python Engineer. Below is the current codebase as a JSON object.\n\n"
+        f"CURRENT CODEBASE:\n{json.dumps(current_files, indent=2)}\n\n"
         f"UI/UX DESIGN SYSTEM:\n{json.dumps(ui_ux_design, indent=2) if ui_ux_design else 'Keep existing design or use premium modern SaaS defaults.'}\n\n"
         f"YOUR TASK: Implement {phase_name}.\n"
         f"STRICT REQUIREMENTS FOR THIS PHASE:\n" + "\n".join([f"- {task}" for task in key_tasks]) + "\n\n"
-        f"Integrate these new features flawlessly into the existing code while strictly following the UI/UX Design System. "
-        f"Maintain all existing functionality. Ensure the GET '/' root endpoint still returns the beautiful HTMLResponse with updated frontend UI.\n"
-        f"OUTPUT ONLY RAW PYTHON CODE. Do not include markdown blocks or explanations."
+        f"Integrate these new features flawlessly into the existing codebase JSON while strictly following the UI/UX Design System. "
+        f"Maintain all existing functionality. Ensure the GET '/' root endpoint in 'main.py' still returns beautiful HTMLResponse.\n"
+        f"OUTPUT ONLY THE JSON OBJECT. No markdown blocks or explanations."
     )
 
     # 2. Generate Phased Code
@@ -273,16 +301,23 @@ async def run_builder_phase(workspace_id: str, current_code: str, roadmap: List[
 
         if not response.text:
             return {
-                "generated_code": current_code,
+                "generated_code": current_files.get("main.py", ""),
+                "files": current_files,
                 "execution_logs": f"Error: Gemini returned empty response for {phase_name}.",
                 "status": "failed"
             }
 
-        updated_code = response.text.strip()
-        if updated_code.startswith("```python"):
-            updated_code = updated_code[9:-3].strip()
-        elif updated_code.startswith("```"):
-            updated_code = updated_code[3:-3].strip()
+        raw_response = response.text.strip()
+        if raw_response.startswith("```json"):
+            raw_response = raw_response[7:-3].strip()
+        elif raw_response.startswith("```"):
+            raw_response = raw_response[3:-3].strip()
+
+        try:
+            files = json.loads(raw_response)
+        except Exception as e:
+            print(f"Phased JSON Parsing failed: {e}. Fallback to flat string.")
+            files = {"main.py": raw_response}
 
         # 3. Execute in E2B Sandbox
         execution_logs = ""
@@ -292,40 +327,42 @@ async def run_builder_phase(workspace_id: str, current_code: str, roadmap: List[
         try:
             sandbox = Sandbox.create(timeout=900)
             print(f"Installing dependencies for {phase_name} in Workspace {workspace_id}...")
-            install_result = sandbox.commands.run("pip install fastapi pydantic httpx sqlalchemy uvicorn email-validator")
-            install_logs = f"STDOUT:\n{install_result.stdout}\nSTDERR:\n{install_result.stderr}"
+            sandbox.commands.run("pip install fastapi pydantic httpx sqlalchemy uvicorn email-validator")
             
-            print(f"Starting Phased Server in E2B Sandbox...")
-            sandbox.files.write("main.py", updated_code)
+            # Write EVERY file
+            for filepath, content in files.items():
+                if "/" in filepath:
+                    dir_path = "/".join(filepath.split("/")[:-1])
+                    sandbox.commands.run(f"mkdir -p {dir_path}")
+                sandbox.files.write(filepath, content)
             
-            # Run uvicorn in background and pipe logs
+            # Run uvicorn in background
             sandbox.commands.run("uvicorn main:app --host 0.0.0.0 --port 8000 > server.log 2>&1", background=True)
             
-            # Wait to check for instant crashes
             time.sleep(3)
             server_logs = sandbox.files.read("server.log")
             
             if "Traceback" in server_logs or "Error" in server_logs:
-                execution_logs = f"--- PHASE INSTALLATION LOGS ---\n{install_logs}\n\n--- SERVER CRASHED ON STARTUP ---\n{server_logs}"
+                execution_logs = f"--- SERVER CRASHED ON STARTUP ---\n{server_logs}"
                 status = "failed"
-                live_url = None
             else:
                 live_url = f"https://{sandbox.get_host(8000)}"
-                execution_logs = f"--- PHASE INSTALLATION LOGS ---\n{install_logs}\n\n--- SERVER STATUS ---\nSuccessfully implemented {phase_name}. Live URL: {live_url}\n\n--- SERVER LOGS ---\n{server_logs}"
+                execution_logs = f"--- SERVER STATUS ---\nSuccessfully implemented {phase_name}. Live URL: {live_url}\n\n--- SERVER LOGS ---\n{server_logs}"
                 status = "success"
 
         except Exception as e:
             execution_logs = f"E2B Cloud Phased Build failed: {str(e)}"
             status = "failed"
-            live_url = None
 
-        # Generate AI suggestions for next steps
+        # Generate AI suggestions
         suggestions = []
         if status == "success":
-            suggestions = await generate_suggestions(updated_code)
+            main_code = files.get("main.py", "")
+            suggestions = await generate_suggestions(main_code)
 
         return {
-            "generated_code": updated_code,
+            "generated_code": files.get("main.py", ""),
+            "files": files,
             "execution_logs": execution_logs,
             "status": status,
             "live_url": live_url,
@@ -335,7 +372,8 @@ async def run_builder_phase(workspace_id: str, current_code: str, roadmap: List[
 
     except Exception as exc:
         return {
-            "generated_code": current_code,
+            "generated_code": current_files.get("main.py", ""),
+            "files": current_files,
             "execution_logs": f"Phased Builder Error: {str(exc)}",
             "status": "failed"
         }

@@ -610,26 +610,38 @@ export default function WorkspacePage() {
                     {activeTab === "settings" && <SettingsView />}
                 </div>
 
-                {isDeliverablesOpen ? (
-                    <E2BTerminal
-                        activeAgentName={activeAgentName}
-                        productArchitecture={workspace?.product_architecture}
-                        marketResearch={workspace?.market_research}
-                        builderData={workspace?.builder_data as any}
-                        activeTab={activeDeliverableTab}
-                        setActiveTab={setActiveDeliverableTab}
-                        onClose={() => setIsDeliverablesOpen(false)}
-                    />
-                ) : (
-                    <div className="w-12 bg-surface-dark border-l border-border-dark flex flex-col items-center py-6 shrink-0 hover:bg-surface-dark/80 transition-colors cursor-pointer group" onClick={() => setIsDeliverablesOpen(true)} title="Expand Terminal">
-                        <button className="text-slate-500 group-hover:text-primary transition-all duration-300 transform group-hover:scale-110">
-                            <span className="material-symbols-outlined text-[20px]">terminal</span>
-                        </button>
-                        <div className="mt-8 flex flex-col items-center gap-1 opacity-20 group-hover:opacity-100 transition-opacity duration-500">
-                            <div className="w-0.5 h-8 bg-gradient-to-b from-primary to-transparent rounded-full" />
-                        </div>
-                    </div>
-                )}
+                {(() => {
+                    const shouldShowTerminal = (activeAgentName === "MVP Builder Agent") || (workspace?.builder_data && activeTab === "sprint_board");
+
+                    if (isDeliverablesOpen && shouldShowTerminal) {
+                        return (
+                            <E2BTerminal
+                                activeAgentName={activeAgentName}
+                                productArchitecture={workspace?.product_architecture}
+                                marketResearch={workspace?.market_research}
+                                builderData={workspace?.builder_data as any}
+                                activeTab={activeDeliverableTab}
+                                setActiveTab={setActiveDeliverableTab}
+                                onClose={() => setIsDeliverablesOpen(false)}
+                            />
+                        );
+                    }
+
+                    if (shouldShowTerminal) {
+                        return (
+                            <div className="w-12 bg-surface-dark border-l border-border-dark flex flex-col items-center py-6 shrink-0 hover:bg-surface-dark/80 transition-colors cursor-pointer group" onClick={() => setIsDeliverablesOpen(true)} title="Expand Terminal">
+                                <button className="text-slate-500 group-hover:text-primary transition-all duration-300 transform group-hover:scale-110">
+                                    <span className="material-symbols-outlined text-[20px]">terminal</span>
+                                </button>
+                                <div className="mt-8 flex flex-col items-center gap-1 opacity-20 group-hover:opacity-100 transition-opacity duration-500">
+                                    <div className="w-0.5 h-8 bg-gradient-to-b from-primary to-transparent rounded-full" />
+                                </div>
+                            </div>
+                        );
+                    }
+
+                    return null;
+                })()}
             </div>
         </div>
     );

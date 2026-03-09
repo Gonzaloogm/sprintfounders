@@ -66,6 +66,7 @@ interface E2BTerminalProps {
     marketResearch?: any;
     builderData?: {
         generated_code?: string;
+        files?: Record<string, string>;
         execution_logs?: string;
         live_url?: string;
         status?: string;
@@ -91,6 +92,17 @@ export default function E2BTerminal({
     const activeTab = propActiveTab || localActiveTab;
     const setActiveTab = propSetActiveTab || setLocalActiveTab;
 
+    const [activeFile, setActiveFile] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (builderData?.files) {
+            const files = Object.keys(builderData.files);
+            if (files.length > 0 && (!activeFile || !files.includes(activeFile))) {
+                setActiveFile(files[0]);
+            }
+        }
+    }, [builderData?.files, activeFile]);
+
     const [copied, setCopied] = useState(false);
 
     useEffect(() => {
@@ -100,20 +112,22 @@ export default function E2BTerminal({
         }
     }, [copied]);
 
+    const activeCode = (activeFile && builderData?.files?.[activeFile]) || builderData?.generated_code || "";
+
     const handleCopy = () => {
-        if (builderData?.generated_code) {
-            navigator.clipboard.writeText(builderData.generated_code);
+        if (activeCode) {
+            navigator.clipboard.writeText(activeCode);
             setCopied(true);
         }
     };
 
     const handleDownloadCode = () => {
-        if (builderData?.generated_code) {
-            const blob = new Blob([builderData.generated_code], { type: "text/x-python" });
+        if (activeCode && activeFile) {
+            const blob = new Blob([activeCode], { type: "text/plain" });
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
             a.href = url;
-            a.download = "main.py";
+            a.download = activeFile;
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
@@ -201,40 +215,62 @@ export default function E2BTerminal({
                     </div>
                 ) : activeTab === "code" ? (
                     <div className="flex-1 bg-[#0d1117] rounded-xl border border-white/5 shadow-2xl overflow-hidden flex flex-col">
-                        <div className="px-4 py-2 bg-background-dark/50 border-b border-white/5 flex justify-between items-center shrink-0">
-                            <span className="text-[10px] font-mono text-slate-500 uppercase tracking-widest">main.py</span>
-                            <div className="flex items-center gap-2">
-                                <button
-                                    onClick={handleCopy}
-                                    className={`flex items-center gap-1.5 px-2 py-1 rounded-md transition-all ${copied ? "text-green-400 bg-green-400/10" : "text-slate-500 hover:text-white hover:bg-white/5"}`}
-                                    title="Copy Code"
-                                >
-                                    {copied ? (
-                                        <>
-                                            <Check className="size-3" />
-                                            <span className="text-[10px] font-bold">Copied!</span>
-                                        </>
-                                    ) : (
-                                        <>
-                                            <Copy className="size-3" />
-                                            <span className="text-[10px] font-bold uppercase tracking-wider">Copy</span>
-                                        </>
-                                    )}
-                                </button>
-                                <button
-                                    onClick={handleDownloadCode}
-                                    className="flex items-center gap-1.5 px-2 py-1 rounded-md text-slate-500 hover:text-white hover:bg-white/5 transition-all"
-                                    title="Download main.py"
-                                >
-                                    <Download className="size-3" />
-                                    <span className="text-[10px] font-bold uppercase tracking-wider">Download</span>
-                                </button>
+                        {/* File Tabs Row */}
+                        {builderData?.files && Object.keys(builderData.files).length > 0 && (
+                            <div className="flex bg-[#010409] border-b border-white/5 overflow-x-auto custom-scrollbar no-scrollbar">
+                                {Object.keys(builderData.files).map((file) => (
+                                    <button
+                                        key={file}
+                                        onClick={() => setActiveFile(file)}
+                                        className={`px-4 py-2 text-[10px] font-mono border-r border-white/5 transition-all flex items-center gap-2 shrink-0 ${activeFile === file ? "bg-[#0d1117] text-primary" : "text-slate-500 hover:bg-white/5 group"}`}
+                                    >
+                                        <span className={`size-1.5 rounded-full ${file.endsWith('.py') ? 'bg-blue-400' : 'bg-amber-400'}`}></span>
+                                        {file}
+                                        {activeFile === file && <div className="absolute top-0 left-0 w-full h-[1px] bg-primary" />}
+                                    </button>
+                                ))}
                             </div>
-                        </div>
+                        )}
+                        {activeFile ? (
+                            <div className="px-4 py-2 bg-background-dark/50 border-b border-white/5 flex justify-between items-center shrink-0 min-h-[40px]">
+                                <span className="text-[10px] font-mono text-slate-500 uppercase tracking-widest">{activeFile}</span>
+                                <div className="flex items-center gap-2">
+                                    <button
+                                        onClick={handleCopy}
+                                        className={`flex items-center gap-1.5 px-2 py-1 rounded-md transition-all ${copied ? "text-green-400 bg-green-400/10" : "text-slate-500 hover:text-white hover:bg-white/5"}`}
+                                        title="Copy Code"
+                                    >
+                                        {copied ? (
+                                            <>
+                                                <Check className="size-3" />
+                                                <span className="text-[10px] font-bold">Copied!</span>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <Copy className="size-3" />
+                                                <span className="text-[10px] font-bold uppercase tracking-wider">Copy</span>
+                                            </>
+                                        )}
+                                    </button>
+                                    <button
+                                        onClick={handleDownloadCode}
+                                        className="flex items-center gap-1.5 px-2 py-1 rounded-md text-slate-500 hover:text-white hover:bg-white/5 transition-all"
+                                        title={`Download ${activeFile}`}
+                                    >
+                                        <Download className="size-3" />
+                                        <span className="text-[10px] font-bold uppercase tracking-wider">Download</span>
+                                    </button>
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="px-4 py-2 bg-background-dark/50 border-b border-white/5 flex items-center shrink-0 min-h-[40px]">
+                                <span className="text-[10px] font-mono text-slate-600 uppercase tracking-widest italic">Awaiting workspace files...</span>
+                            </div>
+                        )}
                         <div className="flex-1 overflow-y-auto custom-scrollbar bg-[#1e1e1e]">
-                            {builderData?.generated_code ? (
+                            {activeCode ? (
                                 <SyntaxHighlighter
-                                    language="python"
+                                    language={activeFile?.endsWith('.json') ? 'json' : activeFile?.endsWith('.css') ? 'css' : 'python'}
                                     style={vscDarkPlus}
                                     customStyle={{
                                         margin: 0,
@@ -250,7 +286,7 @@ export default function E2BTerminal({
                                         }
                                     }}
                                 >
-                                    {builderData.generated_code}
+                                    {activeCode}
                                 </SyntaxHighlighter>
                             ) : (
                                 <div className="flex flex-col items-center justify-center h-full text-slate-600 opacity-50 p-6">
