@@ -595,8 +595,10 @@ async def run_build_endpoint(
             .execute()
         )
 
+        ui_ux_design = workspace.get("ui_ux_design")
+
         # Execute build logic
-        result = await run_builder(workspace_id, raw_idea, product_architecture)
+        result = await run_builder(workspace_id, raw_idea, product_architecture, ui_ux_design)
 
         # 4. Update the database with results
         await db_execute(
@@ -754,24 +756,45 @@ async def iterate_build_next_phase_endpoint(
             )
 
         # 2. Run the phased build logic
-        result = await run_builder_phase(workspace_id, current_files, roadmap, current_phase_index)
+        ui_ux_design = workspace.get("ui_ux_design")
+        result = await run_builder_phase(workspace_id, current_files, roadmap, current_phase_index, ui_ux_design)
 
-        # 3. Update the database
-        await db_execute(
-            lambda: supabase.table("workspaces")
-            .update({
-                "builder_data": result,
-            })
-            .eq("id", workspace_id)
-            .execute()
-        )
+        # 3. Merge new delta files into existing files
+        existing_files = current_files if isinstance(current_files, dict) else {}
+        merged_files = {**existing_files, **result.get("files", {})}
 
-        # Log activity
         phase_name = roadmap[current_phase_index].get("phase_name", "Unknown")
-        await add_activity_log(workspace_id, "Roadmap Phase Executed", f"Phase: {phase_name}")
 
-        # PUSH MILESTONE SNAPSHOT
-        await push_milestone_snapshot(workspace_id, f"Roadmap Phase Completed: {phase_name}")
+        if result.get("status") == "success":
+            # Only update DB (and advance phase index) on success
+            result["files"] = merged_files
+            result["current_phase_index"] = current_phase_index + 1
+
+            await db_execute(
+                lambda: supabase.table("workspaces")
+                .update({"builder_data": result})
+                .eq("id", workspace_id)
+                .execute()
+            )
+
+            # Log activity + milestone only on success
+            await add_activity_log(workspace_id, "Roadmap Phase Executed", f"Phase: {phase_name}")
+            await push_milestone_snapshot(workspace_id, f"Roadmap Phase Completed: {phase_name}")
+        else:
+            # NON-DESTRUCTIVE: keep existing builder_data intact on crash.
+            # Only update the execution_logs so the user can see what went wrong.
+            existing_builder_data = builder_data.copy()
+            existing_builder_data["execution_logs"] = result.get(
+                "execution_logs", "Phase failed with unknown error."
+            )
+            existing_builder_data["status"] = "failed"
+            await db_execute(
+                lambda: supabase.table("workspaces")
+                .update({"builder_data": existing_builder_data})
+                .eq("id", workspace_id)
+                .execute()
+            )
+            await add_activity_log(workspace_id, "Roadmap Phase Failed", f"Phase: {phase_name} — state preserved.")
 
         # 4. Return updated workspace
         db_response = await db_execute(
