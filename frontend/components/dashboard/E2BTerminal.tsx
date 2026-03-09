@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { PanelRightClose, Check, Copy, Maximize2, Minimize2, Download } from "lucide-react";
+import { PanelRightClose, Check, Copy, Maximize2, Minimize2, Download, MonitorPlay, PowerOff } from "lucide-react";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { vscDarkPlus } from "react-syntax-highlighter/dist/esm/styles/prism";
 import { formatDataForClipboard } from "@/lib/formatDataForClipboard";
@@ -87,6 +87,7 @@ export default function E2BTerminal({
 }: E2BTerminalProps = {}) {
     const [isExpanded, setIsExpanded] = useState(false);
     const [localActiveTab, setLocalActiveTab] = useState<"terminal" | "preview" | "code">("terminal");
+    const [isPreviewActive, setIsPreviewActive] = useState(false);
 
     // Use prop if available, otherwise use local state
     const activeTab = propActiveTab || localActiveTab;
@@ -102,6 +103,11 @@ export default function E2BTerminal({
             }
         }
     }, [builderData?.files, activeFile]);
+
+    // Reset preview to dormant whenever a new live_url appears (new build)
+    useEffect(() => {
+        setIsPreviewActive(false);
+    }, [builderData?.live_url]);
 
     const [copied, setCopied] = useState(false);
 
@@ -297,20 +303,54 @@ export default function E2BTerminal({
                         </div>
                     </div>
                 ) : (
-                    <div className="flex-1 bg-background-dark border border-border-dark rounded-xl overflow-hidden flex flex-col">
-                        {builderData?.live_url ? (
-                            <iframe
-                                src={builderData.live_url}
-                                className="w-full h-full border-0 bg-white"
-                                title="MVP Live Preview"
-                                sandbox="allow-scripts allow-forms allow-same-origin"
-                            />
-                        ) : (
+                    <div className="flex-1 bg-background-dark border border-border-dark rounded-xl overflow-hidden flex flex-col relative">
+                        {!builderData?.live_url ? (
+                            // No URL yet — original "deploy first" placeholder
                             <div className="flex-1 border border-dashed border-border-dark rounded-xl flex flex-col items-center justify-center p-6 text-center">
-                                <span className="material-symbols-outlined text-slate-600 text-[32px] mb-2 font-light">visibility_off</span>
+                                <MonitorPlay className="size-8 text-slate-600 mb-3" />
                                 <p className="text-slate-500 text-xs font-medium">Preview Inactive</p>
                                 <p className="text-slate-600 text-[10px] mt-1 max-w-[150px]">Deploy an app via the terminal to see a live preview here.</p>
                             </div>
+                        ) : !isPreviewActive ? (
+                            // URL exists but preview is paused — dormant state
+                            <div className="flex-1 flex flex-col items-center justify-center p-6 text-center gap-4">
+                                <div className="size-16 rounded-2xl bg-surface-dark border border-border-dark flex items-center justify-center">
+                                    <MonitorPlay className="size-7 text-slate-500" />
+                                </div>
+                                <div className="space-y-1">
+                                    <p className="text-slate-300 text-sm font-bold">Preview Paused to Save Resources</p>
+                                    <p className="text-slate-500 text-[11px] max-w-[180px] leading-relaxed">
+                                        The sandbox iframe only loads when you activate it.
+                                    </p>
+                                </div>
+                                <button
+                                    onClick={() => setIsPreviewActive(true)}
+                                    className="flex items-center gap-2 px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-bold rounded-lg transition-all shadow-lg shadow-emerald-500/20 active:scale-95"
+                                >
+                                    <MonitorPlay className="size-3.5" />
+                                    Power On Live Preview
+                                </button>
+                            </div>
+                        ) : (
+                            // Active — render iframe with floating stop button
+                            <>
+                                <div className="absolute top-2 right-2 z-10">
+                                    <button
+                                        onClick={() => setIsPreviewActive(false)}
+                                        className="flex items-center gap-1.5 px-2.5 py-1.5 bg-background-dark/80 backdrop-blur-sm border border-white/10 hover:border-red-500/40 text-slate-400 hover:text-red-400 rounded-lg text-[10px] font-bold uppercase tracking-widest transition-all shadow-xl"
+                                        title="Stop Preview"
+                                    >
+                                        <PowerOff className="size-3" />
+                                        Stop Preview
+                                    </button>
+                                </div>
+                                <iframe
+                                    src={builderData.live_url}
+                                    className="w-full h-full border-0 bg-white"
+                                    title="MVP Live Preview"
+                                    sandbox="allow-scripts allow-forms allow-same-origin"
+                                />
+                            </>
                         )}
                     </div>
                 )}

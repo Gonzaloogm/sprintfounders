@@ -611,7 +611,11 @@ export default function WorkspacePage() {
                 </div>
 
                 {(() => {
-                    const shouldShowTerminal = (activeAgentName === "MVP Builder Agent") || (workspace?.builder_data && activeTab === "sprint_board");
+                    const isMVPBuilder = activeAgentName === "MVP Builder Agent";
+                    const hasBuildData = !!(workspace as any)?.builder_data?.files || !!(workspace as any)?.builder_data?.generated_code;
+                    const isDashboardOrSprint = activeTab === "sprint_board" || activeTab === "dashboard";
+
+                    const shouldShowTerminal = isMVPBuilder || (hasBuildData && isDashboardOrSprint);
 
                     if (isDeliverablesOpen && shouldShowTerminal) {
                         return (

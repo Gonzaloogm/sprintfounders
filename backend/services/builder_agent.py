@@ -32,9 +32,9 @@ _BUILDER_SYSTEM_PROMPT = (
     "The output must look premium, modern, and cohesive.\n"
     "7. CRITICAL FASTAPI RULE: NEVER use SQLAlchemy database models as response_model in your endpoints. You MUST ALWAYS create and use separate Pydantic schemas (inheriting from BaseModel, e.g., UserResponse) for API input/output validation.\n"
     "8. OUTPUT FORMAT: You MUST output a structured JSON object representing the file system. "
-    "The keys must be the exact file paths (e.g., 'main.py', 'models.py', 'schemas.py'), and the values must be the raw code for those files. "
-    "The 'main.py' file must contain the FastAPI app and the root GET '/' endpoint. "
-    "DO NOT include markdown blocks, explanations, or any text outside the JSON object."
+    "The keys must be the exact file paths (e.g., 'main.py', 'models.py', 'schemas.py', 'requirements.txt'), and the values must be the raw code for those files.\n"
+    "9. CRITICAL: DO NOT wrap the JSON in markdown code blocks. Return ONLY the raw JSON string. "
+    "The 'main.py' file must contain the FastAPI app and the root GET '/' endpoint."
 )
 
 # ─── Builder Function ─────────────────────────────────────────────────────────
@@ -164,11 +164,9 @@ async def run_builder_iteration(workspace_id: str, current_files: Dict[str, str]
         f"CURRENT CODEBASE:\n{json.dumps(current_files, indent=2)}\n\n"
         f"UI/UX DESIGN SYSTEM:\n{json.dumps(ui_ux_design, indent=2) if ui_ux_design else 'Keep existing design or use premium modern SaaS defaults.'}\n\n"
         f"USER REQUEST FOR MODIFICATION:\n{user_prompt}\n\n"
-        f"Rewrite the ENTIRE file system JSON object to incorporate these changes. "
-        f"Maintain all existing functionality unless explicitly asked to change it. "
-        f"CRITICAL: You MUST strictly apply the UI/UX Design System provided. "
-        f"Ensure the GET '/' root endpoint in 'main.py' still returns a beautiful HTMLResponse.\n"
-        f"OUTPUT ONLY THE JSON OBJECT. No markdown blocks or explanations."
+        f"Integrate these new features flawlessly into the existing codebase JSON while strictly following the UI/UX Design System. "
+        f"Maintain all existing functionality. Ensure the GET '/' root endpoint in 'main.py' still returns beautiful HTMLResponse.\n"
+        f"OUTPUT ONLY THE RAW JSON OBJECT. DO NOT use markdown code blocks or provide explanations."
     )
 
     # 2. Generate Updated Code
@@ -281,11 +279,9 @@ async def run_builder_phase(workspace_id: str, current_files: Dict[str, str], ro
         f"You are an Expert Full-Stack Python Engineer. Below is the current codebase as a JSON object.\n\n"
         f"CURRENT CODEBASE:\n{json.dumps(current_files, indent=2)}\n\n"
         f"UI/UX DESIGN SYSTEM:\n{json.dumps(ui_ux_design, indent=2) if ui_ux_design else 'Keep existing design or use premium modern SaaS defaults.'}\n\n"
-        f"YOUR TASK: Implement {phase_name}.\n"
-        f"STRICT REQUIREMENTS FOR THIS PHASE:\n" + "\n".join([f"- {task}" for task in key_tasks]) + "\n\n"
         f"Integrate these new features flawlessly into the existing codebase JSON while strictly following the UI/UX Design System. "
         f"Maintain all existing functionality. Ensure the GET '/' root endpoint in 'main.py' still returns beautiful HTMLResponse.\n"
-        f"OUTPUT ONLY THE JSON OBJECT. No markdown blocks or explanations."
+        f"OUTPUT ONLY THE RAW JSON OBJECT. DO NOT use markdown code blocks or provide explanations."
     )
 
     # 2. Generate Phased Code

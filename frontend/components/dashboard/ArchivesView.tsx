@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Archive, Terminal } from "lucide-react";
+import { Archive, Terminal, Activity, History } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import ReactMarkdown from "react-markdown";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
@@ -51,9 +51,11 @@ export const ArchivesView = ({
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-border-dark pb-6">
                     <div className="flex items-center gap-3">
                         <div className="size-10 rounded-xl bg-surface-dark border border-border-dark flex items-center justify-center">
-                            <span className="material-symbols-outlined text-slate-400 text-[20px]">
-                                {activeTab === 'versions' ? 'history' : 'pulse'}
-                            </span>
+                            {activeTab === 'versions' ? (
+                                <History className="size-5 text-slate-400" />
+                            ) : (
+                                <Activity className="size-5 text-emerald-500" />
+                            )}
                         </div>
                         <div>
                             <h2 className="text-white text-xl font-bold">
@@ -76,7 +78,7 @@ export const ArchivesView = ({
                                 ? 'bg-indigo-500 text-white shadow-lg shadow-indigo-500/20'
                                 : 'text-slate-500 hover:text-slate-300'}`}
                         >
-                            <span className="material-symbols-outlined text-[18px]">history</span>
+                            <History className="size-4" />
                             Versions
                         </button>
                         <button
@@ -85,7 +87,7 @@ export const ArchivesView = ({
                                 ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/20'
                                 : 'text-slate-500 hover:text-slate-300'}`}
                         >
-                            <span className="material-symbols-outlined text-[18px]">pulse</span>
+                            <Activity className="size-4" />
                             Pulse
                         </button>
                     </div>
