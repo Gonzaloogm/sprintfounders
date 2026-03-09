@@ -225,7 +225,7 @@ export default function MVPBuilderView({
                                                 setIterationPrompt(s);
                                                 document.getElementById('iteration-textarea')?.focus();
                                             }}
-                                            className="bg-transparent border border-gray-600 text-gray-300 hover:bg-white/5 hover:text-white rounded-md px-3 py-1.5 text-sm transition-colors duration-200 cursor-pointer whitespace-nowrap"
+                                            className="bg-transparent border border-gray-600 text-gray-300 hover:bg-white/5 hover:text-white rounded-md px-3 py-1.5 text-sm transition-colors duration-200 cursor-pointer whitespace-normal text-left break-words max-w-full"
                                         >
                                             {s}
                                         </button>

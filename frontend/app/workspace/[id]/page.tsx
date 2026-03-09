@@ -2,12 +2,13 @@
 
 import React, { useEffect, useState } from "react";
 import Header from "@/components/dashboard/Header";
-import AgentSidebar from "@/components/dashboard/AgentSidebar";
+import HorizontalAgentNav from "@/components/dashboard/HorizontalAgentNav";
 import SprintBoard from "@/components/dashboard/SprintBoard";
 import E2BTerminal from "@/components/dashboard/E2BTerminal";
 import { useParams } from "next/navigation";
-import { PanelLeftOpen, PanelRightOpen, Settings as SettingsIcon } from "lucide-react";
+import { Settings as SettingsIcon } from "lucide-react";
 import { ArchivesView } from "@/components/dashboard/ArchivesView";
+
 
 const SettingsView = () => (
     <div className="flex-1 flex flex-col items-center justify-center bg-background-dark animate-in fade-in duration-500">
@@ -50,7 +51,6 @@ export default function WorkspacePage() {
     const [isDeliverablesOpen, setIsDeliverablesOpen] = useState(true);
     const [activeDeliverableTab, setActiveDeliverableTab] = useState<"terminal" | "preview" | "code">("terminal");
 
-    const [isLeftPanelOpen, setIsLeftPanelOpen] = useState(true);
     const [activeAgentName, setActiveAgentName] = useState("Market Researcher");
 
     // HITL orchestration states — decoupled for viability gate
@@ -539,31 +539,22 @@ export default function WorkspacePage() {
                 }}
             />
 
+            {/* Horizontal Pipeline Stepper */}
+            <HorizontalAgentNav
+                isResearching={isResearching}
+                isArchitecting={isArchitecting}
+                isUIUXing={isUIUXing}
+                isCFOing={isCFOing}
+                isVCing={isVCing}
+                isBuilding={isBuilding}
+                activeAgentName={activeAgentName}
+                onChangeAgentName={setActiveAgentName}
+            />
+
             <div className="flex flex-1 overflow-hidden">
-                {isLeftPanelOpen ? (
-                    <AgentSidebar
-                        isResearching={isResearching}
-                        isArchitecting={isArchitecting}
-                        isUIUXing={isUIUXing}
-                        isCFOing={isCFOing}
-                        isVCing={isVCing}
-                        isBuilding={isBuilding}
-                        activeAgentName={activeAgentName}
-                        onChangeAgentName={setActiveAgentName}
-                        onClose={() => setIsLeftPanelOpen(false)}
-                    />
-                ) : (
-                    <div className="w-12 bg-surface-dark border-r border-border-dark flex flex-col items-center py-4 shrink-0 hover:bg-surface-dark/80 transition-colors cursor-pointer" onClick={() => setIsLeftPanelOpen(true)} title="Expand Agent Team">
-                        <button className="text-slate-400 hover:text-white transition-colors">
-                            <PanelRightOpen className="size-5" />
-                        </button>
-                        <div className="writing-vertical text-xs text-slate-500 font-medium tracking-widest mt-8 uppercase" style={{ writingMode: 'vertical-rl' }}>
-                            AGENTS
-                        </div>
-                    </div>
-                )}
 
                 <div className="flex-1 flex flex-col relative overflow-hidden transition-all duration-300">
+
                     {activeTab === "sprint_board" && (
                         <SprintBoard
                             workspaceId={id}
