@@ -100,6 +100,62 @@ async def add_activity_log(workspace_id: str, action: str, details: str):
         print(f"Failed to add activity log: {e}")
 
 
+async def push_milestone_snapshot(workspace_id: str, author_label: str):
+    """
+    Fetches the latest workspace state and pushes a deep-copied snapshot to idea_history.
+    This is called AFTER an agent successfully updates the database.
+    """
+    try:
+        # Fetch current full state
+        res = await db_execute(
+            lambda: supabase.table("workspaces").select("*").eq("id", workspace_id).execute()
+        )
+        if not res.data:
+            return
+
+        workspace = res.data[0]
+        idea_history = workspace.get("idea_history") or []
+        
+        # Calculate iteration number (1-indexed)
+        iteration_count = len(idea_history) + 1
+        full_label = f"Iteration {iteration_count}: {author_label}"
+
+        # Build high-fidelity snapshot
+        arch_data = workspace.get("product_architecture")
+        uiux_data = workspace.get("ui_ux_design")
+        
+        # Sanitize empty dicts to None for cleaner frontend rendering
+        if isinstance(arch_data, dict) and not arch_data:
+            arch_data = None
+        if isinstance(uiux_data, dict) and not uiux_data:
+            uiux_data = None
+
+        snapshot = {
+            "timestamp": datetime.datetime.utcnow().isoformat() + "Z",
+            "author": full_label,
+            "raw_idea": workspace.get("raw_idea", ""),
+            "total_viability_score": workspace.get("market_research", {}).get("viability_score"),
+            "market_research": copy.deepcopy(workspace.get("market_research", {})),
+            "product_architecture": copy.deepcopy(arch_data),
+            "ui_ux_design": copy.deepcopy(uiux_data),
+            "financial_model": copy.deepcopy(workspace.get("financial_model")),
+            "vc_analysis": copy.deepcopy(workspace.get("vc_analysis")),
+            "builder_data": copy.deepcopy(workspace.get("builder_data"))
+        }
+
+        idea_history.append(snapshot)
+
+        # Persist updated history
+        await db_execute(
+            lambda: supabase.table("workspaces")
+            .update({"idea_history": idea_history})
+            .eq("id", workspace_id)
+            .execute()
+        )
+    except Exception as e:
+        print(f"Failed to push milestone snapshot: {e}")
+
+
 # ─── POST / — Create empty workspace ─────────────────────────────────────────
 
 @router.post(
@@ -224,41 +280,8 @@ async def run_research(
                 detail=f"Market Research errors: {'; '.join(result['errors'])}"
             )
 
-        # Fetch the updated workspace from DB
-        db_response = await db_execute(
-            lambda: supabase.table("workspaces")
-            .select("*")
-            .eq("id", workspace_id)
-            .execute()
-        )
-
-        if not db_response.data:
-            raise HTTPException(status_code=404, detail="Workspace not found after research")
-
-        workspace_data = db_response.data[0]
-        idea_history = workspace_data.get("idea_history")
-        if idea_history is None:
-            idea_history = []
-
-        idea_history.append({
-            "timestamp": datetime.datetime.utcnow().isoformat() + "Z",
-            "author": "👤 Manual Input",
-            "raw_idea": workspace_data.get("raw_idea", ""),
-            "total_viability_score": workspace_data.get("market_research", {}).get("viability_score"),
-            "market_research": copy.deepcopy(workspace_data.get("market_research", {})),
-            "product_architecture": copy.deepcopy(workspace_data.get("product_architecture")),
-            "ui_ux_design": copy.deepcopy(workspace_data.get("ui_ux_design")),
-            "financial_model": copy.deepcopy(workspace_data.get("financial_model")),
-            "vc_analysis": copy.deepcopy(workspace_data.get("vc_analysis")),
-            "builder_data": copy.deepcopy(workspace_data.get("builder_data"))
-        })
-
-        await db_execute(
-            lambda: supabase.table("workspaces")
-            .update({"idea_history": idea_history})
-            .eq("id", workspace_id)
-            .execute()
-        )
+        # PUSH MILESTONE SNAPSHOT (Success Milestone)
+        await push_milestone_snapshot(workspace_id, "Market Research Completed")
 
         # Log activity
         await add_activity_log(workspace_id, "Context Added", f"Idea: {body.raw_idea[:50]}...")
@@ -360,6 +383,9 @@ async def run_architect(
                 detail=f"Product Architect errors: {'; '.join(result['errors'])}"
             )
 
+        # PUSH MILESTONE SNAPSHOT (Success Milestone)
+        await push_milestone_snapshot(workspace_id, "Technical Blueprints Defined")
+
         # Log activity
         action = "Architecture Generated" if not builder_data else "Architecture Regenerated"
         await add_activity_log(workspace_id, action, f"Generated roadmap for {raw_idea[:40]}...")
@@ -432,6 +458,9 @@ async def run_uiux_endpoint(
             .execute()
         )
 
+        # 3. PUSH MILESTONE SNAPSHOT
+        await push_milestone_snapshot(workspace_id, "UI/UX Design System Generated")
+
         # Log activity
         await add_activity_log(workspace_id, "Design Generated", f"Theme: {design_data.get('theme_name', 'N/A')}")
 
@@ -497,6 +526,9 @@ async def run_cfo_endpoint(
             .eq("id", workspace_id)
             .execute()
         )
+
+        # PUSH MILESTONE SNAPSHOT
+        await push_milestone_snapshot(workspace_id, "Financial Model Modeled")
 
         # Log activity
         await add_activity_log(workspace_id, "Financials Modeled", f"Target MRR: ${financial_model_data.get('break_even_metrics', {}).get('target_mrr', 0):,.0f}")
@@ -576,6 +608,9 @@ async def run_build_endpoint(
             .execute()
         )
 
+        # 5. PUSH MILESTONE SNAPSHOT
+        await push_milestone_snapshot(workspace_id, "MVP Build Initialized")
+
         # Log activity
         await add_activity_log(workspace_id, "MVP Build Started", f"Initialized E2B Sandbox for {raw_idea[:40]}...")
 
@@ -650,6 +685,9 @@ async def iterate_build_endpoint(
             .eq("id", workspace_id)
             .execute()
         )
+
+        # 4. PUSH MILESTONE SNAPSHOT
+        await push_milestone_snapshot(workspace_id, "MVP Iteration Completed")
 
         # Log activity
         await add_activity_log(workspace_id, "MVP Iterated", f"Prompt: {body.user_prompt[:50]}...")
@@ -732,6 +770,9 @@ async def iterate_build_next_phase_endpoint(
         phase_name = roadmap[current_phase_index].get("phase_name", "Unknown")
         await add_activity_log(workspace_id, "Roadmap Phase Executed", f"Phase: {phase_name}")
 
+        # PUSH MILESTONE SNAPSHOT
+        await push_milestone_snapshot(workspace_id, f"Roadmap Phase Completed: {phase_name}")
+
         # 4. Return updated workspace
         db_response = await db_execute(
             lambda: supabase.table("workspaces")
@@ -800,6 +841,9 @@ async def run_vc_endpoint(
             .eq("id", workspace_id)
             .execute()
         )
+
+        # PUSH MILESTONE SNAPSHOT
+        await push_milestone_snapshot(workspace_id, "VC Analysis Completed")
 
         # Log activity
         await add_activity_log(workspace_id, "VC Pitch Completed", f"Score: {result.get('vc_score', 0)}%")
@@ -910,6 +954,9 @@ async def run_vc_pivot_endpoint(
             .eq("id", workspace_id)
             .execute()
         )
+
+        # PUSH MILESTONE SNAPSHOT
+        await push_milestone_snapshot(workspace_id, "Pivot Market Research Completed")
 
         db_response = await db_execute(
             lambda: supabase.table("workspaces")
@@ -1074,6 +1121,9 @@ async def rewrite_idea(
             .eq("id", workspace_id)
             .execute()
         )
+
+        # PUSH MILESTONE SNAPSHOT
+        await push_milestone_snapshot(workspace_id, "Idea Refined by AI")
 
         # Log activity
         await add_activity_log(workspace_id, "Idea Refined", f"Instruction: {body.instruction[:50]}...")
@@ -1242,6 +1292,9 @@ async def accept_pivot(
 
         # Log activity
         await add_activity_log(workspace_id, "Pivot Accepted", f"New Idea: {body.raw_idea[:50]}...")
+
+        # PUSH MILESTONE SNAPSHOT
+        await push_milestone_snapshot(workspace_id, "AI Pivot Research Completed")
 
         workspace_data["idea_history"] = idea_history
         # Fetch updated workspace to include activity_log

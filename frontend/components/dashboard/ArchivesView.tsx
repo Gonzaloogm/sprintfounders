@@ -155,12 +155,12 @@ export const ArchivesView = ({
                                                                         📊 Research: {marketData.viability_score || 0}/100
                                                                     </span>
                                                                 )}
-                                                                {arch && (
+                                                                {arch && arch.roadmap && arch.roadmap.length > 0 && (
                                                                     <span className="inline-flex items-center gap-1 text-[9px] bg-violet-500/10 border border-violet-500/20 text-violet-300 px-1.5 py-0.5 rounded-md font-bold uppercase tracking-wide">
                                                                         📐 Architect
                                                                     </span>
                                                                 )}
-                                                                {design && (
+                                                                {design && design.theme_name && (
                                                                     <span className="inline-flex items-center gap-1 text-[9px] bg-pink-500/10 border border-pink-500/20 text-pink-300 px-1.5 py-0.5 rounded-md font-bold uppercase tracking-wide">
                                                                         🎨 UI/UX
                                                                     </span>
@@ -257,7 +257,7 @@ export const ArchivesView = ({
                                                         )}
 
                                                         {/* PRODUCT ARCHITECTURE */}
-                                                        {arch && (
+                                                        {arch?.roadmap?.length > 0 && (
                                                             <AccordionItem value="architecture" className="border border-white/5 rounded-xl overflow-hidden bg-surface-dark/20 backdrop-blur-sm">
                                                                 <AccordionTrigger className="px-4 py-3 hover:no-underline hover:bg-white/[0.02]">
                                                                     <div className="flex items-center gap-2">
@@ -314,7 +314,7 @@ export const ArchivesView = ({
                                                         )}
 
                                                         {/* UI/UX DESIGN */}
-                                                        {design && (
+                                                        {design?.theme_name && (
                                                             <AccordionItem value="uiux" className="border border-white/5 rounded-xl overflow-hidden bg-surface-dark/20 backdrop-blur-sm">
                                                                 <AccordionTrigger className="px-4 py-3 hover:no-underline hover:bg-white/[0.02]">
                                                                     <div className="flex items-center gap-2">
