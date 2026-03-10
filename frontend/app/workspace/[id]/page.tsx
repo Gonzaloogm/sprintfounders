@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import Header from "@/components/dashboard/Header";
 import SprintBoard from "@/components/dashboard/SprintBoard";
 import E2BTerminal from "@/components/dashboard/E2BTerminal";
@@ -43,6 +43,7 @@ const SettingsView = () => (
 );
 
 export default function WorkspacePage() {
+    const sprintBoardRef = useRef<{ handleCopy: () => void; handleExport: () => void } | null>(null);
     const params = useParams();
     const id = params?.id as string;
 
@@ -560,7 +561,11 @@ export default function WorkspacePage() {
                 name={workspace?.name as string | undefined}
                 activeTab={activeTab}
                 isBusy={isWorkspaceBusy || isResearching || isArchitecting || isCFOing || isVCing}
+                isRightPanelOpen={isDeliverablesOpen}
+                onToggleRightPanel={() => setIsDeliverablesOpen(!isDeliverablesOpen)}
                 onChangeTab={setActiveTab}
+                onCopy={() => sprintBoardRef.current?.handleCopy()}
+                onExport={() => sprintBoardRef.current?.handleExport()}
                 onUpdateName={async (newName) => {
                     setWorkspace((prev: Record<string, unknown> | null) => prev ? { ...prev, name: newName } : null);
                     try {
@@ -597,6 +602,7 @@ export default function WorkspacePage() {
 
                     {activeTab === "sprint_board" && activeAgentName !== "Dashboard" && (
                         <SprintBoard
+                            ref={sprintBoardRef}
                             workspaceId={id}
                             workspaceName={workspace?.name as string | undefined}
                             rawIdea={workspace?.raw_idea as string | undefined}

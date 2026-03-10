@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, forwardRef, useImperativeHandle } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { AlertTriangle, ShieldCheck, TrendingUp } from "lucide-react";
 import CFOView from "./CFOView";
@@ -301,40 +301,41 @@ function ViabilityGate({
 
 // ─── Main SprintBoard ────────────────────────────────────────────────────────
 
-export default function SprintBoard({
-    workspaceId,
-    workspaceName,
-    rawIdea,
-    marketResearch,
-    productArchitecture,
-    financialModel,
-    vcAnalysis,
-    uiUXDesign,
-    builderData,
-    ideaHistory = [],
-    isResearching,
-    isArchitecting,
-    isUIUXing,
-    isCFOing,
-    isVCing,
-    isBuilding,
-    activeAgentName,
-    onChangeAgentName,
-    onRunResearch,
-    onRunArchitect,
-    onRunUIUX,
-    onRunCFO,
-    onRunVC,
-    onRunVCPivot,
-    onRunBuild,
-    onFixBuild,
-    onRunIteration,
-    onRunNextPhase,
-    onUpdateWorkspace,
-    onCancelResearch,
-    onStopCurrentAgent,
-    setIsWorkspaceBusy,
-}: SprintBoardProps) {
+const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
+    const {
+        workspaceId,
+        workspaceName,
+        rawIdea,
+        marketResearch,
+        productArchitecture,
+        financialModel,
+        vcAnalysis,
+        uiUXDesign,
+        builderData,
+        ideaHistory = [],
+        isResearching,
+        isArchitecting,
+        isUIUXing,
+        isCFOing,
+        isVCing,
+        isBuilding,
+        activeAgentName,
+        onChangeAgentName,
+        onRunResearch,
+        onRunArchitect,
+        onRunUIUX,
+        onRunCFO,
+        onRunVC,
+        onRunVCPivot,
+        onRunBuild,
+        onFixBuild,
+        onRunIteration,
+        onRunNextPhase,
+        onUpdateWorkspace,
+        onCancelResearch,
+        onStopCurrentAgent,
+        setIsWorkspaceBusy,
+    } = props;
     const [messageDraft, setMessageDraft] = useState("");
     const [isDebating] = useState(true);
     const textareaRef = React.useRef<HTMLTextAreaElement>(null);
@@ -560,6 +561,11 @@ export default function SprintBoard({
         URL.revokeObjectURL(url);
     };
 
+    useImperativeHandle(ref, () => ({
+        handleCopy: () => handleCopyMarkdown(),
+        handleExport: () => handleExport(),
+    }));
+
     const isFullReanalyzing = isAcceptingPivot;
     const isPivoting = isRefining;
     const isInitialLoading = isResearching && (!marketResearch || !marketResearch.icp);
@@ -572,37 +578,9 @@ export default function SprintBoard({
         <main className="flex-1 flex flex-col bg-background-dark relative min-h-0">
             <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none" />
 
-            {/* Header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-border-dark bg-surface-dark/80 backdrop-blur-sm z-10 sticky top-0">
-                <div>
-                    <h2 className="text-white text-xl font-bold leading-tight flex items-center gap-2">
-                        <span className={`material-symbols-outlined text-[20px] ${isProcessing ? 'text-red-500 animate-pulse' : 'text-green-500'}`}>
-                            fiber_manual_record
-                        </span>
-                        {isResearching ? "Analyzing Market..." : isArchitecting ? "Architecting MVP..." : isCFOing ? "Modeling Finances..." : isVCPivoting ? "Pivoting via VC..." : isVCing ? "Pitching to VC..." : "Sprint Board"}
-                    </h2>
-                    <p className="text-slate-400 text-sm mt-1">
-                        {isProcessing ? "LangGraph Node Execution" : "HITL Pipeline: Research → Architect → CFO → VC → UI/UX → Builder → Launch"}
-                    </p>
-                </div>
-                <div className="flex gap-2">
-                    <button
-                        onClick={handleCopyMarkdown}
-                        className={`p-2 rounded-lg transition-all duration-300 ${isCopied ? 'text-green-400 bg-green-500/10' : 'text-slate-400 hover:text-white hover:bg-white/10'}`}
-                        title="Copy Sprint as Markdown"
-                    >
-                        <span className="material-symbols-outlined">
-                            {isCopied ? 'check' : 'content_copy'}
-                        </span>
-                    </button>
-                    <button onClick={handleExport} className="p-2 text-slate-400 hover:text-white hover:bg-white/10 rounded-lg transition-colors" title="Export Sprint as Markdown">
-                        <span className="material-symbols-outlined">download</span>
-                    </button>
-                </div>
-            </div>
 
             {/* Content Area */}
-            <div className="flex-1 overflow-y-auto p-6 pb-24 space-y-6 flex flex-col relative w-full">
+            <div className="flex-1 overflow-y-auto px-6 pt-0 pb-24 space-y-6 flex flex-col relative w-full">
 
                 {isInitialLoading || isFullReanalyzing ? (
                     <div className="flex-1 flex flex-col items-center justify-center opacity-70 animate-in fade-in zoom-in-95 duration-500">
@@ -857,4 +835,6 @@ export default function SprintBoard({
             )}
         </main >
     );
-}
+});
+
+export default SprintBoard;

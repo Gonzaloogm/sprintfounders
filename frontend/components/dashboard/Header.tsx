@@ -4,15 +4,31 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
+import { Copy, Download, PanelRightOpen, PanelRight } from 'lucide-react';
+
 interface HeaderProps {
     name?: string;
     activeTab?: string;
     isBusy?: boolean;
+    isRightPanelOpen?: boolean;
+    onToggleRightPanel?: () => void;
     onChangeTab?: (tab: string) => void;
     onUpdateName?: (newName: string) => void;
+    onCopy?: () => void;
+    onExport?: () => void;
 }
 
-export default function Header({ name, activeTab = 'sprint_board', isBusy = false, onChangeTab, onUpdateName }: HeaderProps) {
+export default function Header({
+    name,
+    activeTab = 'sprint_board',
+    isBusy = false,
+    isRightPanelOpen = false,
+    onToggleRightPanel,
+    onChangeTab,
+    onUpdateName,
+    onCopy,
+    onExport
+}: HeaderProps) {
     const router = useRouter();
     const [isCreating, setIsCreating] = useState(false);
 
@@ -139,7 +155,34 @@ export default function Header({ name, activeTab = 'sprint_board', isBusy = fals
             </div>
 
             {/* Right Section */}
-            <div className="flex flex-1 justify-end gap-6 items-center">
+            <div className="flex flex-1 justify-end gap-3 items-center">
+                {/* Global Actions */}
+                <div className="flex items-center gap-1 mr-2 bg-background-dark/30 p-1 rounded-lg border border-border-dark/50">
+                    <button
+                        onClick={onCopy}
+                        className="p-1.5 text-slate-400 hover:text-white hover:bg-white/5 rounded-md transition-all active:scale-95"
+                        title="Copy Roadmap (MD)"
+                    >
+                        <Copy className="size-4" />
+                    </button>
+                    <button
+                        onClick={onExport}
+                        className="flex items-center gap-2 px-2 py-1.5 text-slate-400 hover:text-white hover:bg-white/5 rounded-md transition-all active:scale-95"
+                        title="Download Project (MD)"
+                    >
+                        <Download className="size-4" />
+                        <span className="text-[10px] font-bold uppercase tracking-wider">Download</span>
+                    </button>
+                    <div className="w-px h-3 bg-border-dark mx-1" />
+                    <button
+                        onClick={onToggleRightPanel}
+                        className={`p-1.5 transition-all rounded-md active:scale-95 ${isRightPanelOpen ? 'text-primary bg-primary/10' : 'text-slate-400 hover:text-white hover:bg-white/5'}`}
+                        title={isRightPanelOpen ? "Close Side Panel" : "Open Side Panel"}
+                    >
+                        {isRightPanelOpen ? <PanelRightOpen className="size-4" /> : <PanelRight className="size-4" />}
+                    </button>
+                </div>
+
                 {/* New Sprint Button */}
                 <button
                     onClick={handleCreateSprint}
