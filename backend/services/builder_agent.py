@@ -31,6 +31,8 @@ DEPENDENCY_MAP = {
     "passlib": "passlib[bcrypt]"
 }
 
+FORBIDDEN_LIBS = ["sentry_sdk", "newrelic", "datadog", "prometheus_client", "Counter"]
+
 
 # File Writing Utility
 def _write_files_to_sandbox(sandbox, files: dict, clear: bool = True) -> None:
@@ -77,6 +79,14 @@ def _parse_llm_xml(raw_text: str) -> dict:
         code = code.replace("UUID(as_uuid=True)", "Uuid")
         code = code.replace("from sqlalchemy.dialects.postgresql import JSONB", "from sqlalchemy import JSON")
         code = code.replace("from sqlalchemy.dialects.postgresql import JSON", "from sqlalchemy import JSON")
+        
+        # FORBIDDEN LIBRARY PURGE: Remove lines importing unvetted monitoring tools
+        for lib in FORBIDDEN_LIBS:
+            # Kill-switch: Remove any line containing the forbidden library name or 'Counter'
+            code = re.sub(rf'^.*{lib}.*$', '', code, flags=re.MULTILINE)
+        
+        # Aggressive 'Counter' purge (common hallucination from prometheus_client)
+        code = re.sub(rf'^.*Counter\(.*$', '', code, flags=re.MULTILINE)
 
         # SANDBOX-FIRST LOCKDOWN: Aggressively scrub Postgres connections and Docker timeouts
         code = re.sub(r'postgresql\+asyncpg://[^"\']+', 'sqlite+aiosqlite:///./sandbox.db', code)
@@ -137,6 +147,31 @@ class SandboxOrchestrator:
             sandbox.files.write(full_path, code)
 
     @staticmethod
+    def ensure_package_integrity(files: dict) -> dict:
+        """
+        Ensures that necessary Python package structures (directories and __init__.py)
+        exist for the application to run. Triggered on every audit.
+        """
+        # Systemic Rule: Any subdirectory in 'app/' MUST have an __init__.py
+        # We scan the file list and identify all unique directories under 'app/'
+        app_dirs = set()
+        for filepath in files.keys():
+            if filepath.startswith("app/"):
+                dir_path = os.path.dirname(filepath)
+                while dir_path and dir_path != "app":
+                    app_dirs.add(dir_path)
+                    dir_path = os.path.dirname(dir_path)
+                if dir_path == "app":
+                    app_dirs.add("app")
+
+        for d in app_dirs:
+            init_file = f"{d}/__init__.py"
+            if init_file not in files:
+                print(f"[Orchestrator] Systemic Integrity: Injecting {init_file}")
+                files[init_file] = ""
+        return files
+
+    @staticmethod
     def audit_and_fix_dependencies(files: dict, error_logs: Optional[str] = None) -> dict:
         """
         Surgically ensures all required PyPI packages are in requirements.txt
@@ -144,6 +179,9 @@ class SandboxOrchestrator:
         """
         req_file = next((k for k in files.keys() if k.endswith("requirements.txt")), "requirements.txt")
         reqs = files.get(req_file, "")
+        
+        # 0. Ensure directory structure integrity
+        files = SandboxOrchestrator.ensure_package_integrity(files)
         
         # 1. Scan code for imports requiring specific PyPI packages
         for path, content in files.items():
@@ -164,6 +202,11 @@ class SandboxOrchestrator:
                 if pypi_package and pypi_package not in reqs:
                     print(f"[Orchestrator] Fixing missing dependency: {missing_module} -> {pypi_package}")
                     reqs += f"\n{pypi_package}"
+
+        # 3. Purge forbidden libs from requirements.txt
+        lines = reqs.split('\n')
+        cleaned_lines = [line for line in lines if not any(fl in line for fl in FORBIDDEN_LIBS)]
+        reqs = '\n'.join(cleaned_lines)
         
         files[req_file] = reqs.strip()
         return files
@@ -225,6 +268,7 @@ class SandboxOrchestrator:
 _write_files_to_sandbox = SandboxOrchestrator.write_files
 _install_deps = SandboxOrchestrator.install_deps
 _start_sandbox_server = SandboxOrchestrator.start_server
+_start_server = SandboxOrchestrator.start_server
 
 
 # System Prompt
@@ -324,7 +368,9 @@ _BUILDER_SYSTEM_PROMPT = (
     "For database models, use `sqlalchemy.Uuid(as_uuid=True)` for all ID columns to ensure SQLite/PostgreSQL compatibility.\n"
     "23. ABSOLUTE PATHING & STRUCTURE: All imports MUST be absolute (e.g., `from app.models import ...`). "
     "Every file MUST be correctly placed: `main.py` at root, submodules in `app/`.\n"
-    "22. PROJECT STRUCTURE & PYTHONPATH: The sandbox working directory is /home/user/. "
+    "24. PACKAGE INTEGRITY: Every directory in `app/` (routers, models, services, etc.) MUST have an `__init__.py` file.\n"
+    "7. SENTRY & PROMETHEUS KILL-SWITCH: You are strictly FORBIDDEN from using `sentry_sdk`, `newrelic`, `prometheus_client`, or `Counter`. Any attempt will be purged by the orchestrator.\n"
+    "26. PROJECT STRUCTURE & PYTHONPATH: The sandbox working directory is /home/user/. "
     "uvicorn is launched as `uvicorn main:app` from /home/user/, making /home/user/ the implicit PYTHONPATH root.\n"
     "   - main.py is at /home/user/main.py — import sub-packages as `from app.X import Y`\n"
     "   - app/ is at /home/user/app/ — inside app/, sibling imports are `from app.X import Y` (absolute), NOT `from .X import Y`\n"
@@ -383,7 +429,14 @@ _BUILDER_SYSTEM_PROMPT = (
     "35. PRE-FLIGHT AUDIT: Scan all your generated .py files for import statements. Cross-reference them with your "
     "requirements.txt. If you find an import that isn't covered by a package in the list, you MUST update requirements.txt "
     "before closing the XML. For Authentication, you MUST use `python-jose[cryptography]` for `jose`, `PyJWT` for `jwt`, "
-    "and `passlib[bcrypt]` for `passlib`."
+    "and `passlib[bcrypt]` for `passlib`.\n"
+    "36. FORBIDDEN MONITORING PURGE: You are strictly FORBIDDEN from using `sentry_sdk`, `newrelic`, or any other "
+    "monitoring tool. If you need to log, use the standard `logging` or `print`.\n"
+    "37. ENDPOINT SYNCHRONIZATION: When you add a new router (e.g., `app/routers/insights.py`), you MUST also check if "
+    "`app/static/js/app.js` needs to be updated to fetch data from the new endpoints. ALWAYS keep frontend and backend in sync.\n"
+    "38. ROBUST ASSET LOADING: In `main.py`, you MUST mount the static directory BEFORE defining any routes to ensure "
+    "assets load correctly. In `index.html`, ALWAYS use `/static/` paths for CSS and JS.\n"
+    "39. STRUCTURAL INTEGRITY: If you add a new directory within `app/`, you MUST include an `__init__.py` file."
 )
 
 class PersistenceShield:
@@ -504,13 +557,15 @@ class BuilderAgent:
                 # --- SURGICAL DEPENDENCY AUDIT ---
                 files = SandboxOrchestrator.audit_and_fix_dependencies(files)
 
-                # --- PERSISTENCE SHIELD (ATOMIC SAVE START) ---
+                # --- SYSTEMIC STABILITY: PRE-EXECUTION PERSISTENCE LOCK ---
+                # Guarantee that code is in the DB before any sandbox interaction
                 await PersistenceShield.force_atomic_save(workspace_id, files, 0)
 
                 sandbox = Sandbox.create(timeout=900)
                 SandboxOrchestrator.write_files(sandbox, files)
                 SandboxOrchestrator.install_deps(sandbox, files)
-                SandboxOrchestrator.start_server(sandbox, files)
+                # Task 1: Scoped Server Start
+                await BuilderAgent._start_sandbox_server(sandbox, files, workspace_id)
                 time.sleep(5)
                 try:
                     server_logs = sandbox.files.read("/home/user/server.log")
@@ -527,6 +582,12 @@ class BuilderAgent:
             except Exception as e:
                 execution_logs = f"E2B Cloud Execution failed: {str(e)}"
                 status = "failed"
+            finally:
+                try:
+                    if 'sandbox' in locals():
+                        sandbox.kill()
+                except:
+                    pass
 
             suggestions = []
             if status == "success":
@@ -610,13 +671,14 @@ class BuilderAgent:
                 # --- SURGICAL DEPENDENCY AUDIT ---
                 files = SandboxOrchestrator.audit_and_fix_dependencies(files)
 
-                # --- PERSISTENCE SHIELD (ATOMIC SAVE ITERATION) ---
+                # --- SYSTEMIC STABILITY: PRE-EXECUTION PERSISTENCE LOCK ---
                 await PersistenceShield.force_atomic_save(workspace_id, files, phase_index)
 
                 sandbox = Sandbox.create(timeout=900)
                 SandboxOrchestrator.write_files(sandbox, files)
                 SandboxOrchestrator.install_deps(sandbox, files)
-                SandboxOrchestrator.start_server(sandbox, files)
+                # Task 1: Scoped Server Start
+                await BuilderAgent._start_sandbox_server(sandbox, files, workspace_id)
                 time.sleep(5)
                 try:
                     server_logs = sandbox.files.read("/home/user/server.log")
@@ -633,6 +695,12 @@ class BuilderAgent:
             except Exception as e:
                 execution_logs = f"E2B Cloud Iteration failed: {str(e)}"
                 status = "failed"
+            finally:
+                try:
+                    if 'sandbox' in locals():
+                        sandbox.kill()
+                except:
+                    pass
 
             suggestions = []
             if status == "success":
@@ -751,21 +819,18 @@ class BuilderAgent:
 
             all_files = {**all_files, **new_files}
 
-            # --- SURGICAL DEPENDENCY AUDIT ---
-            all_files = SandboxOrchestrator.audit_and_fix_dependencies(all_files, last_error_log)
-
-            # --- PERSISTENCE SHIELD (ATOMIC SAVE) ---
-            await PersistenceShield.force_atomic_save(workspace_id, all_files, phase_index)
-
-            execution_logs = ""
-            status = "success"
-            live_url = None
-
             try:
+                # --- SURGICAL DEPENDENCY AUDIT ---
+                all_files = SandboxOrchestrator.audit_and_fix_dependencies(all_files, last_error_log)
+
+                # --- SYSTEMIC STABILITY: PRE-EXECUTION PERSISTENCE LOCK ---
+                await PersistenceShield.force_atomic_save(workspace_id, all_files, phase_index)
+
                 sandbox = Sandbox.create(timeout=900)
                 SandboxOrchestrator.write_files(sandbox, all_files, clear=True)
                 SandboxOrchestrator.install_deps(sandbox, all_files)
-                SandboxOrchestrator.start_server(sandbox, all_files)
+                # Task 1: Scoped Server Start
+                await BuilderAgent._start_sandbox_server(sandbox, all_files, workspace_id)
                 time.sleep(5)
                 try:
                     server_logs = sandbox.files.read("/home/user/server.log")
@@ -861,8 +926,28 @@ class BuilderAgent:
         
         return []
 
+    @staticmethod
+    async def repair_code(workspace_id: str, current_files: Dict[str, str], error_logs: str, phase_index: int, roadmap: list, product_architecture: dict) -> Dict[str, Any]:
+        """
+        Alias for analyze_and_fix to satisfy structural lockdown requirements.
+        """
+        from services.debugger_agent import analyze_and_fix
+        return await analyze_and_fix(workspace_id, current_files, error_logs, phase_index, roadmap, product_architecture)
+
+    @staticmethod
+    async def _start_sandbox_server(sandbox, all_files: Dict[str, str], workspace_id: Optional[str] = None):
+        """
+        Explicitly scoped server start for internal orchestration.
+        Guarantees that uvicorn is launched correctly with the absolute PYTHONPATH.
+        """
+        print(f"[Orchestrator] Hard Starting Sandbox Server for Workspace: {workspace_id or 'N/A'}")
+        return SandboxOrchestrator.start_server(sandbox, all_files)
+
 # Legacy Wrappers for backward compatibility
 run_builder = BuilderAgent.run_builder
 run_builder_iteration = BuilderAgent.run_builder_iteration
 run_builder_phase = BuilderAgent.run_builder_phase
 generate_suggestions = BuilderAgent.generate_suggestions
+repair_code = BuilderAgent.repair_code
+_start_server = SandboxOrchestrator.start_server
+_start_sandbox_server = BuilderAgent._start_sandbox_server

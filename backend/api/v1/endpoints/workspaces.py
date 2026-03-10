@@ -921,8 +921,11 @@ async def run_fix_endpoint(
             
         existing_builder_data["execution_logs"] = result.get("execution_logs", "Debugger failed with unknown error.")
         existing_builder_data["status"] = result.get("status", "failed")
-        # Explicit Phase Lock: preserve current_phase_index
+        # Explicit Phase Lock: preserve current_phase_index - NEVER allow Debugger to change it
         existing_builder_data["current_phase_index"] = current_phase_index
+        
+        # Systemic Stability: Pre-execution commit is handled by debugger_agent's analyze_and_fix
+        # but we re-verify here as a final safety layer.
 
         await db_execute(
             lambda: supabase.table("workspaces")

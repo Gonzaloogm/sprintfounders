@@ -42,13 +42,12 @@ _DEBUGGER_SYSTEM_PROMPT = (
     "10. SANDBOX ORCHESTRATION: The sandbox environment is managed by `SandboxOrchestrator`. Use its methods for file operations, dependency installation, and server startup.\n"
     "11. MULTI-SYMBOL RECONCILIATION: If a failing line contains multiple imports like 'from app.utils.auth import User, get_current_active_user', you MUST split it. If 'User' belongs in models.py and 'get_current_active_user' in auth.py, output two separate correct import lines.\n"
     "12. SERVICE NAMING STANDARD: You MUST use these exact filenames for domain services: app/services/recommendation_engine.py and app/services/prediction_service.py. Never use variants like 'recommendation_service' or 'prediction_engine'.\n"
-    "13. STANDARD LIBRARY MANDATE — NO EXOTIC LIBS: Use ONLY the Python Standard Library (e.g., `import uuid`, `import json`, `import os`). FORBID `uuid-extensions` or non-standard ID libraries.\n"
-    "14. LIVE PREVIEW GUARANTEE: Every `main.py` MUST include this exact root route to prevent 404s in Live Preview:\n"
-    "       @app.get('/')\n"
-    "       async def root():\n"
-    "           return {'status': 'online', 'message': 'Sandbox Ready'}\n"
-    "       This route is required for health checks and must be present after every fix.\n"
-    "15. PYDANTIC & SQLALCHEMY STANDARDS: Use `model_config = {'from_attributes': True}` for Pydantic V2 and `sqlalchemy.Uuid` for all ID columns."
+    "13. STANDARD LIBRARY MANDATE — NO EXOTIC LIBS: Use ONLY the Python Standard Library (e.g., `import uuid`, `import json`, `import os`). FORBID `uuid-extensions`, `sentry_sdk`, `newrelic`, or non-standard ID/monitoring libraries.\n"
+    "14. LIVE PREVIEW GUARANTEE: Every `main.py` MUST include the root route `@app.get('/')` for health checks. You MUST ensure static files are mounted BEFORE routes.\n"
+    "15. PYDANTIC & SQLALCHEMY STANDARDS: Use `model_config = {'from_attributes': True}` for Pydantic V2 and `sqlalchemy.Uuid` for all ID columns.\n"
+    "16. ABSOLUTE IMPORTS: Every import MUST be absolute (e.g., `from app.models import ...`).\n"
+    "17. PACKAGE INTEGRITY: Ensure every directory in `app/` has an `__init__.py` file.\n"
+    "18. NAMEERROR RESOLUTION: If you encounter a `NameError` (e.g., 'X is not defined'), you MUST search for the missing import in the standard library or our own submodules. If it is a third-party library NOT in requirements.txt (e.g., sentry_sdk, Counter), you MUST remove the offending line instead of failing."
 )
 
 async def analyze_and_fix(
