@@ -2,12 +2,12 @@
 
 import React, { useEffect, useState } from "react";
 import Header from "@/components/dashboard/Header";
-import HorizontalAgentNav from "@/components/dashboard/HorizontalAgentNav";
 import SprintBoard from "@/components/dashboard/SprintBoard";
 import E2BTerminal from "@/components/dashboard/E2BTerminal";
 import { useParams } from "next/navigation";
 import { Settings as SettingsIcon } from "lucide-react";
 import { ArchivesView } from "@/components/dashboard/ArchivesView";
+import VerticalAgentSidebar from "@/components/dashboard/VerticalAgentSidebar";
 
 
 const SettingsView = () => (
@@ -114,6 +114,8 @@ export default function WorkspacePage() {
 
         return () => clearTimeout(timeoutId);
     }, [id]);
+
+    const marketResearchStatus = (workspace?.market_research as any)?.icp ? "completed" : "pending";
 
     const researchAbortControllerRef = React.useRef<AbortController | null>(null);
     const architectAbortControllerRef = React.useRef<AbortController | null>(null);
@@ -573,21 +575,20 @@ export default function WorkspacePage() {
                 }}
             />
 
-            {/* Horizontal Pipeline Stepper */}
-            <HorizontalAgentNav
-                isResearching={isResearching}
-                isArchitecting={isArchitecting}
-                isUIUXing={isUIUXing}
-                isCFOing={isCFOing}
-                isVCing={isVCing}
-                isBuilding={isBuilding}
-                activeAgentName={activeAgentName}
-                onChangeAgentName={setActiveAgentName}
-            />
+            <div className="flex flex-1 overflow-hidden relative">
+                <VerticalAgentSidebar
+                    isResearching={isResearching}
+                    isArchitecting={isArchitecting}
+                    isUIUXing={isUIUXing}
+                    isCFOing={isCFOing}
+                    isVCing={isVCing}
+                    isBuilding={isBuilding}
+                    activeAgentName={activeAgentName}
+                    onChangeAgentName={setActiveAgentName}
+                    marketResearchStatus={marketResearchStatus}
+                />
 
-            <div className="flex flex-1 overflow-hidden">
-
-                <div className="flex-1 flex flex-col relative overflow-hidden transition-all duration-300">
+                <div className="flex-1 flex flex-col relative overflow-hidden transition-all duration-300 ml-[60px] w-[calc(100%-60px)]">
 
                     {activeTab === "sprint_board" && (
                         <SprintBoard
