@@ -37,6 +37,7 @@ interface SprintBoardProps {
     onRunVC?: () => void;
     onRunVCPivot?: () => void;
     onRunBuild?: () => void;
+    onFixBuild?: () => void;
     onRunIteration?: (prompt: string) => void;
     onRunNextPhase?: () => void;
     onUpdateWorkspace?: (workspace: any) => void;
@@ -326,6 +327,7 @@ export default function SprintBoard({
     onRunVC,
     onRunVCPivot,
     onRunBuild,
+    onFixBuild,
     onRunIteration,
     onRunNextPhase,
     onUpdateWorkspace,
@@ -785,6 +787,7 @@ export default function SprintBoard({
                         uiUXDesign={uiUXDesign}
                         isBuilding={isBuilding || false}
                         onRunBuild={onRunBuild || (() => { })}
+                        onFixBuild={onFixBuild || (() => { })}
                         onRunIteration={onRunIteration || (() => { })}
                         onRunNextPhase={onRunNextPhase || (() => { })}
                         onStop={onStopCurrentAgent || (() => { })}

@@ -26,6 +26,7 @@ interface MVPBuilderViewProps {
     uiUXDesign?: any;
     isBuilding: boolean;
     onRunBuild: () => void;
+    onFixBuild?: () => void;
     onRunIteration: (prompt: string) => void;
     onRunNextPhase: () => void;
     onStop: () => void;
@@ -38,6 +39,7 @@ export default function MVPBuilderView({
     uiUXDesign,
     isBuilding,
     onRunBuild,
+    onFixBuild,
     onRunIteration,
     onRunNextPhase,
     onStop
@@ -269,13 +271,32 @@ export default function MVPBuilderView({
                                 Stop Cloud Execution
                             </button>
                         ) : !isSuccess ? (
-                            <button
-                                onClick={onRunBuild}
-                                className="px-8 py-4 bg-amber-600 hover:bg-amber-500 text-white font-bold rounded-2xl shadow-xl shadow-amber-500/20 transition-all active:scale-[0.98] flex items-center gap-3 group"
-                            >
-                                <span className="material-symbols-outlined text-[24px] group-hover:rotate-12 transition-transform">rocket_launch</span>
-                                {hasResults ? "Rebuild MVP Sandbox" : "Start MVP Build"}
-                            </button>
+                            builderData?.status === "failed" ? (
+                                <div className="flex gap-4">
+                                    <button
+                                        onClick={onFixBuild}
+                                        className="px-6 py-3 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl shadow-lg shadow-blue-500/20 transition-all flex items-center gap-2"
+                                    >
+                                        <span className="material-symbols-outlined text-[20px]">healing</span>
+                                        Fix Problems
+                                    </button>
+                                    <button
+                                        onClick={onRunBuild}
+                                        className="px-6 py-3 bg-transparent border-2 border-red-500/50 hover:bg-red-500/10 text-red-500 font-bold rounded-xl transition-all flex items-center gap-2"
+                                    >
+                                        <span className="material-symbols-outlined text-[20px]">delete_forever</span>
+                                        Factory Reset
+                                    </button>
+                                </div>
+                            ) : (
+                                <button
+                                    onClick={onRunBuild}
+                                    className="px-8 py-4 bg-amber-600 hover:bg-amber-500 text-white font-bold rounded-2xl shadow-xl shadow-amber-500/20 transition-all active:scale-[0.98] flex items-center gap-3 group"
+                                >
+                                    <span className="material-symbols-outlined text-[24px] group-hover:rotate-12 transition-transform">rocket_launch</span>
+                                    {hasResults ? "Rebuild MVP Sandbox" : "Start MVP Build"}
+                                </button>
+                            )
                         ) : null}
                         {!isBuilding && (
                             <p className="text-[10px] text-slate-600 mt-4 font-mono tracking-wider uppercase">

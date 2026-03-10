@@ -434,6 +434,40 @@ export default function WorkspacePage() {
         }
     };
 
+    const handleFixBuild = async () => {
+        setIsBuilding(true);
+        setIsWorkspaceBusy(true);
+        setActiveAgentName("MVP Builder Agent");
+
+        setWorkspace(prev => prev ? {
+            ...prev,
+            builder_data: {
+                ...((prev.builder_data as any) || {}),
+                status: 'building',
+                execution_logs: 'Debugger Agent analyzing crash logs and applying surgical fixes...'
+            }
+        } : null);
+
+        try {
+            const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/fix`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" }
+            });
+            if (res.ok) {
+                const data = await res.json();
+                setWorkspace(data);
+            } else {
+                const errData = await res.json().catch(() => ({}));
+                console.error("Debugger Fix failed:", errData.detail || "Unknown error");
+            }
+        } catch (error: any) {
+            console.error("Error running Debugger Fix:", error.message || error);
+        } finally {
+            setIsBuilding(false);
+            setIsWorkspaceBusy(false);
+        }
+    };
+
     const handleRunIteration = async (prompt: string) => {
         setWorkspace(prev => prev ? {
             ...prev,
@@ -582,6 +616,7 @@ export default function WorkspacePage() {
                             onRunVC={handleRunVC}
                             onRunVCPivot={handleRunVCPivot}
                             onRunBuild={handleRunBuild}
+                            onFixBuild={handleFixBuild}
                             onRunIteration={handleRunIteration}
                             onRunNextPhase={handleRunNextPhase}
                             onUpdateWorkspace={(workspace) => setWorkspace(workspace)}

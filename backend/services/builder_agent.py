@@ -146,10 +146,13 @@ _BUILDER_SYSTEM_PROMPT = (
     "9. DEPENDENCY RULE: Every phase MUST output a complete, updated requirements.txt inside a <file> tag. "
     "If you add ANY new library (e.g., psycopg2-binary, passlib, httpx), you MUST include it in requirements.txt. "
     "Never assume requirements.txt from a previous phase is complete — always output the full updated list.\n"
-    "10. DEPENDENCY AUDIT: Before outputting requirements.txt, audit EVERY import in all Python files:\n"
+    "10. IMPORT MAPPING RULE & DEPENDENCY AUDIT: Before outputting requirements.txt, audit EVERY import in all Python files. You must remember that some Python libraries have different package names:\n"
+    "   - `import jwt` → PyJWT\n"
+    "   - `import PIL` → Pillow\n"
+    "   - `import sklearn` → scikit-learn\n"
     "   - `EmailStr` → email-validator\n"
     "   - `passlib` → passlib[bcrypt]\n"
-    "   - `python-jose` → python-jose[cryptography]\n"
+    "   - `python-jose` or `jose` → python-jose[cryptography]\n"
     "   - `UploadFile` / `Form` → python-multipart\n"
     "   - SQLAlchemy async → aiosqlite (SQLite) / asyncpg (PostgreSQL) / aiomysql (MySQL)\n"
     "   - `psycopg2` → psycopg2-binary\n"
@@ -250,7 +253,10 @@ _BUILDER_SYSTEM_PROMPT = (
     "34. FORCED RECOVERY MANDATE: If you receive an audit context where Phase 5 (or any later phase) failed, and the files "
     "appear suspiciously empty or missing, you MUST instantly regenerate `app/models.py`, `app/schemas.py`, "
     "`app/crud.py`, and `app/routers/` from the architecture context before proceeding. You must firmly apply "
-    "the `TelemetryDataResponse` fix if required."
+    "the `TelemetryDataResponse` fix if required.\n"
+    "35. PRE-FLIGHT AUDIT: Scan all your generated .py files for import statements. Cross-reference them with your "
+    "requirements.txt. If you find an import that isn't covered by a package in the list, you MUST update requirements.txt "
+    "before closing the XML."
 )
 
 class PersistenceShield:
@@ -613,6 +619,21 @@ async def run_builder_phase(workspace_id: str, current_files: Dict[str, str], ro
 
         # Merge delta files into the full codebase
         all_files = {**all_files, **new_files}
+
+        # --- PHASE 8 DEPENDENCY HOTFIX ---
+        # Automatically inject missing libraries if the LLM uses the wrong package name despite the prompt.
+        req_key = next((k for k in all_files.keys() if k.endswith("requirements.txt")), None)
+        if req_key:
+            reqs = all_files[req_key]
+            for path, content in all_files.items():
+                if path.endswith(".py"):
+                    if "import jwt" in content and "PyJWT" not in reqs:
+                        reqs += "\nPyJWT"
+                    if "passlib" in content and "passlib" not in reqs:
+                        reqs += "\npasslib[bcrypt]"
+                    if ("import jose" in content or "from jose" in content) and "python-jose" not in reqs:
+                        reqs += "\npython-jose[cryptography]"
+            all_files[req_key] = reqs.strip()
 
         # --- PERSISTENCE SHIELD (ATOMIC SAVE) ---
         await PersistenceShield.force_atomic_save(workspace_id, all_files, phase_index)

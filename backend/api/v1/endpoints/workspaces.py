@@ -830,6 +830,111 @@ async def iterate_build_next_phase_endpoint(
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
+# ─── POST /{id}/fix — Run Debugger Agent (Surgical Repair) ─────────
+
+@router.post(
+    "/{workspace_id}/fix",
+    response_model=WorkspaceResponse,
+    summary="Run the Debugger Agent to surgically repair the codebase without resetting phase",
+)
+async def run_fix_endpoint(
+    workspace_id: str = Path(...)
+) -> WorkspaceResponse:
+    """
+    Invokes the Debugger Agent to analyze the last server error logs and patch the code.
+    """
+    from services.debugger_agent import analyze_and_fix
+
+    try:
+        # 1. Fetch current workspace data
+        db_fetch = await db_execute(
+            lambda: supabase.table("workspaces")
+            .select("*")
+            .eq("id", workspace_id)
+            .execute()
+        )
+        if not db_fetch.data:
+            raise HTTPException(status_code=404, detail="Workspace not found")
+
+        workspace = db_fetch.data[0]
+        builder_data = workspace.get("builder_data") or {}
+        current_files = builder_data.get("files") or builder_data.get("generated_code", {})
+        if isinstance(current_files, str):
+            current_files = {"main.py": current_files}
+            
+        current_phase_index = builder_data.get("current_phase_index", 0)
+        last_error_log = builder_data.get("execution_logs", "")
+
+        if builder_data.get("status") != "failed":
+            raise HTTPException(
+                status_code=400,
+                detail="Workspace is not in a failed state. Cannot run debugger."
+            )
+
+        if not last_error_log:
+            raise HTTPException(
+                status_code=400,
+                detail="No error logs available to debug."
+            )
+
+        # Extract Context Bundle for Debugger Awareness
+        product_architecture = workspace.get("product_architecture") or {}
+        roadmap = product_architecture.get("roadmap") or []
+
+        # 2. Run Debugger
+        result = await analyze_and_fix(
+            workspace_id, 
+            current_files, 
+            last_error_log, 
+            current_phase_index,
+            roadmap,
+            product_architecture
+        )
+
+        # 3. Update DB non-destructively
+        existing_builder_data = builder_data.copy()
+        
+        # Merge new incoming files
+        new_incoming = result.get("files", {})
+        if new_incoming:
+            existing_builder_data["files"] = new_incoming
+        else:
+            existing_builder_data["files"] = existing_builder_data.get("files", {})
+            
+        existing_builder_data["execution_logs"] = result.get("execution_logs", "Debugger failed with unknown error.")
+        existing_builder_data["status"] = result.get("status", "failed")
+        # We DO NOT increment current_phase_index
+        existing_builder_data["current_phase_index"] = current_phase_index
+
+        await db_execute(
+            lambda: supabase.table("workspaces")
+            .update({"builder_data": existing_builder_data})
+            .eq("id", workspace_id)
+            .execute()
+        )
+
+        if result.get("status") == "success":
+            await add_activity_log(workspace_id, "Surgical Repair Successful", f"Phase {current_phase_index + 1} fixed.")
+        else:
+            await add_activity_log(workspace_id, "Surgical Repair Failed", f"Phase {current_phase_index + 1} still failing.")
+
+        # 4. Return updated workspace
+        db_response = await db_execute(
+            lambda: supabase.table("workspaces")
+            .select("*")
+            .eq("id", workspace_id)
+            .execute()
+        )
+        return WorkspaceResponse(**db_response.data[0])
+
+    except Exception as exc:
+        if isinstance(exc, HTTPException):
+            raise exc
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
 # ─── POST /{id}/vc — Run VC Simulator (HITL Phase 4) ─────────
 
 @router.post(
