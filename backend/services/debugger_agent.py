@@ -7,21 +7,13 @@ import time
 
 from services.builder_agent import (
     _parse_llm_xml,
-    _write_files_to_sandbox,
-    _install_deps,
-    _start_server,
-    PersistenceShield
+    PersistenceShield,
+    IMPORT_MAP,
+    SandboxOrchestrator,
 )
 
-IMPORT_MAP = {
-    "PyJWT": "jwt",
-    "Pillow": "PIL",
-    "python-jose": "jose",
-    "scikit-learn": "sklearn",
-    "psycopg2-binary": "psycopg2",
-    "python-multipart": "multipart"
-}
-
+# Sanitization is now handled by builder_agent's _parse_llm_xml logic
+# but we keep this as a helper for the debugger specifically if needed.
 def sanitize_imports(code: str) -> str:
     """
     Escudo que corrige automáticamente cuando la IA intenta 
@@ -43,12 +35,20 @@ _DEBUGGER_SYSTEM_PROMPT = (
     "3. You MUST output ONLY the fixed version of the affected file(s) using XML tags: <file path=\"path/to/file.py\">code</file>.\n"
     "4. DO NOT rewrite files that are not broken. DO NOT explain your reasoning outside XML tags.\n"
     "5. If a dependency is missing (e.g., ModuleNotFoundError), output the updated 'requirements.txt' in an XML tag.\n"
-    "6. Apply the IMPORT MAPPING RULE: 'import jwt' -> PyJWT, 'import passlib' -> passlib[bcrypt], 'import jose' -> python-jose[cryptography].\n"
+    "6. Apply the IMPORT MAPPING RULE: 'import jose' -> python-jose[cryptography], 'import jwt' -> PyJWT, 'import passlib' -> passlib[bcrypt].\n"
     "7. MANDATORY EXPORT AUDIT: If an ImportError states 'cannot import name X from Y', you MUST NOT only look at the file that crashed. You MUST open the source file 'Y'. Check if 'X' exists under a different name and fix the import, OR if 'X' is completely missing from 'Y', you MUST implement 'X' inside 'Y' immediately.\n"
     "8. RECURSIVE TRACEBACK RESOLUTION: You must read the Traceback from bottom to top. Resolve the root cause. For example: if the crash stems from a missing 'get_current_active_user', you must go to 'app/utils/auth.py' or similar, implement the standard FastAPI OAuth2 user getter natively, and ensure it is properly exported.\n"
     "9. SECURITY FIXES: Ensure that the functions create_access_token and decode_access_token inside app/utils/auth.py use the 'jwt' module correctly with the ALGORITHM and SECRET_KEY from your config.\n"
-    "10. GLOBAL SYMBOL SEARCH: If an ImportError says 'cannot import name X from Y', DO NOT assume 'X' belongs in 'Y'. First, scan ALL files in the workspace. If you find 'class X' or 'def X' in a DIFFERENT file (e.g., app/models.py), you MUST rewrite the import in the failing file to point to the correct location (e.g., from app.models import X).\n"
-    "11. MULTI-SYMBOL RECONCILIATION: If a failing line contains multiple imports like 'from app.utils.auth import User, get_current_active_user', you MUST split it. If 'User' belongs in models.py and 'get_current_active_user' in auth.py, output two separate correct import lines."
+    "10. SANDBOX ORCHESTRATION: The sandbox environment is managed by `SandboxOrchestrator`. Use its methods for file operations, dependency installation, and server startup.\n"
+    "11. MULTI-SYMBOL RECONCILIATION: If a failing line contains multiple imports like 'from app.utils.auth import User, get_current_active_user', you MUST split it. If 'User' belongs in models.py and 'get_current_active_user' in auth.py, output two separate correct import lines.\n"
+    "12. SERVICE NAMING STANDARD: You MUST use these exact filenames for domain services: app/services/recommendation_engine.py and app/services/prediction_service.py. Never use variants like 'recommendation_service' or 'prediction_engine'.\n"
+    "13. STANDARD LIBRARY MANDATE — NO EXOTIC LIBS: Use ONLY the Python Standard Library (e.g., `import uuid`, `import json`, `import os`). FORBID `uuid-extensions` or non-standard ID libraries.\n"
+    "14. LIVE PREVIEW GUARANTEE: Every `main.py` MUST include this exact root route to prevent 404s in Live Preview:\n"
+    "       @app.get('/')\n"
+    "       async def root():\n"
+    "           return {'status': 'online', 'message': 'Sandbox Ready'}\n"
+    "       This route is required for health checks and must be present after every fix.\n"
+    "15. PYDANTIC & SQLALCHEMY STANDARDS: Use `model_config = {'from_attributes': True}` for Pydantic V2 and `sqlalchemy.Uuid` for all ID columns."
 )
 
 async def analyze_and_fix(
@@ -80,7 +80,16 @@ async def analyze_and_fix(
         f"   - Type Systems: sqlalchemy.Uuid for universal compatibility.\n"
         f"   - Imports: STRICT absolute imports only.\n"
         f"   - Domain Structure: Models in app.models, Schemas in app.schemas, Routers in app.routers/.\n"
-        f"4. GLOBAL FILE TREE: {existing_files_summary}\n"
+        f"4. UI INTEGRATION MANDATE (CRITICAL):\n"
+        f"   - main.py MUST mount static files: app.mount('/static', StaticFiles(directory='app/static'), name='static')\n"
+        f"   - main.py MUST contain a root route for the UI: @app.get('/', response_class=HTMLResponse) returning index.html via Jinja2Templates(directory='app/templates').\n"
+        f"   - app/templates/index.html MUST route scripts/styles via /static/ (e.g. <script src=\"/static/js/app.js\"></script>).\n"
+        f"   - app/static/js/app.js MUST use relative Fetch paths (e.g. fetch('/api/v1/...')). NEVER hardcode 'localhost' or '127.0.0.1'.\n"
+        f"5. LOGICAL AUDIT & 500 ERROR PREVENTION:\n"
+        f"   - DB INITIALIZATION: The app MUST initialize SQLite tables on startup using `Base.metadata.create_all(bind=engine)` in main.py or database.py.\n"
+        f"   - JINJA2 INTEGRITY: If index.html contains `{{{{ variable }}}}`, you MUST ensure `main.py` passes that variable in `TemplateResponse(..., {{'variable': value}})`.\n"
+        f"   - STATIC PATHS: If standard /static/ routes fail in Jinja, use `{{{{ url_for('static', path='/js/app.js') }}}}`.\n"
+        f"6. GLOBAL FILE TREE: {existing_files_summary}\n"
         f"=======================================\n\n"
     )
 
@@ -133,19 +142,8 @@ async def analyze_and_fix(
 
         all_files = {**current_files, **delta_files}
 
-        # DEPENDENCY HOTFIX
-        req_key = next((k for k in all_files.keys() if k.endswith("requirements.txt")), None)
-        if req_key:
-            reqs = all_files[req_key]
-            for path, content in all_files.items():
-                if path.endswith(".py"):
-                    if "import jwt" in content and "PyJWT" not in reqs:
-                        reqs += "\nPyJWT"
-                    if "passlib" in content and "passlib" not in reqs:
-                        reqs += "\npasslib[bcrypt]"
-                    if ("import jose" in content or "from jose" in content) and "python-jose" not in reqs:
-                        reqs += "\npython-jose[cryptography]"
-            all_files[req_key] = reqs.strip()
+        # --- SURGICAL DEPENDENCY AUDIT ---
+        all_files = SandboxOrchestrator.audit_and_fix_dependencies(all_files, error_logs)
 
         await PersistenceShield.force_atomic_save(workspace_id, all_files, phase_index)
 
@@ -155,9 +153,9 @@ async def analyze_and_fix(
         
         try:
             sandbox = Sandbox.create(timeout=900)
-            _write_files_to_sandbox(sandbox, all_files, clear=True)
-            _install_deps(sandbox, all_files)
-            _start_server(sandbox, all_files)
+            SandboxOrchestrator.write_files(sandbox, all_files, clear=False)
+            SandboxOrchestrator.install_deps(sandbox, all_files)
+            SandboxOrchestrator.start_server(sandbox, all_files)
             time.sleep(5)
             try:
                 server_logs = sandbox.files.read("/home/user/server.log")

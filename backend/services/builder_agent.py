@@ -15,6 +15,23 @@ from typing import Dict, Any, Optional, List
 from core.database import supabase, db_execute
 
 
+IMPORT_MAP = {
+    "PyJWT": "jwt",
+    "Pillow": "PIL",
+    "python-jose": "jose",
+    "scikit-learn": "sklearn",
+    "psycopg2-binary": "psycopg2",
+    "python-multipart": "multipart",
+    "passlib": "passlib"
+}
+
+DEPENDENCY_MAP = {
+    "jose": "python-jose[cryptography]",
+    "jwt": "PyJWT",
+    "passlib": "passlib[bcrypt]"
+}
+
+
 # File Writing Utility
 def _write_files_to_sandbox(sandbox, files: dict, clear: bool = True) -> None:
     """Writes each file to its own absolute path. If clear=True, wipes /home/user/ first (Phase 0 only)."""
@@ -68,6 +85,16 @@ def _parse_llm_xml(raw_text: str) -> dict:
         code = code.replace("depends_on:\n      - db\n", "")
         code = code.replace("depends_on:\n      db:\n        condition: service_healthy\n", "")
 
+        # INDENTATION GUARD: Fix Pydantic V2 model_config indentation if corrupted or at wrong level
+        if "model_config = ConfigDict(" in code:
+            # Multi-line match for common pydantic indentation error
+            code = re.sub(r'([ \t]*)model_config = ConfigDict\(', r'    model_config = ConfigDict(', code)
+
+        # Enforce IMPORT_MAP module names in code
+        for pkg, mod in IMPORT_MAP.items():
+            code = code.replace(f"import {pkg}", f"import {mod}")
+            code = code.replace(f"from {pkg}", f"from {mod}")
+
         # Fix common AI 'Depends' type hint mistake
         code = code.replace(": Depends =", " =")
         code = code.replace(":Depends=", " =")
@@ -85,37 +112,119 @@ def _parse_llm_xml(raw_text: str) -> dict:
     return files
 
 
-# Install + Start Helpers
-def _install_deps(sandbox, files: dict) -> None:
-    paths = list(files.keys())
-    req_file = next((p for p in paths if p.endswith("requirements.txt")), None)
-    pkg_file = next((p for p in paths if p.split("/")[-1] == "package.json"), None)
+# ─── Sandbox Orchestrator ───────────────────────────────────────────────────
 
-    if req_file:
-        abs_req = f"/home/user/{req_file.lstrip('/')}"
-        r = sandbox.commands.run(f"pip install -r {abs_req} -q", timeout=180)
-        print(f"[Sandbox] pip install -r {abs_req} exit={r.exit_code}")
-    elif pkg_file:
-        abs_dir = os.path.dirname(f"/home/user/{pkg_file.lstrip('/')}")
-        r = sandbox.commands.run(f"cd {abs_dir} && npm install --legacy-peer-deps", timeout=180)
-        print(f"[Sandbox] npm install in {abs_dir} exit={r.exit_code}")
+class SandboxOrchestrator:
+    """
+    Handles file writing, dependency installation, and server orchestration 
+    within the E2B Sandbox. Encapsulates all side-effects.
+    """
 
+    @staticmethod
+    def write_files(sandbox, files: dict, clear: bool = True) -> None:
+        """Writes each file to its own absolute path."""
+        if clear:
+            sandbox.commands.run("rm -rf /home/user/* /home/user/.[!.]*", timeout=10)
+        for filepath, code in files.items():
+            if not isinstance(code, str):
+                code = str(code)
+            clean_path = filepath.lstrip("/")
+            full_path = f"/home/user/{clean_path}"
+            dir_name = os.path.dirname(full_path)
+            if dir_name and dir_name != "/home/user":
+                sandbox.commands.run(f"mkdir -p {dir_name}", timeout=10)
+            print(f"[Sandbox] Writing {full_path} ({len(code)} chars)")
+            sandbox.files.write(full_path, code)
 
-def _start_server(sandbox, files: dict) -> None:
-    paths = list(files.keys())
-    if any("package.json" in p for p in paths):
-        pkg = files.get("package.json", "")
-        if "next" in pkg.lower():
-            cmd = "cd /home/user && PORT=8000 npm run dev > /home/user/server.log 2>&1"
+    @staticmethod
+    def audit_and_fix_dependencies(files: dict, error_logs: Optional[str] = None) -> dict:
+        """
+        Surgically ensures all required PyPI packages are in requirements.txt
+        based on both code imports and server error logs.
+        """
+        req_file = next((k for k in files.keys() if k.endswith("requirements.txt")), "requirements.txt")
+        reqs = files.get(req_file, "")
+        
+        # 1. Scan code for imports requiring specific PyPI packages
+        for path, content in files.items():
+            if not path.endswith(".py"):
+                continue
+            for module_name, pypi_package in DEPENDENCY_MAP.items():
+                if f"import {module_name}" in content or f"from {module_name}" in content:
+                    if pypi_package not in reqs:
+                        reqs += f"\n{pypi_package}"
+        
+        # 2. Analyze error logs for ModuleNotFoundError
+        if error_logs:
+            # Match ModuleNotFoundError: No module named 'jose'
+            match = re.search(r"ModuleNotFoundError: No module named ['\"]([^'\"]+)['\"]", error_logs)
+            if match:
+                missing_module = match.group(1)
+                pypi_package = DEPENDENCY_MAP.get(missing_module)
+                if pypi_package and pypi_package not in reqs:
+                    print(f"[Orchestrator] Fixing missing dependency: {missing_module} -> {pypi_package}")
+                    reqs += f"\n{pypi_package}"
+        
+        files[req_file] = reqs.strip()
+        return files
+
+    @staticmethod
+    def install_deps(sandbox, files: dict) -> None:
+        """Audits and installs dependencies with a strict whitelist firewall."""
+        paths = list(files.keys())
+        req_file = next((p for p in paths if p.endswith("requirements.txt")), None)
+        
+        if req_file:
+            abs_req = f"/home/user/{req_file.lstrip('/')}"
+            req_content = sandbox.files.read(abs_req)
+            
+            # NOTE: We NO LONGER replace pkg with mod in requirements.txt 
+            # as it was causing mapping package names to module names incorrectly.
+                
+            # 2. Infrastructure Firewall: Stripping non-whitelisted or exotic packages
+            whitelist = [
+                "fastapi", "uvicorn", "sqlalchemy", "aiosqlite", "pydantic", 
+                "jinja2", "python-multipart", "PyJWT", "python-dotenv", "passlib", "bcrypt", "python-jose"
+            ]
+            lines = req_content.split("\n")
+            cleaned_lines = []
+            for line in lines:
+                line = line.strip()
+                if not line or line.startswith("#"):
+                    cleaned_lines.append(line)
+                    continue
+                # Basic check: is any whitelisted word in the line?
+                if any(w in line.lower() for w in whitelist):
+                    cleaned_lines.append(line)
+                else:
+                    print(f"[Sandbox Firewall] Rejecting non-whitelisted dependency: {line}")
+                    
+            req_content = "\n".join(cleaned_lines)
+            sandbox.files.write(abs_req, req_content)
+            sandbox.commands.run(f"pip install -r {abs_req} -q", timeout=180)
+
+    @staticmethod
+    def start_server(sandbox, files: dict) -> None:
+        """Orchestrates the server launch for FastAPI/Next.js applications."""
+        paths = list(files.keys())
+        if any("package.json" in p for p in paths):
+            pkg = files.get("package.json", "")
+            if "next" in pkg.lower():
+                cmd = "cd /home/user && PORT=8000 npm run dev > /home/user/server.log 2>&1"
+            else:
+                entry = next((p for p in paths if p.split("/")[-1] in ("index.js", "server.js")), "src/index.js")
+                cmd = f"cd /home/user && node {entry} > /home/user/server.log 2>&1"
         else:
-            entry = next((p for p in paths if p.split("/")[-1] in ("index.js", "server.js")), "src/index.js")
-            cmd = f"cd /home/user && node {entry} > /home/user/server.log 2>&1"
-    elif any(p.endswith("requirements.txt") for p in paths):
-        cmd = "cd /home/user && export PYTHONPATH=$PYTHONPATH:/home/user && uvicorn main:app --host 0.0.0.0 --port 8000 --log-level debug > /home/user/server.log 2>&1"
-    else:
-        cmd = "cd /home/user && export PYTHONPATH=$PYTHONPATH:/home/user && uvicorn main:app --host 0.0.0.0 --port 8000 --log-level debug > /home/user/server.log 2>&1"
-    print(f"[Sandbox] Server: {cmd}")
-    sandbox.commands.run(cmd, background=True)
+            cmd = "cd /home/user && export PYTHONPATH=$PYTHONPATH:/home/user && uvicorn main:app --host 0.0.0.0 --port 8000 --log-level debug > /home/user/server.log 2>&1"
+        
+        print(f"[Sandbox] Server: {cmd}")
+        sandbox.commands.run(cmd, background=True)
+
+
+# Legacy Aliases for compatibility
+_write_files_to_sandbox = SandboxOrchestrator.write_files
+_install_deps = SandboxOrchestrator.install_deps
+_start_sandbox_server = SandboxOrchestrator.start_server
 
 
 # System Prompt
@@ -131,6 +240,10 @@ _BUILDER_SYSTEM_PROMPT = (
     "4. CRITICAL: You MUST include a root GET '/' endpoint that returns an `HTMLResponse`. "
     "This response must contain a complete, modern, and beautiful frontend UI (using Tailwind CSS via CDN and vanilla JavaScript) "
     "that interacts with your API endpoints. The UI should be polished and intuitive.\n"
+    "   - UI INTEGRATION MANDATE: `main.py` MUST mount static files: `app.mount('/static', StaticFiles(directory='app/static'), name='static')`.\n"
+    "   - `main.py` MUST use `Jinja2Templates(directory='app/templates')` to render `index.html` on the root route.\n"
+    "   - Javascript/CSS MUST be routed natively via the mount (e.g. `<script src=\"/static/js/app.js\"></script>`).\n"
+    "   - FETCH PATH RESILIENCE: Frontend Javascript (app.js) MUST use relative URLs (e.g., `fetch('/api/v1/...')`). NEVER hardcode `localhost` or `127.0.0.1`.\n"
     "5. THE APPLICATION MUST BE FULLY SELF-CONTAINED. Include all necessary imports.\n"
     "6. CRITICAL DESIGN ENFORCEMENT: Strictly apply the provided UI/UX Design System to all HTML/CSS. "
     "Use the exact hex colours, typography, and component styles provided.\n"
@@ -201,13 +314,23 @@ _BUILDER_SYSTEM_PROMPT = (
     "   CORRECT: `from app import models`  or  `from app.database import engine`\n"
     "   Relative imports WILL crash with 'ImportError: attempted relative import with no known parent package' "
     "when uvicorn runs the file as a top-level script, not as part of a package.\n"
-    "18. PROJECT STRUCTURE & PYTHONPATH: The sandbox working directory is /home/user/. "
+    "19. STANDARD LIBRARY MANDATE — NO EXOTIC LIBS: You are FORBIDDEN from using non-standard libraries for basic tasks. "
+    "Use ONLY the Python Standard Library (e.g., `import uuid`, `import json`, `import os`). NEVER use extensions like `uuid-extensions`.\n"
+    "20. LIVE PREVIEW GUARANTEE: Every time you generate or update `main.py`, you MUST include a root route `@app.get('/')` "
+    "returning `{'status': 'online', 'phase': 1}`. You MUST also mount the static directory. A 404 on the root URL is a fatal failure.\n"
+    "21. REQUIREMENTS WHITELIST: You are strictly limited to these verified packages in requirements.txt: "
+    "fastapi, uvicorn, sqlalchemy, aiosqlite, pydantic, jinja2, python-multipart, PyJWT, python-dotenv. DO NOT add others.\n"
+    "22. PYDANTIC & SQLALCHEMY STANDARDS: For Pydantic V2, always use `model_config = {'from_attributes': True}`. "
+    "For database models, use `sqlalchemy.Uuid(as_uuid=True)` for all ID columns to ensure SQLite/PostgreSQL compatibility.\n"
+    "23. ABSOLUTE PATHING & STRUCTURE: All imports MUST be absolute (e.g., `from app.models import ...`). "
+    "Every file MUST be correctly placed: `main.py` at root, submodules in `app/`.\n"
+    "22. PROJECT STRUCTURE & PYTHONPATH: The sandbox working directory is /home/user/. "
     "uvicorn is launched as `uvicorn main:app` from /home/user/, making /home/user/ the implicit PYTHONPATH root.\n"
     "   - main.py is at /home/user/main.py — import sub-packages as `from app.X import Y`\n"
     "   - app/ is at /home/user/app/ — inside app/, sibling imports are `from app.X import Y` (absolute), NOT `from .X import Y`\n"
     "   WORKSPACE AUDIT: If you see a relative import (leading dot) in any existing file shown to you, "
     "you MUST output the corrected version of that file with the import converted to absolute form.\n"
-    "19. MANDATORY DEPENDENCY UTILITY (`get_db`): Whenever you generate `app/database.py`, you MUST include "
+    "23. MANDATORY DEPENDENCY UTILITY (`get_db`): Whenever you generate `app/database.py`, you MUST include "
     "the `get_db` dependency provider function so routers can import it. Example:\n"
     "    def get_db():\n"
     "        db = SessionLocal()\n"
@@ -246,8 +369,11 @@ _BUILDER_SYSTEM_PROMPT = (
     "the error logs to fix the current files. NEVER suggest starting over from Phase 1 unless explicitly commanded by the user.\n"
     "31. NETWORK RULE: You must NEVER use `127.0.0.1` or `localhost` in your uvicorn.run() blocks. The app must listen on "
     "`0.0.0.0` to be reachable by the E2B proxy.\n"
-    "32. ROOT ROUTE INSURANCE: If you use FastAPI, you MUST include a root GET '/' endpoint that returns an HTML Welcome "
-    "Message or UI. This is required for health checks.\n"
+    "32. ROOT ROUTE INSURANCE: Every `main.py` MUST include this exact root route to prevent 404s in Live Preview:\n"
+    "       @app.get('/')\n"
+    "       async def root():\n"
+    "           return {'status': 'online', 'message': 'Sandbox Ready'}\n"
+    "       This route is required for health checks and must be present in every iteration.\n"
     "33. ENTRY POINT MANDATE: Your FastAPI application instance (`app = FastAPI()`) MUST reside in a file named exactly "
     "`main.py` located at the root directory. NEVER put the main app instance in a subfolder.\n"
     "34. FORCED RECOVERY MANDATE: If you receive an audit context where Phase 5 (or any later phase) failed, and the files "
@@ -256,7 +382,8 @@ _BUILDER_SYSTEM_PROMPT = (
     "the `TelemetryDataResponse` fix if required.\n"
     "35. PRE-FLIGHT AUDIT: Scan all your generated .py files for import statements. Cross-reference them with your "
     "requirements.txt. If you find an import that isn't covered by a package in the list, you MUST update requirements.txt "
-    "before closing the XML."
+    "before closing the XML. For Authentication, you MUST use `python-jose[cryptography]` for `jose`, `PyJWT` for `jwt`, "
+    "and `passlib[bcrypt]` for `passlib`."
 )
 
 class PersistenceShield:
@@ -292,462 +419,450 @@ class PersistenceShield:
 
 # ─── Builder Function ─────────────────────────────────────────────────────────
 
-async def run_builder(workspace_id: str, raw_idea: str, architecture_data: Dict[str, Any], ui_ux_design: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+class BuilderAgent:
     """
-    Phase 0 only: Generates the project scaffold and Phase 1 files in an E2B Sandbox.
-    Subsequent phases are handled by run_builder_phase.
+    Main orchestrator for code generation and sandbox execution.
+    Handles multi-phase roadmap execution and surgical repairs.
     """
-    api_key = os.getenv("GEMINI_API_KEY")
-    client = genai.Client(api_key=api_key)
 
-    # Extract Phase 0 context only
-    roadmap = architecture_data.get("roadmap", [])
-    phase_0 = roadmap[0] if roadmap else {}
-    phase_name = phase_0.get("phase_name", "Phase 1: Foundation")
-    phase_description = phase_0.get("description", "")
-    key_tasks = phase_0.get("key_tasks", [])
-    tech_stack = architecture_data.get("tech_stack", [])
-    mvp_scope = architecture_data.get("mvp_scope", "")
-    if isinstance(mvp_scope, dict):
-        mvp_scope = mvp_scope.get("summary", str(mvp_scope))
+    @staticmethod
+    async def run_builder(workspace_id: str, raw_idea: str, architecture_data: Dict[str, Any], ui_ux_design: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """
+        Phase 0 only: Generates the project scaffold and Phase 1 files in an E2B Sandbox.
+        """
+        api_key = os.getenv("GEMINI_API_KEY")
+        client = genai.Client(api_key=api_key)
 
-    design_summary = (
-        f"Theme: {ui_ux_design.get('theme_name', 'dark')}, "
-        f"Primary color: {ui_ux_design.get('color_palette', {}).get('primary', '#6366f1')}, "
-        f"Font: {ui_ux_design.get('typography', {}).get('primary_font', 'Inter')}"
-        if ui_ux_design else "Premium dark SaaS aesthetic, Inter font, indigo accent."
-    )
+        roadmap = architecture_data.get("roadmap", [])
+        phase_0 = roadmap[0] if roadmap else {}
+        phase_name = phase_0.get("phase_name", "Phase 1: Foundation")
+        phase_description = phase_0.get("description", "")
+        key_tasks = phase_0.get("key_tasks", [])
+        tech_stack = architecture_data.get("tech_stack", [])
+        mvp_scope = architecture_data.get("mvp_scope", "")
+        if isinstance(mvp_scope, dict):
+            mvp_scope = mvp_scope.get("summary", str(mvp_scope))
 
-    # 1. Prepare Phase 0 Prompt
-    prompt = (
-        f"STARTUP IDEA: {raw_idea}\n\n"
-        f"MVP SCOPE: {mvp_scope}\n\n"
-        f"TECH STACK: {json.dumps(tech_stack)}\n\n"
-        f"UI/UX DESIGN: {design_summary}\n\n"
-        f"=== YOUR CURRENT TASK: {phase_name} ===\n"
-        f"Description: {phase_description}\n\n"
-        f"Task List (implement ALL of these and ONLY these):\n"
-        + "\n".join(f"  - {t}" for t in key_tasks) +
-        f"\n\nCRITICAL SCOPE RULE: Generate ONLY the scaffold and files needed for the above tasks. "
-        f"Do NOT generate the full final application. Keep each file concise and focused. "
-        f"DO NOT add features that are not in the task list above.\n\n"
-        f"Output the file map as a raw JSON object."
-    )
-
-    # 2. Generate Code
-    try:
-        response = await client.aio.models.generate_content(
-            model="gemini-2.0-flash",
-            contents=prompt,
-            config={
-                "system_instruction": _BUILDER_SYSTEM_PROMPT,
-                "temperature": 0.1,
-            },
+        design_summary = (
+            f"Theme: {ui_ux_design.get('theme_name', 'dark')}, "
+            f"Primary color: {ui_ux_design.get('color_palette', {}).get('primary', '#6366f1')}, "
+            f"Font: {ui_ux_design.get('typography', {}).get('primary_font', 'Inter')}"
+            if ui_ux_design else "Premium dark SaaS aesthetic, Inter font, indigo accent."
         )
 
-        if not response.text:
+        prompt = (
+            f"STARTUP IDEA: {raw_idea}\n\n"
+            f"MVP SCOPE: {mvp_scope}\n\n"
+            f"TECH STACK: {json.dumps(tech_stack)}\n\n"
+            f"UI/UX DESIGN: {design_summary}\n\n"
+            f"=== YOUR CURRENT TASK: {phase_name} ===\n"
+            f"Description: {phase_description}\n\n"
+            f"Task List (implement ALL of these and ONLY these):\n"
+            + "\n".join(f"  - {t}" for t in key_tasks) +
+            f"\n\nCRITICAL SCOPE RULE: Generate ONLY the scaffold and files needed for the above tasks. "
+            f"Do NOT generate the full final application. Keep each file concise and focused. "
+            f"DO NOT add features that are not in the task list above.\n\n"
+            f"Output the file map as a raw JSON object."
+        )
+
+        try:
+            response = await client.aio.models.generate_content(
+                model="gemini-2.0-flash",
+                contents=prompt,
+                config={
+                    "system_instruction": _BUILDER_SYSTEM_PROMPT,
+                    "temperature": 0.1,
+                },
+            )
+
+            if not response.text:
+                return {
+                    "generated_code": "",
+                    "execution_logs": "Error: Gemini returned empty response.",
+                    "status": "failed"
+                }
+
+            raw_response = response.text.strip()
+
+            try:
+                files = _parse_llm_xml(raw_response)
+            except ValueError as e:
+                print(f"[run_builder] XML parse failed: {e}")
+                return {
+                    "generated_code": "",
+                    "files": {},
+                    "execution_logs": f"LLM output contained no valid <file> tags. Error: {e}",
+                    "status": "failed",
+                    "suggestions": [],
+                }
+
+            execution_logs = ""
+            status = "success"
+            live_url = None
+
+            try:
+                # --- SURGICAL DEPENDENCY AUDIT ---
+                files = SandboxOrchestrator.audit_and_fix_dependencies(files)
+
+                # --- PERSISTENCE SHIELD (ATOMIC SAVE START) ---
+                await PersistenceShield.force_atomic_save(workspace_id, files, 0)
+
+                sandbox = Sandbox.create(timeout=900)
+                SandboxOrchestrator.write_files(sandbox, files)
+                SandboxOrchestrator.install_deps(sandbox, files)
+                SandboxOrchestrator.start_server(sandbox, files)
+                time.sleep(5)
+                try:
+                    server_logs = sandbox.files.read("/home/user/server.log")
+                except Exception:
+                    server_logs = "(server.log not found)"
+                if "Traceback" in server_logs or "command not found" in server_logs:
+                    execution_logs = f"--- SERVER CRASHED ---\n{server_logs}"
+                    status = "failed"
+                else:
+                    live_url = f"https://{sandbox.get_host(8000)}"
+                    execution_logs = f"--- SERVER RUNNING ---\nLive URL: {live_url}\n\n--- LOGS ---\n{server_logs}"
+                    status = "success"
+
+            except Exception as e:
+                execution_logs = f"E2B Cloud Execution failed: {str(e)}"
+                status = "failed"
+
+            suggestions = []
+            if status == "success":
+                main_code = files.get("main.py", "")
+                suggestions = await BuilderAgent.generate_suggestions(main_code)
+
+            return {
+                "generated_code": files.get("main.py", ""),
+                "files": files,
+                "execution_logs": execution_logs,
+                "status": status,
+                "live_url": live_url,
+                "suggestions": suggestions,
+                "current_phase_index": 1 if status == "success" else 0
+            }
+
+        except Exception as exc:
             return {
                 "generated_code": "",
-                "execution_logs": "Error: Gemini returned empty response.",
+                "execution_logs": f"Builder Agent Error: {str(exc)}",
                 "status": "failed"
             }
 
-        raw_response = response.text.strip()
+    @staticmethod
+    async def run_builder_iteration(workspace_id: str, current_files: Dict[str, str], user_prompt: str, phase_index: int = 0, ui_ux_design: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """
+        Modifies existing codebase based on a user prompt and executes it in a fresh E2B Sandbox.
+        """
+        api_key = os.getenv("GEMINI_API_KEY")
+        client = genai.Client(api_key=api_key)
 
-        try:
-            files = _parse_llm_xml(raw_response)
-        except ValueError as e:
-            print(f"[run_builder] XML parse failed: {e}")
-            return {
-                "generated_code": "",
-                "files": {},
-                "execution_logs": f"LLM output contained no valid <file> tags. Error: {e}",
-                "status": "failed",
-                "suggestions": [],
-            }
+        if isinstance(current_files, str):
+            current_files = {"main.py": current_files}
 
-        # 3. Execute in E2B Sandbox
-        execution_logs = ""
-        status = "success"
-        live_url = None
-
-        try:
-            sandbox = Sandbox.create(timeout=900)
-            _write_files_to_sandbox(sandbox, files)
-            _install_deps(sandbox, files)
-            _start_server(sandbox, files)
-            time.sleep(5)
-            try:
-                server_logs = sandbox.files.read("/home/user/server.log")
-            except Exception:
-                server_logs = "(server.log not found)"
-            if "Traceback" in server_logs or "command not found" in server_logs:
-                execution_logs = f"--- SERVER CRASHED ---\n{server_logs}"
-                status = "failed"
-            else:
-                live_url = f"https://{sandbox.get_host(8000)}"
-                execution_logs = f"--- SERVER RUNNING ---\nLive URL: {live_url}\n\n--- LOGS ---\n{server_logs}"
-                status = "success"
-
-        except Exception as e:
-            execution_logs = f"E2B Cloud Execution failed: {str(e)}"
-            status = "failed"
-
-        # Generate AI suggestions
-        suggestions = []
-        if status == "success":
-            main_code = files.get("main.py", "")
-            suggestions = await generate_suggestions(main_code)
-
-        return {
-            "generated_code": files.get("main.py", ""),  # legacy compat
-            "files": files,
-            "execution_logs": execution_logs,
-            "status": status,
-            "live_url": live_url,
-            "suggestions": suggestions,
-            "current_phase_index": 1 if status == "success" else 0  # next phase is 1
-        }
-
-    except Exception as exc:
-        return {
-            "generated_code": "",
-            "execution_logs": f"Builder Agent Error: {str(exc)}",
-            "status": "failed"
-        }
-
-async def run_builder_iteration(workspace_id: str, current_files: Dict[str, str], user_prompt: str, ui_ux_design: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    """
-    Modifies existing codebase based on a user prompt and executes it in a fresh E2B Sandbox.
-    """
-    api_key = os.getenv("GEMINI_API_KEY")
-    client = genai.Client(api_key=api_key)
-
-    # 1. Prepare Iteration Prompt
-    # If current_files is a string (legacy), convert to dict
-    if isinstance(current_files, str):
-        current_files = {"main.py": current_files}
-
-    iteration_prompt = (
-        f"You are an Expert Full-Stack Python Engineer. Below is the current functional FastAPI codebase as a JSON object.\n\n"
-        f"CURRENT CODEBASE:\n{json.dumps(current_files, indent=2)}\n\n"
-        f"UI/UX DESIGN SYSTEM:\n{json.dumps(ui_ux_design, indent=2) if ui_ux_design else 'Keep existing design or use premium modern SaaS defaults.'}\n\n"
-        f"USER REQUEST FOR MODIFICATION:\n{user_prompt}\n\n"
-        f"Integrate these new features flawlessly into the existing codebase JSON while strictly following the UI/UX Design System. "
-        f"Maintain all existing functionality. Ensure the GET '/' root endpoint in 'main.py' still returns beautiful HTMLResponse.\n"
-        f"OUTPUT ONLY THE RAW JSON OBJECT. DO NOT use markdown code blocks or provide explanations."
-    )
-
-    # 2. Generate Updated Code
-    try:
-        response = await client.aio.models.generate_content(
-            model="gemini-2.0-flash",
-            contents=iteration_prompt,
-            config={
-                "system_instruction": _BUILDER_SYSTEM_PROMPT,
-                "temperature": 0.2,
-            },
+        iteration_prompt = (
+            f"You are an Expert Full-Stack Python Engineer. Below is the current functional FastAPI codebase as a JSON object.\n\n"
+            f"CURRENT CODEBASE:\n{json.dumps(current_files, indent=2)}\n\n"
+            f"UI/UX DESIGN SYSTEM:\n{json.dumps(ui_ux_design, indent=2) if ui_ux_design else 'Keep existing design or use premium modern SaaS defaults.'}\n\n"
+            f"USER REQUEST FOR MODIFICATION:\n{user_prompt}\n\n"
+            f"Integrate these new features flawlessly into the existing codebase JSON while strictly following the UI/UX Design System. "
+            f"Maintain all existing functionality. Ensure the GET '/' root endpoint in 'main.py' still returns beautiful HTMLResponse.\n"
+            f"OUTPUT ONLY THE RAW JSON OBJECT. DO NOT use markdown code blocks or provide explanations."
         )
 
-        if not response.text:
+        try:
+            response = await client.aio.models.generate_content(
+                model="gemini-2.0-flash",
+                contents=iteration_prompt,
+                config={
+                    "system_instruction": _BUILDER_SYSTEM_PROMPT,
+                    "temperature": 0.2,
+                },
+            )
+
+            if not response.text:
+                return {
+                    "generated_code": current_files.get("main.py", ""),
+                    "files": current_files,
+                    "execution_logs": "Error: Gemini returned empty iteration response.",
+                    "status": "failed"
+                }
+
+            raw_response = response.text.strip()
+
+            try:
+                files = _parse_llm_xml(raw_response)
+            except ValueError as e:
+                print(f"[run_builder_iteration] XML parse failed: {e}")
+                return {
+                    "generated_code": current_files.get("main.py", ""),
+                    "files": current_files,
+                    "execution_logs": f"LLM output contained no valid <file> tags. Error: {e}",
+                    "status": "failed",
+                }
+
+            execution_logs = ""
+            status = "success"
+            live_url = None
+
+            try:
+                # --- SURGICAL DEPENDENCY AUDIT ---
+                files = SandboxOrchestrator.audit_and_fix_dependencies(files)
+
+                # --- PERSISTENCE SHIELD (ATOMIC SAVE ITERATION) ---
+                await PersistenceShield.force_atomic_save(workspace_id, files, phase_index)
+
+                sandbox = Sandbox.create(timeout=900)
+                SandboxOrchestrator.write_files(sandbox, files)
+                SandboxOrchestrator.install_deps(sandbox, files)
+                SandboxOrchestrator.start_server(sandbox, files)
+                time.sleep(5)
+                try:
+                    server_logs = sandbox.files.read("/home/user/server.log")
+                except Exception:
+                    server_logs = "(server.log not found)"
+                if "Traceback" in server_logs or "command not found" in server_logs:
+                    execution_logs = f"--- SERVER CRASHED ---\n{server_logs}"
+                    status = "failed"
+                else:
+                    live_url = f"https://{sandbox.get_host(8000)}"
+                    execution_logs = f"--- SERVER RUNNING (Iteration) ---\nLive URL: {live_url}\n\n--- LOGS ---\n{server_logs}"
+                    status = "success"
+
+            except Exception as e:
+                execution_logs = f"E2B Cloud Iteration failed: {str(e)}"
+                status = "failed"
+
+            suggestions = []
+            if status == "success":
+                main_code = files.get("main.py", "")
+                suggestions = await BuilderAgent.generate_suggestions(main_code)
+
+            return {
+                "generated_code": files.get("main.py", ""),
+                "files": files,
+                "execution_logs": execution_logs,
+                "status": status,
+                "live_url": live_url,
+                "suggestions": suggestions,
+                "current_phase_index": 1
+            }
+
+        except Exception as exc:
             return {
                 "generated_code": current_files.get("main.py", ""),
                 "files": current_files,
-                "execution_logs": "Error: Gemini returned empty iteration response.",
+                "execution_logs": f"Iteration Agent Error: {str(exc)}",
                 "status": "failed"
             }
 
-        raw_response = response.text.strip()
+    @staticmethod
+    async def run_builder_phase(workspace_id: str, current_files: Dict[str, str], roadmap: List[Dict[str, Any]], phase_index: int, ui_ux_design: Optional[Dict[str, Any]] = None, last_error_log: Optional[str] = None) -> Dict[str, Any]:
+        """
+        Executes a single phase and strictly evaluates success/failure within an E2B Sandbox.
+        """
+        api_key = os.getenv("GEMINI_API_KEY")
+        client = genai.Client(api_key=api_key)
+
+        phase = roadmap[phase_index]
+        phase_name = phase.get("phase_name", f"Phase {phase_index + 1}")
+        phase_description = phase.get("description", "")
+        key_tasks = phase.get("key_tasks", [])
+        
+        all_files = current_files.copy() if current_files else {}
+
+        if isinstance(current_files, str):
+            current_files = {"main.py": current_files}
+
+        existing_files_summary = "\n".join(f"- {path}" for path in current_files.keys())
+        existing_files_content = ""
+        for name, content in current_files.items():
+            if name in ("requirements.txt", "app/database.py", "main.py", "app/models.py", "app/schemas.py"):
+                existing_files_content += f"\n--- {name} ---\n{content}\n"
+
+        error_context = ""
+        if last_error_log:
+            error_context = (
+                f"\n\nCRITICAL FIX MANDATE: The PREVIOUS execution failed. Here is the server error output:\n"
+                f"{last_error_log}\n"
+                f"You MUST read the existing code, diagnose the crash, and output the corrected code to fix this error. "
+                f"Pay special attention to routing imports, database schema mismatches, missing Pydantic exports, or incorrect `Depends` type hints."
+            )
+
+        design_context = ""
+        if ui_ux_design:
+            design_system = ui_ux_design.get('design_system', {})
+            design_context = (
+                f"===== UI/UX DESIGN SYSTEM (CRITICAL) =====\n"
+                f"Apply these styling rules strictly using Tailwind CSS utility classes:\n"
+                f"- Primary Color: {design_system.get('colors', {}).get('primary', 'slate-900')}\n"
+                f"- Secondary Color: {design_system.get('colors', {}).get('secondary', 'slate-700')}\n"
+                f"- Accent Color: {design_system.get('colors', {}).get('accent', 'indigo-600')}\n"
+                f"- Background Color: {design_system.get('colors', {}).get('background', 'slate-50')}\n"
+                f"- Typography Font: {design_system.get('typography', {}).get('fontFamily', 'Inter')}\n\n"
+            )
+            for comp in design_system.get('components', []):
+                design_context += f"Component '{comp.get('name')}': {comp.get('rules')}\n"
+
+        phased_prompt = (
+            f"You are the Backend & Frontend Lead executing {phase_name} of the MVP Roadmap.\n"
+            f"Description: {phase_description}\n"
+            f"Key Tasks:\n" + "\n".join(f"- {task}" for task in key_tasks) + "\n\n"
+            f"{design_context}"
+            f"Current Project Files:\n{existing_files_summary}\n"
+            f"Critical File Contents For Reference:\n{existing_files_content}\n"
+            f"{error_context}"
+            f"\n\nCRITICAL SCOPE RULE: Output ONLY the new or modified files required for the tasks above "
+            f"(plus any existing files you need to fix from the audit). "
+            f"Do NOT re-output unchanged files. Use <file path=\"...\">...</file> XML tags."
+        )
 
         try:
-            files = _parse_llm_xml(raw_response)
-        except ValueError as e:
-            print(f"[run_builder_iteration] XML parse failed: {e}")
-            return {
-                "generated_code": current_files.get("main.py", ""),
-                "files": current_files,
-                "execution_logs": f"LLM output contained no valid <file> tags. Error: {e}",
-                "status": "failed",
-            }
+            response = await client.aio.models.generate_content(
+                model="gemini-2.0-flash",
+                contents=phased_prompt,
+                config={
+                    "system_instruction": _BUILDER_SYSTEM_PROMPT,
+                    "temperature": 0.1,
+                },
+            )
 
-        # 3. Execute in E2B Sandbox
-        execution_logs = ""
-        status = "success"
-        live_url = None
+            if not response.text:
+                return {
+                    "generated_code": all_files.get("main.py", ""),
+                    "files": all_files,
+                    "execution_logs": f"Error: Gemini returned empty response for {phase_name}.",
+                    "status": "failed",
+                }
 
-        try:
-            sandbox = Sandbox.create(timeout=900)
-            _write_files_to_sandbox(sandbox, files)
-            _install_deps(sandbox, files)
-            _start_server(sandbox, files)
-            time.sleep(5)
+            raw_response = response.text.strip()
+
             try:
-                server_logs = sandbox.files.read("/home/user/server.log")
-            except Exception:
-                server_logs = "(server.log not found)"
-            if "Traceback" in server_logs or "command not found" in server_logs:
-                execution_logs = f"--- SERVER CRASHED ---\n{server_logs}"
-                status = "failed"
-            else:
-                live_url = f"https://{sandbox.get_host(8000)}"
-                execution_logs = f"--- SERVER RUNNING (Iteration) ---\nLive URL: {live_url}\n\n--- LOGS ---\n{server_logs}"
-                status = "success"
+                new_files = _parse_llm_xml(raw_response)
+            except ValueError as e:
+                print(f"[run_builder_phase:{phase_name}] XML parse failed: {e}")
+                return {
+                    "generated_code": all_files.get("main.py", ""),
+                    "files": all_files,
+                    "execution_logs": f"Phase '{phase_name}' — LLM output contained no valid <file> tags. Error: {e}",
+                    "status": "failed",
+                }
 
-        except Exception as e:
-            execution_logs = f"E2B Cloud Iteration failed: {str(e)}"
-            status = "failed"
+            all_files = {**all_files, **new_files}
 
-        # Generate AI suggestions
-        suggestions = []
-        if status == "success":
-            main_code = files.get("main.py", "")
-            suggestions = await generate_suggestions(main_code)
+            # --- SURGICAL DEPENDENCY AUDIT ---
+            all_files = SandboxOrchestrator.audit_and_fix_dependencies(all_files, last_error_log)
 
-        return {
-            "generated_code": files.get("main.py", ""),
-            "files": files,
-            "execution_logs": execution_logs,
-            "status": status,
-            "live_url": live_url,
-            "suggestions": suggestions,
-            "current_phase_index": 1
-        }
+            # --- PERSISTENCE SHIELD (ATOMIC SAVE) ---
+            await PersistenceShield.force_atomic_save(workspace_id, all_files, phase_index)
 
-    except Exception as exc:
-        return {
-            "generated_code": current_files.get("main.py", ""),
-            "files": current_files,
-            "execution_logs": f"Iteration Agent Error: {str(exc)}",
-            "status": "failed"
-        }
+            execution_logs = ""
+            status = "success"
+            live_url = None
 
-async def run_builder_phase(workspace_id: str, current_files: Dict[str, str], roadmap: List[Dict[str, Any]], phase_index: int, ui_ux_design: Optional[Dict[str, Any]] = None, last_error_log: Optional[str] = None) -> Dict[str, Any]:
-    """
-    Executes a single phase and strictly evaluates success/failure within an E2B Sandbox.
-    """
-    api_key = os.getenv("GEMINI_API_KEY")
-    client = genai.Client(api_key=api_key)
-
-    phase = roadmap[phase_index]
-    phase_name = phase.get("phase_name", f"Phase {phase_index + 1}")
-    phase_description = phase.get("description", "")
-    key_tasks = phase.get("key_tasks", [])
-    
-    # ANTI-CLEANUP GUARD: Unconditionally pre-bind all_files so the `except` block never throws UnboundLocalError
-    all_files = current_files.copy() if current_files else {}
-
-    # 1. Structure the context prompt
-    # If current_files is a string (legacy), convert to dict
-    if isinstance(current_files, str):
-        current_files = {"main.py": current_files}
-
-    existing_files_summary = "\n".join(f"- {path}" for path in current_files.keys())
-    existing_files_content = ""
-    for name, content in current_files.items():
-        if name in ("requirements.txt", "app/database.py", "main.py", "app/models.py", "app/schemas.py"):
-            existing_files_content += f"\n--- {name} ---\n{content}\n"
-
-    error_context = ""
-    if last_error_log:
-        error_context = (
-            f"\n\nCRITICAL FIX MANDATE: The PREVIOUS execution failed. Here is the server error output:\n"
-            f"{last_error_log}\n"
-            f"You MUST read the existing code, diagnose the crash, and output the corrected code to fix this error. "
-            f"Pay special attention to routing imports, database schema mismatches, missing Pydantic exports, or incorrect `Depends` type hints."
-        )
-
-    # Inject the UI/UX Design Context strictly into the prompt if provided.
-    design_context = ""
-    if ui_ux_design:
-        design_system = ui_ux_design.get('design_system', {})
-        design_context = (
-            f"===== UI/UX DESIGN SYSTEM (CRITICAL) =====\n"
-            f"Apply these styling rules strictly using Tailwind CSS utility classes:\n"
-            f"- Primary Color: {design_system.get('colors', {}).get('primary', 'slate-900')}\n"
-            f"- Secondary Color: {design_system.get('colors', {}).get('secondary', 'slate-700')}\n"
-            f"- Accent Color: {design_system.get('colors', {}).get('accent', 'indigo-600')}\n"
-            f"- Background Color: {design_system.get('colors', {}).get('background', 'slate-50')}\n"
-            f"- Typography Font: {design_system.get('typography', {}).get('fontFamily', 'Inter')}\n\n"
-        )
-        for comp in design_system.get('components', []):
-            design_context += f"Component '{comp.get('name')}': {comp.get('rules')}\n"
-
-    phased_prompt = (
-        f"You are the Backend & Frontend Lead executing {phase_name} of the MVP Roadmap.\n\n"
-        f"Description: {phase_description}\n"
-        f"Key Tasks:\n" + "\n".join(f"- {task}" for task in key_tasks) + "\n\n"
-        f"{design_context}"
-        f"Current Project Files:\n{existing_files_summary}\n"
-        f"Critical File Contents For Reference:\n{existing_files_content}\n"
-        f"{error_context}"
-        f"\n\nCRITICAL SCOPE RULE: Output ONLY the new or modified files required for the tasks above "
-        f"(plus any existing files you need to fix from the audit). "
-        f"Do NOT re-output unchanged files. Use <file path=\"...\">...</file> XML tags."
-    )
-
-    # 2. Generate Phased Code
-    try:
-        response = await client.aio.models.generate_content(
-            model="gemini-2.0-flash",
-            contents=phased_prompt,
-            config={
-                "system_instruction": _BUILDER_SYSTEM_PROMPT,
-                "temperature": 0.1,
-            },
-        )
-
-        if not response.text:
-            return {
-                "generated_code": all_files.get("main.py", ""),
-                "files": all_files,
-                "execution_logs": f"Error: Gemini returned empty response for {phase_name}.",
-                "status": "failed",
-            }
-
-        raw_response = response.text.strip()
-
-        try:
-            new_files = _parse_llm_xml(raw_response)
-        except ValueError as e:
-            print(f"[run_builder_phase:{phase_name}] XML parse failed: {e}")
-            return {
-                "generated_code": all_files.get("main.py", ""),
-                "files": all_files,
-                "execution_logs": f"Phase '{phase_name}' — LLM output contained no valid <file> tags. Error: {e}",
-                "status": "failed",
-            }
-
-        # Merge delta files into the full codebase
-        all_files = {**all_files, **new_files}
-
-        # --- PHASE 8 DEPENDENCY HOTFIX ---
-        # Automatically inject missing libraries if the LLM uses the wrong package name despite the prompt.
-        req_key = next((k for k in all_files.keys() if k.endswith("requirements.txt")), None)
-        if req_key:
-            reqs = all_files[req_key]
-            for path, content in all_files.items():
-                if path.endswith(".py"):
-                    if "import jwt" in content and "PyJWT" not in reqs:
-                        reqs += "\nPyJWT"
-                    if "passlib" in content and "passlib" not in reqs:
-                        reqs += "\npasslib[bcrypt]"
-                    if ("import jose" in content or "from jose" in content) and "python-jose" not in reqs:
-                        reqs += "\npython-jose[cryptography]"
-            all_files[req_key] = reqs.strip()
-
-        # --- PERSISTENCE SHIELD (ATOMIC SAVE) ---
-        await PersistenceShield.force_atomic_save(workspace_id, all_files, phase_index)
-
-        # 3. Execute in E2B Sandbox
-        execution_logs = ""
-        status = "success"
-        live_url = None
-
-        try:
-            sandbox = Sandbox.create(timeout=900)
-            # FULL STATE HYDRATION: always write the entire merged project to the
-            # fresh ephemeral sandbox — Phase 1+ sandboxes would otherwise be empty.
-            _write_files_to_sandbox(sandbox, all_files, clear=True)
-            _install_deps(sandbox, all_files)
-            _start_server(sandbox, all_files)
-            time.sleep(5)
             try:
-                server_logs = sandbox.files.read("/home/user/server.log")
-            except Exception:
-                server_logs = "(server.log not found)"
+                sandbox = Sandbox.create(timeout=900)
+                SandboxOrchestrator.write_files(sandbox, all_files, clear=True)
+                SandboxOrchestrator.install_deps(sandbox, all_files)
+                SandboxOrchestrator.start_server(sandbox, all_files)
+                time.sleep(5)
+                try:
+                    server_logs = sandbox.files.read("/home/user/server.log")
+                except Exception:
+                    server_logs = "(server.log not found)"
+                    
+                success_signatures = ["Application startup complete", "Uvicorn running on", "compiled client and server successfully"]
+                is_success = any(sig in server_logs for sig in success_signatures)
                 
-            # SILENT CRASH EVALUATION: We must find a known success signature.
-            # If "ERROR:" is present OR a success signature is missing, it's a silent crash.
-            success_signatures = ["Application startup complete", "Uvicorn running on", "compiled client and server successfully"]
-            is_success = any(sig in server_logs for sig in success_signatures)
-            
-            if "Traceback" in server_logs or "command not found" in server_logs or "ERROR:" in server_logs or not is_success:
-                execution_logs = f"--- SERVER CRASHED (Silent or Explicit) ---\n{server_logs}"
+                if "Traceback" in server_logs or "command not found" in server_logs or "ERROR:" in server_logs or not is_success:
+                    execution_logs = f"--- SERVER CRASHED (Silent or Explicit) ---\n{server_logs}"
+                    status = "failed"
+                else:
+                    live_url = f"https://{sandbox.get_host(8000)}"
+                    execution_logs = f"--- SERVER RUNNING ({phase_name}) ---\nLive URL: {live_url}\n\n--- LOGS ---\n{server_logs}"
+                    status = "success"
+
+            except Exception as e:
+                execution_logs = f"E2B Cloud Phased Build failed: {str(e)}"
                 status = "failed"
-            else:
-                live_url = f"https://{sandbox.get_host(8000)}"
-                execution_logs = f"--- SERVER RUNNING ({phase_name}) ---\nLive URL: {live_url}\n\n--- LOGS ---\n{server_logs}"
-                status = "success"
 
-        except Exception as e:
-            execution_logs = f"E2B Cloud Phased Build failed: {str(e)}"
-            status = "failed"
+            suggestions = []
+            if status == "success":
+                main_code = all_files.get("main.py", "")
+                suggestions = await BuilderAgent.generate_suggestions(main_code)
 
-        # Generate AI suggestions
-        suggestions = []
-        if status == "success":
-            main_code = all_files.get("main.py", "")
-            suggestions = await generate_suggestions(main_code)
+            return {
+                "generated_code": all_files.get("main.py", ""),
+                "files": all_files,
+                "execution_logs": execution_logs,
+                "status": status,
+                "live_url": live_url,
+                "suggestions": suggestions,
+                "current_phase_index": phase_index + 1
+            }
 
-        return {
-            "generated_code": all_files.get("main.py", ""),
-            "files": all_files,
-            "execution_logs": execution_logs,
-            "status": status,
-            "live_url": live_url,
-            "suggestions": suggestions,
-            "current_phase_index": phase_index + 1
-        }
+        except Exception as exc:
+            return {
+                "generated_code": all_files.get("main.py", ""),
+                "files": all_files,
+                "execution_logs": f"Phased Builder Error: {str(exc)}",
+                "status": "failed"
+            }
 
-    except Exception as exc:
-        # Fallback if XML parsing or DB fails completely
-        return {
-            "generated_code": all_files.get("main.py", ""),
-            "files": all_files,
-            "execution_logs": f"Phased Builder Error: {str(exc)}",
-            "status": "failed"
-        }
-async def generate_suggestions(code: str) -> List[str]:
-    """
-    Generates 3 actionable next steps for the user based on the generated code.
-    """
-    api_key = os.getenv("GEMINI_API_KEY")
-    client = genai.Client(api_key=api_key)
-    
-    prompt = (
-        "Review this FastAPI code and suggest 3 short, distinct, 1-sentence features a user could ask to add next "
-        "(e.g., 'Add a dark mode toggle', 'Add user authentication'). "
-        "Return ONLY a Python list of 3 strings. DO NOT include emojis in the suggests."
-    )
-    
-    try:
-        response = await client.aio.models.generate_content(
-            model="gemini-2.0-flash",
-            contents=f"CODE:\n{code}\n\n{prompt}",
-            config={"temperature": 0.5}
+    @staticmethod
+    async def generate_suggestions(code: str) -> List[str]:
+        """
+        Generates 3 actionable next steps for the user based on the generated code.
+        """
+        api_key = os.getenv("GEMINI_API_KEY")
+        client = genai.Client(api_key=api_key)
+        
+        prompt = (
+            "Review this FastAPI code and suggest 3 short, distinct, 1-sentence features a user could ask to add next "
+            "(e.g., 'Add a dark mode toggle', 'Add user authentication'). "
+            "Return ONLY a Python list of 3 strings. DO NOT include emojis in the suggests."
         )
         
-        if not response.text:
-            return []
-            
-        text = response.text.strip()
-        # Clean up any potential markdown formatting
-        if text.startswith("```python"):
-            text = text[9:-3].strip()
-        elif text.startswith("```"):
-            text = text[3:-3].strip()
-            
-        # Try to eval the list string
-        import ast
-        import re
         try:
-            suggestions = ast.literal_eval(text)
-            if isinstance(suggestions, list):
-                # Programmatically strip emojis and clean up strings
-                cleaned = []
-                for s in suggestions[:3]:
-                    # Remove common emojis and trim
-                    s_clean = re.sub(r'[^\x00-\x7F]+', '', str(s)).strip()
-                    if s_clean:
-                        cleaned.append(s_clean)
-                return cleaned
-        except:
-            # Fallback: split by lines if eval fails
-            lines = [re.sub(r'[^\x00-\x7F]+', '', line).strip("'\"- ").strip() for line in text.split('\n') if line.strip()]
-            return lines[:3]
+            response = await client.aio.models.generate_content(
+                model="gemini-2.0-flash",
+                contents=f"CODE:\n{code}\n\n{prompt}",
+                config={"temperature": 0.5}
+            )
             
-    except Exception as e:
-        print(f"Error generating suggestions: {e}")
+            if not response.text:
+                return []
+                
+            text = response.text.strip()
+            if text.startswith("```python"):
+                text = text[9:-3].strip()
+            elif text.startswith("```"):
+                text = text[3:-3].strip()
+                
+            import ast
+            import re
+            try:
+                suggestions = ast.literal_eval(text)
+                if isinstance(suggestions, list):
+                    cleaned = []
+                    for s in suggestions[:3]:
+                        s_clean = re.sub(r'[^\x00-\x7F]+', '', str(s)).strip()
+                        if s_clean:
+                            cleaned.append(s_clean)
+                    return cleaned
+            except:
+                lines = [re.sub(r'[^\x00-\x7F]+', '', line).strip("'\"- ").strip() for line in text.split('\n') if line.strip()]
+                return lines[:3]
+                
+        except Exception as e:
+            print(f"Error generating suggestions: {e}")
+            return []
+        
         return []
-    
-    return []
+
+# Legacy Wrappers for backward compatibility
+run_builder = BuilderAgent.run_builder
+run_builder_iteration = BuilderAgent.run_builder_iteration
+run_builder_phase = BuilderAgent.run_builder_phase
+generate_suggestions = BuilderAgent.generate_suggestions

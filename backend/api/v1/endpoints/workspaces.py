@@ -563,7 +563,7 @@ async def run_build_endpoint(
     Phase 5: Generates a Python PoC from the architecture and executes it in E2B.
     Checks if architecture_data exists before running.
     """
-    from services.builder_agent import run_builder
+    from services.builder_agent import BuilderAgent
 
     try:
         # 1. Fetch full workspace
@@ -598,7 +598,7 @@ async def run_build_endpoint(
         ui_ux_design = workspace.get("ui_ux_design")
 
         # Execute build logic
-        result = await run_builder(workspace_id, raw_idea, product_architecture, ui_ux_design)
+        result = await BuilderAgent.run_builder(workspace_id, raw_idea, product_architecture, ui_ux_design)
 
         # 4. Update the database with results
         await db_execute(
@@ -652,7 +652,7 @@ async def iterate_build_endpoint(
     """
     HITL Iteration: Modifies existing code based on user feedback.
     """
-    from services.builder_agent import run_builder_iteration
+    from services.builder_agent import BuilderAgent
 
     try:
         # 1. Fetch current workspace data
@@ -676,13 +676,31 @@ async def iterate_build_endpoint(
             )
 
         # 2. Run the iteration logic
-        result = await run_builder_iteration(workspace_id, current_files, body.user_prompt)
+        current_phase_index = builder_data.get("current_phase_index", 0)
+        ui_ux_design = workspace.get("ui_ux_design")
+        result = await BuilderAgent.run_builder_iteration(workspace_id, current_files, body.user_prompt, current_phase_index, ui_ux_design)
 
-        # 3. Update the database
+        # 3. Update the database (Phase Lock)
+        existing_builder_data = builder_data.copy()
+        
+        # Preserve original phase index - DO NOT allow iteration to reset it
+        original_phase = builder_data.get("current_phase_index", phase_index if 'phase_index' in locals() else 0)
+        
+        # Merge files atomically
+        new_files = result.get("files", {})
+        if new_files:
+            existing_files = existing_builder_data.get("files", {})
+            existing_files.update(new_files)
+            existing_builder_data["files"] = existing_files
+        
+        existing_builder_data["execution_logs"] = result.get("execution_logs", "")
+        existing_builder_data["status"] = result.get("status", "success")
+        existing_builder_data["current_phase_index"] = original_phase
+
         await db_execute(
             lambda: supabase.table("workspaces")
             .update({
-                "builder_data": result,
+                "builder_data": existing_builder_data,
             })
             .eq("id", workspace_id)
             .execute()
@@ -891,19 +909,19 @@ async def run_fix_endpoint(
             product_architecture
         )
 
-        # 3. Update DB non-destructively
+        # 3. Update DB non-destructively (Phase Lock)
         existing_builder_data = builder_data.copy()
         
-        # Merge new incoming files
+        # Merge new incoming files atomically
         new_incoming = result.get("files", {})
         if new_incoming:
-            existing_builder_data["files"] = new_incoming
-        else:
-            existing_builder_data["files"] = existing_builder_data.get("files", {})
+            existing_files = existing_builder_data.get("files", {})
+            existing_files.update(new_incoming)
+            existing_builder_data["files"] = existing_files
             
         existing_builder_data["execution_logs"] = result.get("execution_logs", "Debugger failed with unknown error.")
         existing_builder_data["status"] = result.get("status", "failed")
-        # We DO NOT increment current_phase_index
+        # Explicit Phase Lock: preserve current_phase_index
         existing_builder_data["current_phase_index"] = current_phase_index
 
         await db_execute(
