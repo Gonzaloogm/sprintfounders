@@ -8,6 +8,7 @@ import { useParams } from "next/navigation";
 import { Settings as SettingsIcon } from "lucide-react";
 import { ArchivesView } from "@/components/dashboard/ArchivesView";
 import VerticalAgentSidebar from "@/components/dashboard/VerticalAgentSidebar";
+import DashboardOverview from "@/components/dashboard/DashboardOverview";
 
 
 const SettingsView = () => (
@@ -590,7 +591,11 @@ export default function WorkspacePage() {
 
                 <div className="flex-1 flex flex-col relative overflow-hidden transition-all duration-300 ml-[60px] w-[calc(100%-60px)]">
 
-                    {activeTab === "sprint_board" && (
+                    {activeTab === "sprint_board" && activeAgentName === "Dashboard" && (
+                        <DashboardOverview workspace={workspace} />
+                    )}
+
+                    {activeTab === "sprint_board" && activeAgentName !== "Dashboard" && (
                         <SprintBoard
                             workspaceId={id}
                             workspaceName={workspace?.name as string | undefined}
