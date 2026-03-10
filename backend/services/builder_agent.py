@@ -88,6 +88,11 @@ def _parse_llm_xml(raw_text: str) -> dict:
         # Aggressive 'Counter' purge (common hallucination from prometheus_client)
         code = re.sub(rf'^.*Counter\(.*$', '', code, flags=re.MULTILINE)
 
+        # Task 2: No-Exotic-Libs Rule (Standard Library Mandate)
+        code = code.replace("import uuid_extensions", "import uuid")
+        code = code.replace("from uuid_extensions import", "from uuid import")
+        code = code.replace("uuid_extensions.", "uuid.")
+
         # SANDBOX-FIRST LOCKDOWN: Aggressively scrub Postgres connections and Docker timeouts
         code = re.sub(r'postgresql\+asyncpg://[^"\']+', 'sqlite+aiosqlite:///./sandbox.db', code)
         code = re.sub(r'postgresql://[^"\']+', 'sqlite:///./sandbox.db', code)
@@ -153,7 +158,6 @@ class SandboxOrchestrator:
         exist for the application to run. Triggered on every audit.
         """
         # Systemic Rule: Any subdirectory in 'app/' MUST have an __init__.py
-        # We scan the file list and identify all unique directories under 'app/'
         app_dirs = set()
         for filepath in files.keys():
             if filepath.startswith("app/"):
@@ -167,8 +171,51 @@ class SandboxOrchestrator:
         for d in app_dirs:
             init_file = f"{d}/__init__.py"
             if init_file not in files:
+                content = ""
+                # Systemic Integrity: Routers should have a clean __all__
+                if d == "app/routers":
+                    content = "__all__ = []"
                 print(f"[Orchestrator] Systemic Integrity: Injecting {init_file}")
-                files[init_file] = ""
+                files[init_file] = content
+        return files
+
+    @staticmethod
+    def scrub_missing_routers(files: dict) -> dict:
+        """
+        Task 1: Static analysis of main.py. 
+        Comments out imports and include_router calls if the router file is missing.
+        """
+        if "main.py" not in files:
+            return files
+            
+        main_content = files["main.py"]
+        lines = main_content.split('\n')
+        new_lines = []
+        
+        for line in lines:
+            # Match: from app.routers import auth
+            match = re.search(r'(from\s+app\.routers\s+import\s+([a-zA-Z0-9_]+))', line)
+            if match:
+                full_import = match.group(1)
+                module_name = match.group(2)
+                expected_file = f"app/routers/{module_name}.py"
+                if expected_file not in files:
+                    print(f"[Orchestrator] Scrubbing missing router import: {module_name}")
+                    line = line.replace(full_import, f"# {full_import}  # SCRUBBED: missing {expected_file}")
+            
+            # Match: app.include_router(auth.router, ...)
+            match_include = re.search(r'([a-zA-Z0-9._]+\.include_router\s*\(\s*([a-zA-Z0-9_]+)\.router)', line)
+            if match_include:
+                full_include = match_include.group(1)
+                module_name = match_include.group(2)
+                expected_file = f"app/routers/{module_name}.py"
+                if expected_file not in files:
+                    print(f"[Orchestrator] Scrubbing missing router inclusion: {module_name}")
+                    line = line.replace(full_include, f"# {full_include}  # SCRUBBED: missing {expected_file}")
+            
+            new_lines.append(line)
+            
+        files["main.py"] = '\n'.join(new_lines)
         return files
 
     @staticmethod
@@ -180,8 +227,9 @@ class SandboxOrchestrator:
         req_file = next((k for k in files.keys() if k.endswith("requirements.txt")), "requirements.txt")
         reqs = files.get(req_file, "")
         
-        # 0. Ensure directory structure integrity
+        # 0. Ensure directory structure and import integrity
         files = SandboxOrchestrator.ensure_package_integrity(files)
+        files = SandboxOrchestrator.scrub_missing_routers(files)
         
         # 1. Scan code for imports requiring specific PyPI packages
         for path, content in files.items():
@@ -268,7 +316,6 @@ class SandboxOrchestrator:
 _write_files_to_sandbox = SandboxOrchestrator.write_files
 _install_deps = SandboxOrchestrator.install_deps
 _start_sandbox_server = SandboxOrchestrator.start_server
-_start_server = SandboxOrchestrator.start_server
 
 
 # System Prompt
@@ -432,8 +479,9 @@ _BUILDER_SYSTEM_PROMPT = (
     "and `passlib[bcrypt]` for `passlib`.\n"
     "36. FORBIDDEN MONITORING PURGE: You are strictly FORBIDDEN from using `sentry_sdk`, `newrelic`, or any other "
     "monitoring tool. If you need to log, use the standard `logging` or `print`.\n"
-    "37. ENDPOINT SYNCHRONIZATION: When you add a new router (e.g., `app/routers/insights.py`), you MUST also check if "
-    "`app/static/js/app.js` needs to be updated to fetch data from the new endpoints. ALWAYS keep frontend and backend in sync.\n"
+    "37. UI-BACKEND SYNC ENGINE (MANDATORY): Every time you add or modify a backend endpoint (in `routers/` or `main.py`), "
+    "you MUST automatically update `app/static/js/app.js` and `app/templates/index.html` to reflect these changes. "
+    "The UI should always provide a way to interact with new data models or endpoints. DO NOT wait for a separate UI task.\n"
     "38. ROBUST ASSET LOADING: In `main.py`, you MUST mount the static directory BEFORE defining any routes to ensure "
     "assets load correctly. In `index.html`, ALWAYS use `/static/` paths for CSS and JS.\n"
     "39. STRUCTURAL INTEGRITY: If you add a new directory within `app/`, you MUST include an `__init__.py` file."
@@ -746,7 +794,7 @@ class BuilderAgent:
         existing_files_summary = "\n".join(f"- {path}" for path in current_files.keys())
         existing_files_content = ""
         for name, content in current_files.items():
-            if name in ("requirements.txt", "app/database.py", "main.py", "app/models.py", "app/schemas.py"):
+            if name in ("requirements.txt", "app/database.py", "main.py", "app/models.py", "app/schemas.py", "app/static/js/app.js", "app/templates/index.html"):
                 existing_files_content += f"\n--- {name} ---\n{content}\n"
 
         error_context = ""
@@ -949,5 +997,4 @@ run_builder_iteration = BuilderAgent.run_builder_iteration
 run_builder_phase = BuilderAgent.run_builder_phase
 generate_suggestions = BuilderAgent.generate_suggestions
 repair_code = BuilderAgent.repair_code
-_start_server = SandboxOrchestrator.start_server
 _start_sandbox_server = BuilderAgent._start_sandbox_server
