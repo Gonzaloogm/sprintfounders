@@ -77,15 +77,15 @@ export default function WorkspacePage() {
 
                 if (data.current_phase === "VC Simulator") {
                     setActiveAgentName("VC Simulator");
-                } else if (data.current_phase === "Virtual CFO" || data.current_phase === "CFO") {
+                } else if (data.current_phase === "CFO" || data.current_phase === "Virtual CFO") {
                     setActiveAgentName("CFO");
-                } else if (data.current_phase === "Product Architect" || data.current_phase === "Architect") {
+                } else if (data.current_phase === "Architect" || data.current_phase === "Product Architect") {
                     setActiveAgentName("Architect");
-                } else if (data.current_phase === "UI/UX Master" || data.current_phase === "UI/UX") {
-                    setActiveAgentName("UI/UX Master");
-                } else if (data.current_phase === "MVP Builder" || data.current_phase === "Builder") {
-                    setActiveAgentName("MVP Builder");
-                } else if (data.current_phase === "Phase 1: Market Research") {
+                } else if (data.current_phase === "UI/UX" || data.current_phase === "UI/UX Master") {
+                    setActiveAgentName("UI/UX");
+                } else if (data.current_phase === "Builder" || data.current_phase === "MVP Builder") {
+                    setActiveAgentName("Builder");
+                } else if (data.current_phase === "Phase 1: Market Research" || data.current_phase === "Market Research") {
                     setActiveAgentName("Market Research");
                 }
 
@@ -122,7 +122,6 @@ export default function WorkspacePage() {
     }, [id]);
 
     const marketResearchStatus = (workspace?.market_research as any)?.icp ? "completed" : "pending";
-    const vcoStatus = marketResearchStatus === "completed" && (workspace?.market_research as any)?.strategic_differentiators ? "completed" : "pending";
     const cfoStatus = workspace?.financial_model ? "completed" : "pending";
     const vcSimulatorStatus = workspace?.vc_analysis ? "completed" : "pending";
     const isIdeaLocked = !!workspace?.is_idea_locked;
@@ -186,6 +185,26 @@ export default function WorkspacePage() {
     const handleLockState = () => {
         setWorkspace(prev => prev ? { ...prev, is_idea_locked: true } : null);
         setActiveAgentName("Architect");
+    };
+
+    const handleStrategicPivot = () => {
+        setIsWorkspaceBusy(true);
+        try {
+            // Do NOT call DELETE APIs. Only update local state.
+            setWorkspace(prev => {
+                if (!prev) return prev;
+                return {
+                    ...prev,
+                    is_idea_locked: false,
+                    current_phase: "Phase 1: Market Research",
+                    activeAgent: 'Market Research',
+                    phases: (prev as any).phases ? (prev as any).phases.map((p: any) => ({ ...p, status: 'pending' })) : []
+                } as any;
+            });
+            setActiveAgentName("Market Research");
+        } finally {
+            setIsWorkspaceBusy(false);
+        }
     };
 
     const handleRestoreVersion = async (snapshot: Record<string, unknown>) => {
@@ -274,7 +293,7 @@ export default function WorkspacePage() {
     // HITL Phase 2: User approved viability → run Product Architect
     const handleRunArchitect = async () => {
         setIsArchitecting(true);
-        setActiveAgentName("Product Architect Agent"); // Instantly swap UI view to Phase 2
+        setActiveAgentName("Architect"); // Instantly swap UI view
         sessionStorage.setItem(`isArchitecting_${id}`, "true"); // Persist hydration flag
 
         // Persist phase local state immediately
@@ -317,7 +336,7 @@ export default function WorkspacePage() {
     const handleRunCFO = async () => {
         setIsCFOing(true);
         setIsWorkspaceBusy(true);
-        setActiveAgentName("Virtual CFO");
+        setActiveAgentName("CFO");
 
         cfoAbortControllerRef.current = new AbortController();
         try {
@@ -415,7 +434,7 @@ export default function WorkspacePage() {
     const handleRunBuild = async () => {
         setIsBuilding(true);
         setIsWorkspaceBusy(true);
-        setActiveAgentName("MVP Builder Agent");
+        setActiveAgentName("Builder");
 
         setWorkspace(prev => prev ? {
             ...prev,
@@ -454,7 +473,7 @@ export default function WorkspacePage() {
     const handleFixBuild = async () => {
         setIsBuilding(true);
         setIsWorkspaceBusy(true);
-        setActiveAgentName("MVP Builder Agent");
+        setActiveAgentName("Builder");
 
         setWorkspace(prev => prev ? {
             ...prev,
@@ -598,9 +617,15 @@ export default function WorkspacePage() {
                 <SidebarNav
                     isBusy={isWorkspaceBusy}
                     activeAgentName={activeAgentName}
-                    onChangeAgentName={setActiveAgentName}
+                    onChangeAgentName={(name) => {
+                        setActiveAgentName(name);
+                        if (name === "Archives") {
+                            setActiveTab("archives");
+                        } else {
+                            setActiveTab("sprint_board");
+                        }
+                    }}
                     marketResearchStatus={marketResearchStatus}
-                    vcoStatus={vcoStatus}
                     cfoStatus={cfoStatus}
                     vcSimulatorStatus={vcSimulatorStatus}
                     isIdeaLocked={isIdeaLocked}
@@ -642,6 +667,7 @@ export default function WorkspacePage() {
                             onRunCFO={handleRunCFO}
                             onRunVC={handleRunVC}
                             onRunVCPivot={handleRunVCPivot}
+                            onStrategicPivot={handleStrategicPivot}
                             onRunBuild={handleRunBuild}
                             onFixBuild={handleFixBuild}
                             onRunIteration={handleRunIteration}

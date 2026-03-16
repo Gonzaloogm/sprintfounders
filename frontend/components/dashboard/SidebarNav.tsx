@@ -1,15 +1,15 @@
 "use client";
 import React from "react";
 import {
-    LayoutDashboard,
-    Coins,
-    Gavel,
+    Home,
+    Search,
+    DollarSign,
+    LineChart,
     Layers,
     Palette,
-    Terminal,
-    Activity,
+    Code,
     Lock,
-    Search
+    Library
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -17,16 +17,10 @@ interface SidebarNavProps {
     activeAgentName: string;
     onChangeAgentName: (name: string) => void;
     marketResearchStatus: "pending" | "completed";
-    vcoStatus: "pending" | "completed";
     cfoStatus: "pending" | "completed";
     vcSimulatorStatus: "pending" | "completed";
     isIdeaLocked: boolean;
     isBusy?: boolean;
-    isResearching?: boolean;
-    isArchitecting?: boolean;
-    isUIUXing?: boolean;
-    isCFOing?: boolean;
-    isVCing?: boolean;
 }
 
 interface Agent {
@@ -36,65 +30,50 @@ interface Agent {
 }
 
 export const AGENTS: Agent[] = [
-    { id: "dashboard", name: "Dashboard", icon: LayoutDashboard },
+    { id: "dashboard", name: "Dashboard", icon: Home },
     { id: "market_research", name: "Market Research", icon: Search },
-    { id: "vco", name: "VCO", icon: Activity },
-    { id: "cfo", name: "CFO", icon: Coins },
-    { id: "vc_simulator", name: "VC Simulator", icon: Gavel },
+    { id: "cfo", name: "CFO", icon: DollarSign },
+    { id: "vc_simulator", name: "VC Simulator", icon: LineChart },
     { id: "architect", name: "Architect", icon: Layers },
-    { id: "ui_ux", name: "UI/UX Master", icon: Palette },
-    { id: "builder", name: "MVP Builder", icon: Terminal },
+    { id: "ui_ux", name: "UI/UX", icon: Palette },
+    { id: "builder", name: "Builder", icon: Code },
+    { id: "archives", name: "Archives", icon: Library },
 ];
 
 export default function SidebarNav({
     activeAgentName,
     onChangeAgentName,
-    marketResearchStatus,
-    vcoStatus, // vcoStatus is still passed, but the VCO agent is removed.
     cfoStatus,
-    vcSimulatorStatus,
     isIdeaLocked,
     isBusy
 }: SidebarNavProps) {
     
     const getGateStatus = (agentId: string) => {
-        if (agentId === "dashboard" || agentId === "market_research") return { isLocked: false };
-        
-        if (agentId === "vco") {
-            return { isLocked: marketResearchStatus !== "completed" };
-        }
-        if (agentId === "cfo") {
-            return { isLocked: vcoStatus !== "completed" };
+        if (["architect", "ui_ux", "builder"].includes(agentId)) {
+            return { isLocked: !isIdeaLocked, message: "LOCKED (Requires Idea Lock in VC Simulator)" };
         }
         if (agentId === "vc_simulator") {
-            return { isLocked: cfoStatus !== "completed" };
+            return { isLocked: cfoStatus !== "completed", message: "LOCKED (Requires CFO Analysis)" };
         }
-        if (["architect", "ui_ux", "builder"].includes(agentId)) {
-            // isIdeaLocked === true is the SOLE condition for unlocking
-            return { isLocked: !isIdeaLocked };
-        }
-        
-        return { isLocked: false };
+        return { isLocked: false, message: "" };
     };
 
     return (
         <aside className="w-[60px] bg-surface-dark border-r border-border-dark flex flex-col items-center py-6 z-40 h-full shrink-0">
             <div className="flex flex-col gap-4 w-full items-center">
                 {AGENTS.map((agent) => {
-                    const { isLocked } = getGateStatus(agent.id);
-                    const isActive = activeAgentName === agent.name || (agent.id === "dashboard" && activeAgentName === "Dashboard") || (agent.id === "market_research" && activeAgentName === "Market Research");
+                    const gate = getGateStatus(agent.id);
+                    const isLocked = gate.isLocked;
+                    // Match by name or special case for Dashboard
+                    const isActive = activeAgentName === agent.name || (agent.id === "dashboard" && activeAgentName === "Dashboard");
 
                     return (
                         <div key={agent.id} className="relative group">
                             {/* Tooltip */}
                             <div className="absolute left-full ml-2 px-2 py-1 bg-slate-800 text-slate-200 text-[10px] font-bold rounded border border-slate-700 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50 shadow-xl">
                                 {isLocked 
-                                    ? (["architect", "ui_ux", "builder"].includes(agent.id) 
-                                        ? `${agent.name} - LOCKED (Requires Idea Lock in VC Simulator)`
-                                        : `${agent.name} - LOCKED (Requires previous phase completion)`)
-                                    : (["architect", "ui_ux", "builder"].includes(agent.id) && isIdeaLocked
-                                        ? `${agent.name} - AVAILABLE`
-                                        : `${agent.name}`)
+                                    ? `${agent.name} - ${gate.message}`
+                                    : agent.name
                                 }
                             </div>
 

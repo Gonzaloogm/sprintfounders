@@ -1,0 +1,177 @@
+
+> frontend@0.1.0 lint
+> eslint
+
+
+/Users/alumnoad/SprintFoundersBase/sprintfounders/frontend/app/dashboard/page.tsx
+   46:27  error  Unexpected any. Specify a different type                         @typescript-eslint/no-explicit-any
+   75:23  error  Unexpected any. Specify a different type                         @typescript-eslint/no-explicit-any
+  102:23  error  Unexpected any. Specify a different type                         @typescript-eslint/no-explicit-any
+  178:38  error  `'` can be escaped with `&apos;`, `&lsquo;`, `&#39;`, `&rsquo;`  react/no-unescaped-entities
+
+/Users/alumnoad/SprintFoundersBase/sprintfounders/frontend/app/layout.tsx
+  36:9  warning  Custom fonts not added in `pages/_document.js` will only load for a single page. This is discouraged. See: https://nextjs.org/docs/messages/no-page-custom-font  @next/next/no-page-custom-font
+
+/Users/alumnoad/SprintFoundersBase/sprintfounders/frontend/app/workspace/[id]/page.tsx
+   64:12   warning  'isVCPivoting' is assigned a value but never used                                                                                                     @typescript-eslint/no-unused-vars
+   64:26   warning  'setIsVCPivoting' is assigned a value but never used                                                                                                  @typescript-eslint/no-unused-vars
+  122:8    warning  React Hook useEffect has missing dependencies: 'activeAgentName' and 'workspace?.is_idea_locked'. Either include them or remove the dependency array  react-hooks/exhaustive-deps
+  124:65   error    Unexpected any. Specify a different type                                                                                                              @typescript-eslint/no-explicit-any
+  153:11   warning  'handleCancelResearch' is assigned a value but never used                                                                                             @typescript-eslint/no-unused-vars
+  176:25   error    Unexpected any. Specify a different type                                                                                                              @typescript-eslint/no-explicit-any
+  276:29   error    Unexpected any. Specify a different type                                                                                                              @typescript-eslint/no-explicit-any
+  283:25   error    Unexpected any. Specify a different type                                                                                                              @typescript-eslint/no-explicit-any
+  330:25   error    Unexpected any. Specify a different type                                                                                                              @typescript-eslint/no-explicit-any
+  361:25   error    Unexpected any. Specify a different type                                                                                                              @typescript-eslint/no-explicit-any
+  395:25   error    Unexpected any. Specify a different type                                                                                                              @typescript-eslint/no-explicit-any
+  428:25   error    Unexpected any. Specify a different type                                                                                                              @typescript-eslint/no-explicit-any
+  449:43   error    Unexpected any. Specify a different type                                                                                                              @typescript-eslint/no-explicit-any
+  468:25   error    Unexpected any. Specify a different type                                                                                                              @typescript-eslint/no-explicit-any
+  488:43   error    Unexpected any. Specify a different type                                                                                                              @typescript-eslint/no-explicit-any
+  506:25   error    Unexpected any. Specify a different type                                                                                                              @typescript-eslint/no-explicit-any
+  518:43   error    Unexpected any. Specify a different type                                                                                                              @typescript-eslint/no-explicit-any
+  553:29   error    Unexpected any. Specify a different type                                                                                                              @typescript-eslint/no-explicit-any
+  702:58   error    Unexpected any. Specify a different type                                                                                                              @typescript-eslint/no-explicit-any
+  702:103  error    Unexpected any. Specify a different type                                                                                                              @typescript-eslint/no-explicit-any
+  713:73   error    Unexpected any. Specify a different type                                                                                                              @typescript-eslint/no-explicit-any
+
+/Users/alumnoad/SprintFoundersBase/sprintfounders/frontend/components/dashboard/ArchitectureView.tsx
+  88:68  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  89:72  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/alumnoad/SprintFoundersBase/sprintfounders/frontend/components/dashboard/ArchivesView.tsx
+    7:19   warning  'SyntaxHighlighter' is defined but never used                    @typescript-eslint/no-unused-vars
+    8:10   warning  'vscDarkPlus' is defined but never used                          @typescript-eslint/no-unused-vars
+   21:33   error    Unexpected any. Specify a different type                         @typescript-eslint/no-explicit-any
+   22:33   error    Unexpected any. Specify a different type                         @typescript-eslint/no-explicit-any
+   23:49   error    Unexpected any. Specify a different type                         @typescript-eslint/no-explicit-any
+   27:5    warning  'workspaceId' is defined but never used                          @typescript-eslint/no-unused-vars
+  112:75   error    Unexpected any. Specify a different type                         @typescript-eslint/no-explicit-any
+  113:43   warning  'mrScore' is assigned a value but never used                     @typescript-eslint/no-unused-vars
+  113:79   error    Unexpected any. Specify a different type                         @typescript-eslint/no-explicit-any
+  224:61   error    `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`  react/no-unescaped-entities
+  224:72   error    `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`  react/no-unescaped-entities
+  301:111  error    Unexpected any. Specify a different type                         @typescript-eslint/no-explicit-any
+  333:170  error    Unexpected any. Specify a different type                         @typescript-eslint/no-explicit-any
+  418:127  error    Unexpected any. Specify a different type                         @typescript-eslint/no-explicit-any
+  431:85   error    `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`  react/no-unescaped-entities
+  431:121  error    `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`  react/no-unescaped-entities
+
+/Users/alumnoad/SprintFoundersBase/sprintfounders/frontend/components/dashboard/CFOView.tsx
+    4:10  warning  'cn' is defined but never used                                   @typescript-eslint/no-unused-vars
+    5:10  warning  'FileText' is defined but never used                             @typescript-eslint/no-unused-vars
+    5:93  warning  'Info' is defined but never used                                 @typescript-eslint/no-unused-vars
+  497:38  error    `'` can be escaped with `&apos;`, `&lsquo;`, `&#39;`, `&rsquo;`  react/no-unescaped-entities
+
+/Users/alumnoad/SprintFoundersBase/sprintfounders/frontend/components/dashboard/DashboardOverview.tsx
+   13:5   warning  'X' is defined but never used                      @typescript-eslint/no-unused-vars
+   18:16  error    Unexpected any. Specify a different type           @typescript-eslint/no-explicit-any
+   34:11  warning  'currentPhase' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   44:56  warning  'progress' is assigned a value but never used      @typescript-eslint/no-unused-vars
+  208:39  warning  'isPending' is assigned a value but never used     @typescript-eslint/no-unused-vars
+
+/Users/alumnoad/SprintFoundersBase/sprintfounders/frontend/components/dashboard/E2BTerminal.tsx
+    7:10  warning  'formatDataForClipboard' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           @typescript-eslint/no-unused-vars
+   19:7   warning  'initialWorkstreams' is assigned a value but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      @typescript-eslint/no-unused-vars
+   30:7   warning  'initialAssets' is assigned a value but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           @typescript-eslint/no-unused-vars
+   39:7   warning  'days' is assigned a value but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    @typescript-eslint/no-unused-vars
+   46:10  warning  'ProgressBar' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      @typescript-eslint/no-unused-vars
+   65:27  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     @typescript-eslint/no-explicit-any
+   66:22  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     @typescript-eslint/no-explicit-any
+   80:5   warning  'activeAgentName' is assigned a value but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         @typescript-eslint/no-unused-vars
+   81:5   warning  'productArchitecture' is assigned a value but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     @typescript-eslint/no-unused-vars
+   82:5   warning  'marketResearch' is assigned a value but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          @typescript-eslint/no-unused-vars
+  102:17  error    Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/alumnoad/SprintFoundersBase/sprintfounders/frontend/components/dashboard/E2BTerminal.tsx:102:17
+  100 |             const files = Object.keys(builderData.files);
+  101 |             if (files.length > 0 && (!activeFile || !files.includes(activeFile))) {
+> 102 |                 setActiveFile(files[0]);
+      |                 ^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  103 |             }
+  104 |         }
+  105 |     }, [builderData?.files, activeFile]);  react-hooks/set-state-in-effect
+  109:9   error    Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/alumnoad/SprintFoundersBase/sprintfounders/frontend/components/dashboard/E2BTerminal.tsx:109:9
+  107 |     // Reset preview to dormant whenever a new live_url appears (new build)
+  108 |     useEffect(() => {
+> 109 |         setIsPreviewActive(false);
+      |         ^^^^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  110 |     }, [builderData?.live_url]);
+  111 |
+  112 |     const [copied, setCopied] = useState(false);                                        react-hooks/set-state-in-effect
+
+/Users/alumnoad/SprintFoundersBase/sprintfounders/frontend/components/dashboard/MVPBuilderView.tsx
+   5:11  warning  'BuilderData' is defined but never used   @typescript-eslint/no-unused-vars
+  26:18  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  36:5   warning  'workspaceId' is defined but never used   @typescript-eslint/no-unused-vars
+
+/Users/alumnoad/SprintFoundersBase/sprintfounders/frontend/components/dashboard/SprintBoard.tsx
+   19:22   error    Unexpected any. Specify a different type               @typescript-eslint/no-explicit-any
+   20:27   error    Unexpected any. Specify a different type               @typescript-eslint/no-explicit-any
+   21:22   error    Unexpected any. Specify a different type               @typescript-eslint/no-explicit-any
+   22:18   error    Unexpected any. Specify a different type               @typescript-eslint/no-explicit-any
+   23:18   error    Unexpected any. Specify a different type               @typescript-eslint/no-explicit-any
+   24:19   error    Unexpected any. Specify a different type               @typescript-eslint/no-explicit-any
+   25:19   error    Unexpected any. Specify a different type               @typescript-eslint/no-explicit-any
+   47:37   error    Unexpected any. Specify a different type               @typescript-eslint/no-explicit-any
+   65:21   error    Unexpected any. Specify a different type               @typescript-eslint/no-explicit-any
+  109:18   error    Unexpected any. Specify a different type               @typescript-eslint/no-explicit-any
+  336:21   error    Component definition is missing display name           react/display-name
+  336:32   error    Unexpected any. Specify a different type               @typescript-eslint/no-explicit-any
+  347:9    warning  'ideaHistory' is assigned a value but never used       @typescript-eslint/no-unused-vars
+  381:112  error    Unexpected any. Specify a different type               @typescript-eslint/no-explicit-any
+  382:52   error    Unexpected any. Specify a different type               @typescript-eslint/no-explicit-any
+  418:23   error    Unexpected any. Specify a different type               @typescript-eslint/no-explicit-any
+  459:23   error    Unexpected any. Specify a different type               @typescript-eslint/no-explicit-any
+  496:23   error    Unexpected any. Specify a different type               @typescript-eslint/no-explicit-any
+  501:12   warning  'isCopied' is assigned a value but never used          @typescript-eslint/no-unused-vars
+  520:59   error    Unexpected any. Specify a different type               @typescript-eslint/no-explicit-any
+  538:61   error    Unexpected any. Specify a different type               @typescript-eslint/no-explicit-any
+  554:61   error    Unexpected any. Specify a different type               @typescript-eslint/no-explicit-any
+  612:11   warning  'isManualRefining' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  614:11   warning  'isVCPivoting' is assigned a value but never used      @typescript-eslint/no-unused-vars
+  707:82   error    Unexpected any. Specify a different type               @typescript-eslint/no-explicit-any
+
+/Users/alumnoad/SprintFoundersBase/sprintfounders/frontend/components/dashboard/UIUXMasterView.tsx
+   17:27  error    Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+   24:97  warning  'onStop' is defined but never used                                                                                   @typescript-eslint/no-unused-vars
+  266:45  error    Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  268:46  error    Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+
+/Users/alumnoad/SprintFoundersBase/sprintfounders/frontend/components/dashboard/VCView.tsx
+    3:10   warning  'ExpandableText' is defined but never used                       @typescript-eslint/no-unused-vars
+    4:44   warning  'Unlock' is defined but never used                               @typescript-eslint/no-unused-vars
+    4:110  warning  'Info' is defined but never used                                 @typescript-eslint/no-unused-vars
+   18:22   error    Unexpected any. Specify a different type                         @typescript-eslint/no-explicit-any
+   29:5    warning  'isVCing' is defined but never used                              @typescript-eslint/no-unused-vars
+  116:34   error    `'` can be escaped with `&apos;`, `&lsquo;`, `&#39;`, `&rsquo;`  react/no-unescaped-entities
+  401:42   error    `'` can be escaped with `&apos;`, `&lsquo;`, `&#39;`, `&rsquo;`  react/no-unescaped-entities
+
+/Users/alumnoad/SprintFoundersBase/sprintfounders/frontend/components/ui/SmartAnalysisModal.tsx
+  11:21  error    Unexpected any. Specify a different type     @typescript-eslint/no-explicit-any
+  36:5   warning  'isCFO' is defined but never used            @typescript-eslint/no-unused-vars
+  39:5   warning  'financialHealth' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/alumnoad/SprintFoundersBase/sprintfounders/frontend/lib/formatDataForClipboard.ts
+   8:65  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  22:37  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  45:41  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  74:42  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  97:38  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+✖ 112 problems (75 errors, 37 warnings)
+

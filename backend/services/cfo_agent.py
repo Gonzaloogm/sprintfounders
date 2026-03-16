@@ -54,6 +54,9 @@ class FinancialModel(BaseModel):
     unit_economics: UnitEconomics
     funding_requirements: FundingRequirements
     twelve_month_projection: list[MonthlyProjection]
+    five_year_projection: list[MonthlyProjection]
+    burn_rate_analysis: str
+    detailed_break_even: str
     cfo_summary: str
 
 
@@ -75,7 +78,10 @@ _SYSTEM_PROMPT = (
     "4. For `unit_economics`: Estimate Customer Acquisition Cost (estimated_cac) and Lifetime Value (estimated_ltv) realistically based on the market niche and lean marketing strategy.\n"
     "5. For `funding_requirements`: Recommend a realistic recommended_seed_round amount (typically $150k-$500k) to get the startup off the ground, and estimate how many runway_months that provides given the fixed costs.\n"
     "6. For `twelve_month_projection`: Generate a realistic 12-month projection (month 1 to 12) showing increasing projected_revenue as customers are acquired, and projected_expenses (fixed + variable) scaled slowly.\n"
-    "7. For `cfo_summary`: Write a crisp, 2-sentence financial verdict on the viability of this model and the key revenue driver.\n"
+    "7. For `five_year_projection`: Generate a highly detailed 5-year projection (using months 12, 24, 36, 48, 60 as data points) to show long-term scaling and realistic growth plateaus.\n"
+    "8. For `burn_rate_analysis`: Provide a comprehensive, multi-paragraph analysis of the initial cash burn vs revenue growth. Identify the 'Death Valley' period, expected date of cash-flow positivity, and specific strategies to minimize cash bleed.\n"
+    "9. For `detailed_break_even`: Provide a deep-dive, highly detailed rationale into exactly when and how the break-even point is reached, accounting for CAC payback periods, churn rates, and expansion revenue.\n"
+    "10. For `cfo_summary`: Write a crisp, 2-sentence financial verdict on the viability of this model and the key revenue driver.\n"
     "Output EXCLUSIVELY in the requested structured JSON format."
 )
 

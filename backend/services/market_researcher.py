@@ -72,6 +72,9 @@ class MarketResearchResult(BaseModel):
     market_size_estimation: MarketSizeDetail
     competitors: list[Competitor]
     strategic_differentiators: list[str]
+    technical_barriers: str
+    regulatory_landscape: str
+    global_trends: str
     pain_score: int
     saturation_score: int
     technical_score: int
@@ -96,7 +99,10 @@ _SYSTEM_PROMPT = (
     "   - `market_size_estimation.full_details`: The full TAM/SAM/SOM analysis with step-by-step mathematical formula framework and rationale. CRITICAL RULE 2: Do NOT invent or hallucinate exact absolute numbers unless you are 100% certain of a cited industry statistic.\n"
     "4. `competitors`: Identify at least 3 competitors, doing a deep dive into their core weaknesses and tech debt. CRITICAL RULE 1: Do NOT only list generic, multi-billion dollar enterprise competitors (like Salesforce, Samsara, ServiceTitan). You MUST divide your competitor analysis into two categories: A) Direct Niche Competitors: Attempt to name at least one smaller startup or specialized software currently solving this exact specific problem. B) Indirect Giants: Name the incumbent giant and explain why their generic solution is too complex or expensive for this specific ICP.\n"
     "5. `strategic_differentiators`: Propose highly viable, specific strategic differentiators (technical, GTM, or operational).\n"
-    "6. VIABILITY SCORING (CRITICAL):\n"
+    "6. `technical_barriers`: Provide a highly detailed, multi-paragraph analysis of the engineering and product hurdles (e.g., specific API limitations, data privacy requirements, complex AI algorithm needs, and scalability challenges).\n"
+    "7. `regulatory_landscape`: Provide a highly detailed, comprehensive evaluation of legal walls or requirements (e.g., GDPR, HIPAA, specific local laws, industry-standard licenses, and compliance costs).\n"
+    "8. `global_trends`: Provide a highly detailed, multi-paragraph analysis of how macro-economic shifts, AI advancements, technological trends, or consumer behavior changes will affect this specific niche over the next 3-5 years.\n"
+    "9. VIABILITY SCORING (CRITICAL):\n"
     "   - You are a ruthless VC analyst. You do NOT guess a global score. You MUST evaluate 4 specific variables from 0 to 25.\n"
     "   - `pain_score` (0-25): 25 = Critical B2B painkiller. 0 = Unnecessary B2C vitamin.\n"
     "   - `saturation_score` (0-25): 25 = Blue ocean, no direct competitors. 0 = Hyper-saturated (like dating apps or generic CRMs).\n"

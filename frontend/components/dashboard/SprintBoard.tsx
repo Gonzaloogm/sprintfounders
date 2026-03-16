@@ -10,6 +10,7 @@ import MVPBuilderView from "./MVPBuilderView";
 import UIUXMasterView from "@/components/dashboard/UIUXMasterView";
 import { ExpandableText } from "@/components/ui/ExpandableText";
 import SmartExpandableText from "@/components/ui/SmartExpandableText";
+import SmartAnalysisModal from "@/components/ui/SmartAnalysisModal";
 
 interface SprintBoardProps {
     workspaceId: string;
@@ -37,6 +38,7 @@ interface SprintBoardProps {
     onRunCFO: () => void;
     onRunVC?: () => void;
     onRunVCPivot?: () => void;
+    onStrategicPivot?: () => void;
     onRunBuild?: () => void;
     onFixBuild?: () => void;
     onRunIteration?: (prompt: string) => void;
@@ -48,6 +50,8 @@ interface SprintBoardProps {
     setIsWorkspaceBusy: (busy: boolean) => void;
 }
 
+
+
 // ─── Viability Traffic Light Component ───────────────────────────────────────
 
 function ViabilityGate({
@@ -58,7 +62,7 @@ function ViabilityGate({
     saturationScore,
     technicalScore,
     monetizationScore,
-    isArchitecting,
+    isCFOing,
     onProceed,
     onAutoPivot,
     isRefining,
@@ -74,7 +78,7 @@ function ViabilityGate({
     saturationScore?: number;
     technicalScore?: number;
     monetizationScore?: number;
-    isArchitecting: boolean;
+    isCFOing: boolean;
     onProceed: () => void;
     onAutoPivot: () => void;
     isRefining: boolean;
@@ -233,7 +237,7 @@ function ViabilityGate({
                                     onAutoPivot();
                                 }
                             }}
-                            disabled={isArchitecting || isRefining || isIdeaLocked}
+                            disabled={isCFOing || isRefining || isIdeaLocked}
                             className="w-full px-4 py-3 bg-surface-dark border border-accent-purple/50 text-accent-purple hover:bg-accent-purple/10 font-bold rounded-xl transition-all shadow-[0_0_15px_rgba(168,85,247,0.1)] hover:shadow-[0_0_20px_rgba(168,85,247,0.2)] disabled:opacity-50 flex items-center justify-center gap-2 text-sm"
                         >
                             {isRefining ? (
@@ -263,13 +267,13 @@ function ViabilityGate({
                         <div className="flex gap-3">
                             <button
                                 onClick={onProceed}
-                                disabled={isArchitecting || isRefining}
+                                disabled={isCFOing || isRefining}
                                 className={`flex-1 px-4 py-3 border ${isLow ? 'border-red-500/30 text-red-400 hover:bg-red-500/10' : 'border-slate-700 text-slate-400 hover:text-white hover:bg-slate-800'} font-semibold rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed text-sm`}
                             >
-                                {isArchitecting ? (
+                                {isCFOing ? (
                                     <span className="flex items-center justify-center gap-2">
                                         <span className="material-symbols-outlined text-[16px] animate-spin">sync</span>
-                                        Architecting...
+                                        Generating Finance Model...
                                     </span>
                                 ) : (isLow ? "Proceed Anyway (Override)" : "Proceed Anyway")}
                             </button>
@@ -281,19 +285,19 @@ function ViabilityGate({
                 ) : (
                     <button
                         onClick={onProceed}
-                        disabled={isArchitecting}
-                        className="w-full px-6 py-3.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg shadow-indigo-500/20 transition-all transform hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3 group relative overflow-hidden"
+                        disabled={isCFOing}
+                        className="w-full px-6 py-3.5 bg-[#2563eb] hover:bg-blue-700 text-white font-bold rounded-xl transition-all active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3 group relative overflow-hidden border-none shadow-none"
                     >
                         <div className="absolute inset-0 bg-white/10 origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-500 ease-out z-0"></div>
-                        {isArchitecting ? (
+                        {isCFOing ? (
                             <>
                                 <span className="material-symbols-outlined text-xl relative z-10 animate-spin">sync</span>
-                                <span className="relative z-10">Architecting MVP...</span>
+                                <span className="relative z-10">Generating Finance Model...</span>
                             </>
                         ) : (
                             <>
-                                <span className="material-symbols-outlined text-xl relative z-10 transition-transform group-hover:rotate-12">architecture</span>
-                                <span className="relative z-10">Proceed to Product Architecture</span>
+                                <span className="material-symbols-outlined text-xl relative z-10 transition-transform group-hover:rotate-12">payments</span>
+                                <span className="relative z-10">PROCEED TO CFO</span>
                             </>
                         )}
                     </button>
@@ -332,6 +336,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
         onRunCFO,
         onRunVC,
         onRunVCPivot,
+        onStrategicPivot,
         onRunBuild,
         onFixBuild,
         onRunIteration,
@@ -349,6 +354,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
 
     const [isRefining, setIsRefining] = useState(false);
     const [isAcceptingPivot, setIsAcceptingPivot] = useState(false);
+    const [selectedAnalysis, setSelectedAnalysis] = useState<{ title: string; content: string; technicalData?: any; icon?: React.ReactNode } | null>(null);
     const [refinedIdea, setRefinedIdea] = useState<any>(null);
     const [inputError, setInputError] = useState("");
 
@@ -703,8 +709,92 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                                 </CardContent>
                             </Card>
 
+                            {/* Technical Barriers Card [NEW] */}
+                            <Card className="bg-surface-dark border-border-dark text-white shadow-xl hover:border-amber-500/50 transition-colors">
+                                <CardHeader>
+                                    <div className="flex items-center gap-2 mb-2">
+                                        <div className="size-8 rounded bg-amber-500/20 flex items-center justify-center text-amber-500">
+                                            <span className="material-symbols-outlined text-[20px]">engineering</span>
+                                        </div>
+                                        <CardTitle className="text-lg">Technical Barriers</CardTitle>
+                                    </div>
+                                </CardHeader>
+                                <CardContent>
+                                    <p className="text-sm text-slate-300 line-clamp-3 mb-4">{marketResearch.technical_barriers || "No critical technical barriers identified."}</p>
+                                    {marketResearch.technical_barriers && (
+                                        <button 
+                                            onClick={() => setSelectedAnalysis({ 
+                                                title: "Technical Barriers Analysis", 
+                                                content: marketResearch.technical_barriers, 
+                                                technicalData: { context: "Engineering Hurdles & Backend Complexity" },
+                                                icon: <span className="material-symbols-outlined">engineering</span>
+                                            })}
+                                            className="text-xs font-bold text-amber-500 hover:text-amber-400 transition-colors flex items-center gap-1"
+                                        >
+                                            Read Full Audit <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
+                                        </button>
+                                    )}
+                                </CardContent>
+                            </Card>
+
+                            {/* Regulatory Landscape Card [NEW] */}
+                            <Card className="bg-surface-dark border-border-dark text-white shadow-xl hover:border-sky-500/50 transition-colors">
+                                <CardHeader>
+                                    <div className="flex items-center gap-2 mb-2">
+                                        <div className="size-8 rounded bg-sky-500/20 flex items-center justify-center text-sky-500">
+                                            <span className="material-symbols-outlined text-[20px]">gavel</span>
+                                        </div>
+                                        <CardTitle className="text-lg">Regulatory Landscape</CardTitle>
+                                    </div>
+                                </CardHeader>
+                                <CardContent>
+                                    <p className="text-sm text-slate-300 line-clamp-3 mb-4">{marketResearch.regulatory_landscape || "No significant regulatory hurdles found."}</p>
+                                    {marketResearch.regulatory_landscape && (
+                                        <button 
+                                            onClick={() => setSelectedAnalysis({ 
+                                                title: "Regulatory Compliance Audit", 
+                                                content: marketResearch.regulatory_landscape, 
+                                                technicalData: { context: "Legal & Regulatory Framework" },
+                                                icon: <span className="material-symbols-outlined">gavel</span>
+                                            })}
+                                            className="text-xs font-bold text-sky-500 hover:text-sky-400 transition-colors flex items-center gap-1"
+                                        >
+                                            Read Legal Analysis <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
+                                        </button>
+                                    )}
+                                </CardContent>
+                            </Card>
+
+                            {/* Global Trends Card [NEW] */}
+                            <Card className="bg-surface-dark border-border-dark text-white shadow-xl hover:border-indigo-500/50 transition-colors md:col-span-2">
+                                <CardHeader>
+                                    <div className="flex items-center gap-2 mb-2">
+                                        <div className="size-8 rounded bg-indigo-500/20 flex items-center justify-center text-indigo-500">
+                                            <span className="material-symbols-outlined text-[20px]">trending_up</span>
+                                        </div>
+                                        <CardTitle className="text-lg">Global Trends & Macro Shifts</CardTitle>
+                                    </div>
+                                </CardHeader>
+                                <CardContent>
+                                    <p className="text-sm text-slate-300 line-clamp-2 mb-4">{marketResearch.global_trends || "Market stability projected for current cycle."}</p>
+                                    {marketResearch.global_trends && (
+                                        <button 
+                                            onClick={() => setSelectedAnalysis({ 
+                                                title: "Global Market Trends", 
+                                                content: marketResearch.global_trends, 
+                                                technicalData: { context: "Macroeconomic & Sector Shifts" },
+                                                icon: <span className="material-symbols-outlined">trending_up</span>
+                                            })}
+                                            className="text-xs font-bold text-indigo-500 hover:text-indigo-400 transition-colors flex items-center gap-1"
+                                        >
+                                            View Trend Matrix <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
+                                        </button>
+                                    )}
+                                </CardContent>
+                            </Card>
+
                             {/* ────── VIABILITY GATE ────── */}
-                            {hasViability && !productArchitecture?.mvp_scope && (
+                            {hasViability && !financialModel && (
                                 <ViabilityGate
                                     viabilityScore={marketResearch.viability_score}
                                     viabilityLevel={marketResearch.viability_level}
@@ -713,8 +803,8 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                                     saturationScore={marketResearch.saturation_score}
                                     technicalScore={marketResearch.technical_score}
                                     monetizationScore={marketResearch.monetization_score}
-                                    isArchitecting={isArchitecting}
-                                    onProceed={onRunArchitect}
+                                    isCFOing={isCFOing}
+                                    onProceed={onRunCFO}
                                     onAutoPivot={handleAutoPivot}
                                     isRefining={isRefining}
                                     refinedIdea={refinedIdea}
@@ -724,12 +814,12 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                                 />
                             )}
 
-                            {/* If architecture already exists, show a success badge */}
-                            {productArchitecture?.mvp_scope && hasViability && (
+                            {/* If CFO already exists, show a success badge */}
+                            {financialModel && hasViability && (
                                 <div className="md:col-span-2 flex justify-center">
                                     <span className="text-xs font-mono text-green-400 bg-green-500/10 px-4 py-1.5 rounded-full border border-green-500/20 flex items-center gap-2">
                                         <span className="material-symbols-outlined text-[14px]">check_circle</span>
-                                        Viability reviewed • Product Architecture generated
+                                        Viability reviewed • Proceeded to CFO Analysis
                                     </span>
                                 </div>
                             )}
@@ -746,7 +836,10 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                     <CFOView
                         financialModel={financialModel}
                         isCFOing={isCFOing}
+                        isIdeaLocked={isIdeaLocked}
                         onRunCFO={onRunCFO}
+                        onRunVC={onRunVC}
+                        onStrategicPivot={onStrategicPivot}
                         onStop={onStopCurrentAgent || (() => { })}
                     />
                 ) : activeAgentName === "VC Simulator" ? (
@@ -758,6 +851,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                         isIdeaLocked={isIdeaLocked}
                         onRunVC={onRunVC || (() => { })}
                         onRunVCPivot={onRunVCPivot}
+                        onStrategicPivot={onStrategicPivot}
                         onStop={onStopCurrentAgent || (() => { })}
                         onLockIdea={onLockIdea}
                     />
@@ -784,6 +878,26 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                         onStop={onStopCurrentAgent || (() => { })}
                     />
                 ) : null}
+
+                {/* Universal Insight Modal Portal */}
+                <SmartAnalysisModal
+                    isOpen={!!selectedAnalysis}
+                    onClose={() => setSelectedAnalysis(null)}
+                    title={selectedAnalysis?.title || ""}
+                    content={selectedAnalysis?.content || ""}
+                    technicalData={selectedAnalysis?.technicalData}
+                    icon={selectedAnalysis?.icon}
+                    subtitle="Market Intelligence Phase"
+                    showActions={!isIdeaLocked && !!activeAgentName}
+                    onLockIdea={() => {
+                        setSelectedAnalysis(null);
+                        onLockIdea();
+                    }}
+                    onStrategicPivot={() => {
+                        setSelectedAnalysis(null);
+                        onStrategicPivot?.();
+                    }}
+                />
             </div>
 
             {/* Input Area */}

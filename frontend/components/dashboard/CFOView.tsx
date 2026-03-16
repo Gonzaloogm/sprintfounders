@@ -1,6 +1,8 @@
-import React from "react";
+import React, { useState } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { ExpandableText } from "@/components/ui/ExpandableText";
+import SmartAnalysisModal from "@/components/ui/SmartAnalysisModal";
+import { cn } from "@/lib/utils";
+import { FileText, ChevronRight, Lock, RefreshCw, AlertTriangle, X, ShieldCheck, BarChart3, Info, TrendingUp } from "lucide-react";
 
 interface PricingTier {
     tier_name: string;
@@ -41,17 +43,35 @@ interface FinancialModel {
     unit_economics?: UnitEconomics;
     funding_requirements?: FundingRequirements;
     twelve_month_projection?: MonthlyProjection[];
+    five_year_projection?: MonthlyProjection[];
+    burn_rate_analysis?: string;
+    detailed_break_even?: string;
     cfo_summary: string;
 }
 
 interface CFOViewProps {
     financialModel?: FinancialModel;
     isCFOing: boolean;
+    isIdeaLocked?: boolean;
     onRunCFO: () => void;
     onStop: () => void;
+    onRunVC?: () => void;
+    onStrategicPivot?: () => void;
 }
 
-export default function CFOView({ financialModel, isCFOing, onRunCFO, onStop }: CFOViewProps) {
+export default function CFOView({ 
+    financialModel, 
+    isCFOing, 
+    isIdeaLocked,
+    onRunCFO, 
+    onStop,
+    onRunVC,
+    onStrategicPivot 
+}: CFOViewProps) {
+    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [showWarningModal, setShowWarningModal] = useState(false);
+    const [showPivotModal, setShowPivotModal] = useState(false);
+
     if (!financialModel) {
         return (
             <div className="flex-1 flex flex-col items-center justify-center p-6 w-full relative z-20">
@@ -75,7 +95,7 @@ export default function CFOView({ financialModel, isCFOing, onRunCFO, onStop }: 
                     ) : (
                         <button
                             onClick={onRunCFO}
-                            className="px-6 py-3 bg-green-600 hover:bg-green-500 text-white font-bold rounded-xl shadow-lg shadow-green-500/20 transition-all active:scale-[0.98] flex items-center gap-2"
+                            className="px-6 py-3 bg-emerald-600 hover:bg-emerald-700 border border-emerald-500 hover:border-white/20 text-white font-semibold rounded-xl shadow-md transition-all active:scale-[0.98] flex items-center gap-2"
                         >
                             <span className="material-symbols-outlined text-[18px]">query_stats</span>
                             Run Financial Analysis
@@ -90,8 +110,71 @@ export default function CFOView({ financialModel, isCFOing, onRunCFO, onStop }: 
         );
     }
 
+    const getCFOFormattedContent = () => {
+        if (!financialModel) return "";
+        let content = `### Executive Summary\n${financialModel.cfo_summary}\n\n`;
+        
+        if (financialModel.five_year_projection && financialModel.five_year_projection.length > 0) {
+            content += `### 5-Year Cash Flow Projections\n`;
+            financialModel.five_year_projection.forEach(proj => {
+                const label = proj.month % 12 === 0 ? `Year ${proj.month / 12}` : `Month ${proj.month}`;
+                content += `- **${label}**: Revenue $${proj.projected_revenue.toLocaleString()} | Expenses $${proj.projected_expenses.toLocaleString()}\n`;
+            });
+            content += `\n`;
+        }
+
+        if (financialModel.burn_rate_analysis) {
+            content += `### Burn Rate Analysis\n${financialModel.burn_rate_analysis}\n\n`;
+        }
+        
+        if (financialModel.detailed_break_even) {
+            content += `### Detailed Break-Even Rationale\n${financialModel.detailed_break_even}\n\n`;
+        }
+
+        if (financialModel.unit_economics) {
+            content += `### Unit Economics\n`;
+            content += `- **Est. CAC**: $${financialModel.unit_economics.estimated_cac.toLocaleString()}\n`;
+            content += `- **Est. LTV**: $${financialModel.unit_economics.estimated_ltv.toLocaleString()}\n`;
+            content += `- **LTV:CAC Ratio**: ${(financialModel.unit_economics.estimated_ltv / financialModel.unit_economics.estimated_cac).toFixed(2)}x\n\n`;
+        }
+
+        return content;
+    };
+
+    const handleLockAttempt = () => {
+        const projections = financialModel.twelve_month_projection || [];
+        const lastMonth = projections[projections.length - 1];
+        const isProfitableByYearEnd = lastMonth ? (lastMonth.projected_revenue > lastMonth.projected_expenses) : true;
+        
+        const ltvCac = (financialModel.unit_economics?.estimated_ltv || 0) / (financialModel.unit_economics?.estimated_cac || 1);
+        const isUnitEconomicViable = financialModel.unit_economics ? ltvCac >= 3 : true;
+
+        if (!isProfitableByYearEnd || !isUnitEconomicViable) {
+            setShowWarningModal(true);
+        } else {
+            if (onRunVC) onRunVC();
+        }
+    };
+
     return (
         <div className="w-full space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-10">
+            <SmartAnalysisModal 
+                isOpen={isModalOpen}
+                onClose={() => setIsModalOpen(false)}
+                title="SaaS Financial Audit"
+                content={getCFOFormattedContent()}
+                icon={<BarChart3 className="size-6" />}
+                technicalData={financialModel}
+                subtitle="Chief Financial Officer Perspective"
+                showActions={!isIdeaLocked}
+                primaryActionLabel="PROCEED TO VC SIMULATOR"
+                primaryActionIcon={<TrendingUp className="size-4" />}
+                onLockIdea={handleLockAttempt}
+                onStrategicPivot={() => { setIsModalOpen(false); setShowPivotModal(true); }}
+                isIdeaLocked={isIdeaLocked}
+                isCFO={true}
+            />
+
             <div className="flex justify-center mb-6">
                 <span className="text-xs font-mono text-green-400 bg-green-500/10 px-3 py-1 rounded-full border border-green-500/20">
                     Financial Model Generated
@@ -108,7 +191,18 @@ export default function CFOView({ financialModel, isCFOing, onRunCFO, onStop }: 
                     </div>
                 </CardHeader>
                 <CardContent>
-                    <ExpandableText text={financialModel.cfo_summary} clamp={3} className="font-medium italic border-l-2 border-green-500 pl-4" />
+                    <div className="font-medium italic border-l-2 border-green-500 pl-4 space-y-3">
+                        <p className="text-sm text-slate-300 leading-relaxed line-clamp-3">
+                            {financialModel.cfo_summary}
+                        </p>
+                        <button 
+                            onClick={() => setIsModalOpen(true)}
+                            className="text-xs font-black text-green-400 hover:text-green-300 flex items-center gap-1 transition-colors uppercase tracking-widest"
+                        >
+                            Read Full Financial Analysis
+                            <ChevronRight className="size-3" />
+                        </button>
+                    </div>
                 </CardContent>
             </Card>
 
@@ -215,6 +309,29 @@ export default function CFOView({ financialModel, isCFOing, onRunCFO, onStop }: 
                         </div>
                     </CardContent>
                 </Card>
+
+                {/* Burn Rate & Break-Even rationale cards */}
+                {financialModel.burn_rate_analysis && (
+                    <Card className="bg-surface-dark/50 border-amber-500/20 text-white shadow-xl md:col-span-2 border-dashed">
+                        <CardHeader>
+                            <div className="flex items-center gap-2 mb-1">
+                                <AlertTriangle className="size-4 text-amber-500" />
+                                <CardTitle className="text-sm uppercase tracking-widest font-black text-amber-500/80">Burn Rate & Break-Even Rationale</CardTitle>
+                            </div>
+                        </CardHeader>
+                        <CardContent>
+                            <p className="text-xs text-slate-400 leading-relaxed italic">
+                                {financialModel.burn_rate_analysis.substring(0, 300)}...
+                            </p>
+                            <button 
+                                onClick={() => setIsModalOpen(true)}
+                                className="mt-3 text-[10px] font-black uppercase text-amber-500 tracking-[0.2em] hover:text-amber-400 flex items-center gap-2"
+                            >
+                                Open Full Simulation <ChevronRight className="size-3" />
+                            </button>
+                        </CardContent>
+                    </Card>
+                )}
             </div>
 
             <h3 className="text-white text-xl font-bold mt-10 mb-4 border-b border-border-dark pb-2 flex items-center gap-2">
@@ -289,29 +406,153 @@ export default function CFOView({ financialModel, isCFOing, onRunCFO, onStop }: 
                 ))}
             </div>
 
-            {/* Regeneration Button for Legacy/Updated Models */}
-            <div className="flex flex-col items-center justify-center pt-8 border-t border-border-dark mt-12">
-                {isCFOing ? (
-                    <button
-                        onClick={onStop}
-                        className="px-6 py-3 bg-red-600 hover:bg-red-500 text-white font-bold rounded-xl shadow-lg shadow-red-500/20 transition-all active:scale-[0.98] flex items-center gap-2"
-                    >
-                        <span className="material-symbols-outlined animate-spin text-[18px]">sync</span>
-                        Stop Execution
-                    </button>
+            {/* Regeneration & Lock Idea Section */}
+            <div className="flex flex-col items-center justify-center pt-8 border-t border-border-dark mt-12 gap-6 relative">
+                
+                {/* Lock Idea Implementation */}
+                {isIdeaLocked ? (
+                    <div className="flex flex-col sm:flex-row gap-4 w-full max-w-lg items-center justify-center">
+                        <div className="flex-1 w-full flex items-center gap-3 px-8 py-4 bg-primary/10 border border-primary/30 text-primary font-bold rounded-xl justify-center shadow-lg shadow-primary/5">
+                            <ShieldCheck className="size-5" />
+                            IDEA LOCKED
+                        </div>
+                        <button
+                            onClick={() => setShowPivotModal(true)}
+                            className="flex-1 w-full px-8 py-4 bg-amber-600/10 border border-amber-600/30 text-amber-500 font-bold rounded-xl hover:bg-amber-600/20 transition-all flex items-center gap-2 justify-center shadow-lg group"
+                        >
+                            <RefreshCw className="size-5 transition-transform group-hover:rotate-180 duration-500" />
+                            STRATEGIC PIVOT
+                        </button>
+                    </div>
                 ) : (
-                    <button
-                        onClick={onRunCFO}
-                        className="px-6 py-3 bg-surface-dark border border-green-500/30 hover:bg-green-500/10 text-green-400 font-bold rounded-xl transition-all active:scale-[0.98] disabled:opacity-50 flex items-center gap-2"
-                    >
-                        <span className="material-symbols-outlined text-[18px]">refresh</span>
-                        Regenerate Financial Analysis
-                    </button>
+                    <div className="flex flex-col sm:flex-row gap-4 w-full max-w-lg items-center justify-center">
+                        <button
+                            onClick={() => {
+                                // Simple ROI/Net Profit Check
+                                const projections = financialModel.twelve_month_projection || [];
+                                const lastMonth = projections[projections.length - 1];
+                                const isProfitableByYearEnd = lastMonth ? (lastMonth.projected_revenue > lastMonth.projected_expenses) : true;
+                                
+                                // Alternative ROI check: LTV:CAC if available
+                                const ltvCac = (financialModel.unit_economics?.estimated_ltv || 0) / (financialModel.unit_economics?.estimated_cac || 1);
+                                const isUnitEconomicViable = financialModel.unit_economics ? ltvCac >= 3 : true;
+
+                                if (!isProfitableByYearEnd || !isUnitEconomicViable) {
+                                    setShowWarningModal(true);
+                                } else {
+                                    if (onRunVC) onRunVC();
+                                }
+                            }}
+                            className="flex-1 w-full px-8 py-4 bg-[#2563eb] hover:bg-blue-700 text-white font-bold rounded-xl transition-all active:scale-[0.98] flex items-center gap-3 justify-center group border-none shadow-none"
+                        >
+                            <TrendingUp className="size-5" />
+                            PROCEED TO VC SIMULATOR
+                        </button>
+                        <button
+                            onClick={() => setShowPivotModal(true)}
+                            className="flex-1 w-full px-8 py-4 bg-[#d97706] hover:bg-amber-700 text-white font-bold rounded-xl transition-all flex items-center gap-2 justify-center group active:scale-[0.98] border-none shadow-none"
+                        >
+                            <RefreshCw className="size-5 transition-transform group-hover:rotate-180 duration-500" />
+                            STRATEGIC PIVOT
+                        </button>
+                    </div>
                 )}
-                <p className="text-xs text-slate-500 mt-2">
-                    Click to refresh this financial model and populate any missing metrics.
-                </p>
+
+                <button
+                    onClick={() => onRunCFO()}
+                    className="text-xs text-slate-500 hover:text-slate-300 transition-colors flex items-center gap-1 group"
+                >
+                    <RefreshCw className="size-3 group-hover:rotate-180 transition-transform duration-500" />
+                    Regenerate analysis only
+                </button>
             </div>
+
+            {/* CFO Feasibility Warning Modal */}
+            {showWarningModal && (
+                <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
+                    <div 
+                        className="absolute inset-0 bg-black/60 backdrop-blur-md animate-in fade-in duration-300"
+                        onClick={() => setShowWarningModal(false)}
+                    />
+                    <div className="bg-[#0a0a0a] border border-[#1e1e1e] rounded-2xl shadow-2xl max-w-md w-full relative z-10 animate-in zoom-in-95 duration-200">
+                        <div className="p-8">
+                            <div className="flex justify-between items-start mb-6">
+                                <div className="size-12 rounded-2xl bg-amber-500/10 flex items-center justify-center text-amber-500">
+                                    <AlertTriangle className="size-6" />
+                                </div>
+                                <button onClick={() => setShowWarningModal(false)} className="text-slate-500 hover:text-white transition-colors">
+                                    <X className="size-5" />
+                                </button>
+                            </div>
+                                <h3 className="text-xl font-bold text-white mb-2">CFO Warning</h3>
+                                <p className="text-slate-300 text-sm leading-relaxed mb-8">
+                                    Warning: Marginal unit economics or negative year-end cash flow detected. Consider a Strategic Pivot to refine the business model before proceeding to the VC Simulator.
+                                </p>
+                            <div className="flex gap-4">
+                                <button 
+                                    onClick={() => {
+                                        setShowWarningModal(false);
+                                        setShowPivotModal(true);
+                                    }}
+                                    className="flex-1 px-4 py-3 bg-slate-800 hover:bg-slate-700 text-white text-sm font-bold rounded-xl transition-colors"
+                                >
+                                    Pivot Now
+                                </button>
+                                <button 
+                                    onClick={() => {
+                                        setShowWarningModal(false);
+                                        if (onRunVC) onRunVC();
+                                    }}
+                                    className="flex-1 px-4 py-3 bg-amber-600 hover:bg-amber-700 border border-amber-500 hover:border-white/20 text-white text-sm font-semibold rounded-xl transition-all shadow-md active:scale-[0.98]"
+                                >
+                                    I'll Take the Risk
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Strategic Pivot Confirmation Modal */}
+            {showPivotModal && (
+                <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
+                    <div 
+                        className="absolute inset-0 bg-black/60 backdrop-blur-md animate-in fade-in duration-300"
+                        onClick={() => setShowPivotModal(false)}
+                    />
+                    <div className="bg-[#0a0a0a] border border-amber-500/30 rounded-2xl shadow-3xl max-w-md w-full relative z-10 animate-in zoom-in-95 duration-200 p-8">
+                        <div className="flex items-center gap-4 mb-6">
+                            <div className="size-12 rounded-2xl bg-amber-500/10 flex items-center justify-center text-amber-500">
+                                <RefreshCw className="size-6" />
+                            </div>
+                            <div>
+                                <h3 className="text-xl font-bold text-white">Strategic Pivot</h3>
+                                <p className="text-xs text-amber-500 font-mono uppercase tracking-widest">Warning: State Reset</p>
+                            </div>
+                        </div>
+                        <p className="text-slate-300 text-sm leading-relaxed mb-8">
+                            Are you sure you want to pivot? This will <span className="text-white font-bold">reset the core idea lock</span> and allow previous phases to be modified while keeping your research history.
+                        </p>
+                        <div className="flex gap-4">
+                            <button 
+                                onClick={() => setShowPivotModal(false)}
+                                className="flex-1 px-6 py-3 bg-slate-800 hover:bg-slate-700 text-white text-sm font-bold rounded-xl transition-colors"
+                            >
+                                Cancel
+                            </button>
+                            <button 
+                                onClick={() => {
+                                    setShowPivotModal(false);
+                                    onStrategicPivot?.();
+                                }}
+                                className="flex-1 px-6 py-3 bg-amber-600 hover:bg-amber-500 text-white text-sm font-bold rounded-xl transition-all shadow-lg shadow-amber-600/20 active:scale-[0.98]"
+                            >
+                                Confirm Pivot
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

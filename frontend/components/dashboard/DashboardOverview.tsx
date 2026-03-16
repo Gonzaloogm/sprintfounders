@@ -75,7 +75,7 @@ export default function DashboardOverview({ workspace, onLockIdea }: DashboardOv
                         {vcSimulatorStatus === "completed" && !isIdeaLocked && (
                             <button
                                 onClick={onLockIdea}
-                                className="px-8 py-4 bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-black rounded-xl shadow-[0_0_20px_rgba(37,99,235,0.2)] transition-all transform hover:scale-105 active:scale-95 flex items-center gap-3 group"
+                                className="px-8 py-4 bg-[#2563eb] hover:bg-blue-700 text-white font-bold rounded-xl transition-all active:scale-[0.98] flex items-center gap-3 group border-none shadow-none"
                             >
                                 <Lock className="size-5" />
                                 LOCK IDEA
@@ -83,8 +83,8 @@ export default function DashboardOverview({ workspace, onLockIdea }: DashboardOv
                         )}
 
                         {isIdeaLocked && (
-                            <div className="flex items-center gap-4 px-6 py-3 bg-[#2563eb]/10 border border-[#2563eb]/40 rounded-xl shadow-[0_0_30px_rgba(37,99,235,0.1)] backdrop-blur-md animate-in fade-in zoom-in-95 duration-500">
-                                <div className="size-10 rounded-full bg-[#2563eb] flex items-center justify-center text-white shadow-[0_0_15px_rgba(37,99,235,0.4)]">
+                            <div className="flex items-center gap-4 px-6 py-3 bg-blue-600/10 border border-blue-500/40 rounded-xl shadow-sm backdrop-blur-md animate-in fade-in zoom-in-95 duration-500">
+                                <div className="size-10 rounded-full bg-blue-600 flex items-center justify-center text-white shadow-sm">
                                     <ShieldCheck className="size-6" />
                                 </div>
                                 <div className="flex flex-col">
@@ -191,15 +191,14 @@ export default function DashboardOverview({ workspace, onLockIdea }: DashboardOv
                         {/* The Track Line */}
                         <div className="absolute top-6 left-0 w-full h-[2px] bg-white/5 z-0" />
                         
-                        <div className="grid grid-cols-7 gap-4 relative z-10">
+                        <div className="grid grid-cols-6 gap-4 relative z-10">
                             {[
                                 { id: 1, name: "Market Research", status: marketResearchStatus },
-                                { id: 2, name: "VCO", status: workspace?.market_research?.strategic_differentiators ? "completed" : (marketResearchStatus === "completed" ? "active" : "pending") },
-                                { id: 3, name: "CFO", status: workspace?.financial_model ? "completed" : (workspace?.market_research?.strategic_differentiators ? "active" : "pending") },
-                                { id: 4, name: "VC Simulator", status: vcSimulatorStatus === "completed" ? "completed" : (workspace?.financial_model ? "active" : "pending") },
-                                { id: 5, name: "Architect", status: workspace?.product_architecture ? "completed" : (isIdeaLocked ? "active" : "pending") },
-                                { id: 6, name: "UI/UX Master", status: workspace?.ui_ux_design ? "completed" : (workspace?.product_architecture ? "active" : "pending") },
-                                { id: 7, name: "MVP Builder", status: workspace?.builder_data ? "completed" : (workspace?.ui_ux_design ? "active" : "pending") }
+                                { id: 2, name: "CFO", status: workspace?.financial_model ? "completed" : (marketResearchStatus === "completed" ? "active" : "pending") },
+                                { id: 3, name: "VC Simulator", status: workspace?.vc_analysis ? "completed" : (workspace?.financial_model ? "active" : "pending") },
+                                { id: 4, name: "Architect", status: workspace?.product_architecture ? "completed" : (isIdeaLocked ? "active" : "pending") },
+                                { id: 5, name: "UI/UX Master", status: workspace?.ui_ux_design ? "completed" : (workspace?.product_architecture ? "active" : "pending") },
+                                { id: 6, name: "MVP Builder", status: workspace?.builder_data ? "completed" : (workspace?.ui_ux_design ? "active" : "pending") }
                             ].map((phase, idx, arr) => {
                                 // Truth Check: A circle MUST ONLY show a checkmark if the status is explicitly 'completed'
                                 const isCompleted = phase.status === "completed";
@@ -209,23 +208,29 @@ export default function DashboardOverview({ workspace, onLockIdea }: DashboardOv
                                 const isPending = phase.status === "pending";
 
                                 // The blue progress line between circles should only reach up to the last phase that is actually completed.
+                                // It should connect the CURRENT phase to the NEXT phase ONLY if the CURRENT phase is completed.
                                 const isLineFilled = isCompleted;
 
                                 return (
                                     <div key={phase.id} className="relative flex flex-col items-center group">
                                         {/* Filled Track Segment (Absolutely positioned relative to the marker) */}
-                                        {idx < arr.length - 1 && isCompleted && (
+                                        {idx < arr.length - 1 && (
                                             <div 
                                                 className={cn(
-                                                    "absolute top-6 left-1/2 w-full h-[2px] z-[-1] transition-all duration-1000",
+                                                    "absolute top-6 left-1/2 w-full h-[2px] z-0 transition-all duration-1000",
                                                     isLineFilled ? "bg-[#2563eb]" : "bg-white/5"
                                                 )}
                                             />
                                         )}
 
+                                        {/* State-Driven Tooltip */}
+                                        <div className="absolute -top-12 opacity-0 group-hover:opacity-100 transition-opacity bg-[#111] border border-white/10 text-white text-[10px] py-1 px-3 rounded shadow-xl whitespace-nowrap z-50 pointer-events-none">
+                                            {isCompleted ? `${phase.name} is completed.` : isActive ? `${phase.name} is unlocked and ready.` : `${phase.name} is locked.`}
+                                        </div>
+
                                         {/* Marker Circle */}
                                         <div className={cn(
-                                            "size-12 rounded-full border-2 flex items-center justify-center transition-all duration-500 relative transform group-hover:scale-110",
+                                            "size-12 rounded-full border-2 flex items-center justify-center transition-all duration-500 relative transform group-hover:scale-110 z-10",
                                             isCompleted
                                                 ? "bg-[#2563eb] border-[#2563eb] text-white shadow-[0_0_20px_rgba(37,99,235,0.4)]"
                                                 : isActive
