@@ -10,14 +10,17 @@ import {
     Zap,
     ArrowRight,
     TrendingUp,
-    Globe
+    Globe,
+    Lock,
+    Unlock
 } from "lucide-react";
 
 interface DashboardOverviewProps {
     workspace: any;
+    onLockIdea?: () => void;
 }
 
-export default function DashboardOverview({ workspace }: DashboardOverviewProps) {
+export default function DashboardOverview({ workspace, onLockIdea }: DashboardOverviewProps) {
     // Data extraction with requested defaults for "Critical Asset Foresight"
     const projectName = workspace?.name || "Critical Asset Foresight";
     const valueProp = workspace?.raw_idea || "Predictive maintenance for critical rotating machinery";
@@ -30,7 +33,16 @@ export default function DashboardOverview({ workspace }: DashboardOverviewProps)
 
     // Status Logic
     const currentPhase = workspace?.current_phase || "Phase 1: Market Research";
-    const progress = workspace?.market_research ? 35 : 10; // Simple progress estimation
+    const isIdeaLocked = workspace?.is_idea_locked;
+    const vcSimulatorStatus = workspace?.vc_analysis ? "completed" : "pending";
+    const marketResearchStatus = workspace?.market_research?.icp ? "completed" : "pending";
+    
+    // Progress Estimation
+    let progress = 10;
+    if (marketResearchStatus === "completed") progress = 25;
+    if (workspace?.vc_analysis) progress = 50;
+    if (workspace?.product_architecture) progress = 75;
+    if (workspace?.builder_data?.status === "success") progress = 100;
 
     return (
         <div className="flex-1 p-8 bg-[#0d0d0d] overflow-y-auto custom-scrollbar animate-in fade-in duration-700">
@@ -60,24 +72,25 @@ export default function DashboardOverview({ workspace }: DashboardOverviewProps)
                             </p>
                         </div>
 
-                        <div className="min-w-[240px] space-y-3">
-                            <div className="flex justify-between items-end">
-                                <div className="space-y-1">
-                                    <p className="text-slate-500 text-[10px] font-black uppercase tracking-widest">Global Progress</p>
-                                    <p className="text-white font-bold text-2xl">{progress}%</p>
-                                </div>
-                                <div className="text-right">
-                                    <p className="text-slate-500 text-[10px] font-black uppercase tracking-widest">Active Phase</p>
-                                    <p className="text-primary font-bold">{currentPhase}</p>
+                        {vcSimulatorStatus === "completed" && !isIdeaLocked && (
+                            <button
+                                onClick={onLockIdea}
+                                className="px-6 py-3 bg-amber-500 hover:bg-amber-400 text-[#0a0a0a] font-black rounded-xl shadow-[0_0_20px_rgba(245,158,11,0.3)] transition-all transform hover:scale-105 active:scale-95 flex items-center gap-2 group animate-bounce"
+                            >
+                                <Lock className="size-5 group-hover:rotate-12 transition-transform" />
+                                LOCK IDEA
+                            </button>
+                        )}
+
+                        {isIdeaLocked && (
+                            <div className="flex items-center gap-3 px-4 py-2 bg-amber-500/10 border border-amber-500/30 rounded-xl">
+                                <ShieldCheck className="size-5 text-amber-500" />
+                                <div className="flex flex-col">
+                                    <span className="text-amber-500 text-[10px] font-black uppercase tracking-widest">Version Control</span>
+                                    <span className="text-white text-xs font-bold">Concept Immutable</span>
                                 </div>
                             </div>
-                            <div className="h-2 bg-[#1a1a1a] rounded-full overflow-hidden border border-[#222]">
-                                <div
-                                    className="h-full bg-gradient-to-r from-primary to-accent-cyan transition-all duration-1000 shadow-[0_0_10px_rgba(37,99,235,0.5)]"
-                                    style={{ width: `${progress}%` }}
-                                />
-                            </div>
-                        </div>
+                        )}
                     </div>
                 </div>
 
@@ -156,36 +169,33 @@ export default function DashboardOverview({ workspace }: DashboardOverviewProps)
                         <h3 className="text-white font-bold text-lg">Venture Development Roadmap</h3>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4 relative">
-                        {/* Connecting Line */}
-                        <div className="hidden md:block absolute top-[21px] left-8 right-8 h-px bg-[#1e1e1e] z-0" />
-
+                    <div className="grid grid-cols-1 md:grid-cols-4 lg:grid-cols-8 gap-4 relative">
                         {[
-                            { id: 1, name: "Market Research", status: "completed", desc: "Data analysis & ICP validation" },
-                            { id: 2, name: "Architect", status: "active", desc: "System design & Tech stack" },
-                            { id: 3, name: "UI/UX Master", status: "pending", desc: "High-fidelity prototypes" },
-                            { id: 4, name: "MVP Builder", status: "pending", desc: "Product engineering" }
+                            { id: 1, name: "Market Research", status: marketResearchStatus },
+                            { id: 2, name: "VCO", status: workspace?.market_research?.strategic_differentiators ? "completed" : "pending" },
+                            { id: 3, name: "CFO", status: workspace?.financial_model ? "completed" : "pending" },
+                            { id: 4, name: "VC Simulator", status: vcSimulatorStatus },
+                            { id: 5, name: "Architect", status: (vcSimulatorStatus === "completed" && isIdeaLocked) ? "completed" : (vcSimulatorStatus === "completed" ? "active" : "pending") },
+                            { id: 6, name: "UI/UX", status: workspace?.ui_ux_design ? "completed" : "pending" },
+                            { id: 7, name: "Builder", status: workspace?.builder_data ? "completed" : "pending" }
                         ].map((phase, idx) => {
                             const isCompleted = phase.status === "completed";
                             const isActive = phase.status === "active";
 
                             return (
                                 <div key={phase.id} className="relative z-10 space-y-4">
-                                    <div className="flex items-center gap-4 md:flex-col md:items-start md:gap-4">
-                                        <div className={`size-11 rounded-full border-2 flex items-center justify-center transition-all duration-500 ${isCompleted
-                                                ? "bg-primary border-primary text-white shadow-[0_0_15px_rgba(37,99,235,0.4)]"
+                                    <div className="flex items-center gap-4 md:flex-col md:items-center md:gap-4 text-center">
+                                        <div className={`size-10 rounded-full border-2 flex items-center justify-center transition-all duration-500 ${isCompleted
+                                                ? "bg-primary border-primary text-white shadow-[0_0_15px_rgba(168,85,247,0.4)]"
                                                 : isActive
-                                                    ? "bg-[#0a0a0a] border-primary text-primary animate-pulse shadow-[0_0_10px_rgba(37,99,235,0.2)]"
-                                                    : "bg-[#0a0a0a] border-[#1e1e1e] text-slate-700"
+                                                    ? "bg-[#0a0a0a] border-primary text-primary animate-pulse shadow-[0_0_10px_rgba(168,85,247,0.2)]"
+                                                    : "bg-[#0a0a0a] border-[#1e1e1e] text-slate-700 hover:border-slate-500 transition-colors"
                                             }`}>
-                                            {isCompleted ? <ShieldCheck className="size-5" /> : phase.id}
+                                            {isCompleted ? <ShieldCheck className="size-4" /> : <span className="text-xs font-bold">{phase.id}</span>}
                                         </div>
                                         <div className="space-y-1">
-                                            <p className={`text-sm font-black uppercase tracking-widest ${isActive || isCompleted ? "text-white" : "text-slate-600"}`}>
+                                            <p className={`text-[10px] font-black uppercase tracking-widest ${isActive || isCompleted ? "text-white" : "text-slate-600"}`}>
                                                 {phase.name}
-                                            </p>
-                                            <p className="text-slate-500 text-[11px] font-medium leading-relaxed">
-                                                {phase.desc}
                                             </p>
                                         </div>
                                     </div>

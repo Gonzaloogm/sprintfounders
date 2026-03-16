@@ -28,6 +28,7 @@ interface SprintBoardProps {
     isCFOing: boolean;
     isVCing?: boolean;
     isBuilding?: boolean;
+    isIdeaLocked?: boolean;
     activeAgentName: string;
     onChangeAgentName: (name: string) => void;
     onRunResearch: (idea: string) => Promise<void> | void;
@@ -63,6 +64,7 @@ function ViabilityGate({
     refinedIdea,
     onRejectPivot,
     onAcceptPivot,
+    isIdeaLocked,
 }: {
     viabilityScore: number;
     viabilityLevel: string;
@@ -78,6 +80,7 @@ function ViabilityGate({
     refinedIdea: any;
     onRejectPivot: () => void;
     onAcceptPivot: (idea: string) => void;
+    isIdeaLocked: boolean;
 }) {
     const isHigh = viabilityLevel === "High";
     const isMod = viabilityLevel === "Moderate";
@@ -229,7 +232,7 @@ function ViabilityGate({
                                     onAutoPivot();
                                 }
                             }}
-                            disabled={isArchitecting || isRefining}
+                            disabled={isArchitecting || isRefining || isIdeaLocked}
                             className="w-full px-4 py-3 bg-surface-dark border border-accent-purple/50 text-accent-purple hover:bg-accent-purple/10 font-bold rounded-xl transition-all shadow-[0_0_15px_rgba(168,85,247,0.1)] hover:shadow-[0_0_20px_rgba(168,85,247,0.2)] disabled:opacity-50 flex items-center justify-center gap-2 text-sm"
                         >
                             {isRefining ? (
@@ -319,6 +322,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
         isCFOing,
         isVCing,
         isBuilding,
+        isIdeaLocked,
         activeAgentName,
         onChangeAgentName,
         onRunResearch,
@@ -433,6 +437,10 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
     };
 
     const handleSend = async () => {
+        if (isIdeaLocked) {
+            setInputError("The startup idea is locked and immutable. Any further changes must go through a formal Version Control process.");
+            return;
+        }
         const text = messageDraft.trim();
         if (!text || !workspaceId) return;
 
@@ -603,10 +611,10 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                         </div>
                         <h3 className="text-white text-lg font-bold mb-2">Awaiting Sprint Initiation</h3>
                         <p className="text-slate-400 text-sm max-w-sm text-center">
-                            Submit your startup idea below. The Market Researcher will analyze it and present a viability assessment for your review.
+                            Submit your startup idea below. The Market Research agent will analyze it and present a viability assessment for your review.
                         </p>
                     </div>
-                ) : activeAgentName === "Market Researcher" ? (
+                ) : activeAgentName === "Market Research" ? (
                     <>
                         {/* Market Research Cards */}
                         <div className="flex justify-center mb-6">
@@ -710,6 +718,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                                     refinedIdea={refinedIdea}
                                     onRejectPivot={() => setRefinedIdea(null)}
                                     onAcceptPivot={handleAcceptPivot}
+                                    isIdeaLocked={!!isIdeaLocked}
                                 />
                             )}
 
@@ -774,7 +783,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
             </div>
 
             {/* Input Area */}
-            {activeAgentName === "Market Researcher" && (
+            {activeAgentName === "Market Research" && (
                 <div className="p-4 border-t border-border-dark bg-surface-dark z-10">
                     {inputError && (
                         <div className="mb-3 px-4 py-3 bg-red-500/10 border border-red-500/20 text-red-500 text-sm rounded-xl animate-in fade-in slide-in-from-bottom-2 flex items-center gap-3">
@@ -789,7 +798,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                             placeholder={isProcessing ? "Agent is working..." : marketResearch?.icp ? "Refine your idea or add more context..." : !rawIdea || rawIdea === "New Project" ? "Describe your startup idea to start the sprint..." : "Submit to analyze..."}
                             rows={1}
                             value={messageDraft}
-                            disabled={!isDebating || isProcessing}
+                            disabled={!isDebating || isProcessing || isIdeaLocked}
                             onChange={(e) => {
                                 setMessageDraft(e.target.value);
                                 if (inputError) setInputError("");

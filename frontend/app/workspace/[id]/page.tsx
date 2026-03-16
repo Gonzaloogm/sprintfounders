@@ -7,7 +7,7 @@ import E2BTerminal from "@/components/dashboard/E2BTerminal";
 import { useParams } from "next/navigation";
 import { Settings as SettingsIcon } from "lucide-react";
 import { ArchivesView } from "@/components/dashboard/ArchivesView";
-import VerticalAgentSidebar from "@/components/dashboard/VerticalAgentSidebar";
+import SidebarNav from "@/components/dashboard/SidebarNav";
 import DashboardOverview from "@/components/dashboard/DashboardOverview";
 
 
@@ -53,7 +53,7 @@ export default function WorkspacePage() {
     const [isDeliverablesOpen, setIsDeliverablesOpen] = useState(true);
     const [activeDeliverableTab, setActiveDeliverableTab] = useState<"terminal" | "preview" | "code">("terminal");
 
-    const [activeAgentName, setActiveAgentName] = useState("Market Researcher");
+    const [activeAgentName, setActiveAgentName] = useState("Dashboard");
 
     // HITL orchestration states — decoupled for viability gate
     const [isResearching, setIsResearching] = useState(false);
@@ -80,13 +80,13 @@ export default function WorkspacePage() {
                 } else if (data.current_phase === "Virtual CFO") {
                     setActiveAgentName("Virtual CFO");
                 } else if (data.current_phase === "Product Architect") {
-                    setActiveAgentName("Product Architect Agent");
+                    setActiveAgentName("Product Architect");
                 } else if (data.current_phase === "UI/UX Master") {
                     setActiveAgentName("UI/UX Master");
                 } else if (data.current_phase === "MVP Builder") {
-                    setActiveAgentName("MVP Builder Agent");
-                } else {
-                    setActiveAgentName("Market Researcher");
+                    setActiveAgentName("MVP Builder");
+                } else if (data.current_phase === "Phase 1: Market Research") {
+                    setActiveAgentName("Market Research");
                 }
 
                 const hasIdea = data.raw_idea && data.raw_idea !== 'New Project' && data.raw_idea.trim() !== '';
@@ -118,6 +118,10 @@ export default function WorkspacePage() {
     }, [id]);
 
     const marketResearchStatus = (workspace?.market_research as any)?.icp ? "completed" : "pending";
+    const vcoStatus = marketResearchStatus === "completed" && (workspace?.market_research as any)?.strategic_differentiators ? "completed" : "pending";
+    const cfoStatus = workspace?.financial_model ? "completed" : "pending";
+    const vcSimulatorStatus = workspace?.vc_analysis ? "completed" : "pending";
+    const isIdeaLocked = !!workspace?.is_idea_locked;
 
     const researchAbortControllerRef = React.useRef<AbortController | null>(null);
     const architectAbortControllerRef = React.useRef<AbortController | null>(null);
@@ -171,6 +175,25 @@ export default function WorkspacePage() {
             alert(`UI/UX Master failed: ${error.message || "Unknown error"}. Please ensure the database schema is up to date.`);
         } finally {
             setIsUIUXing(false);
+            setIsWorkspaceBusy(false);
+        }
+    };
+
+    const handleLockIdea = async () => {
+        setIsWorkspaceBusy(true);
+        try {
+            const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/lock`, {
+                method: "POST",
+            });
+            if (res.ok) {
+                const data = await res.json();
+                setWorkspace(data);
+            } else {
+                console.error("Failed to lock idea");
+            }
+        } catch (error) {
+            console.error("Error locking idea:", error);
+        } finally {
             setIsWorkspaceBusy(false);
         }
     };
@@ -582,22 +605,24 @@ export default function WorkspacePage() {
             />
 
             <div className="flex flex-1 overflow-hidden relative">
-                <VerticalAgentSidebar
-                    isResearching={isResearching}
-                    isArchitecting={isArchitecting}
-                    isUIUXing={isUIUXing}
-                    isCFOing={isCFOing}
-                    isVCing={isVCing}
-                    isBuilding={isBuilding}
+                <SidebarNav
+                    isBusy={isWorkspaceBusy}
                     activeAgentName={activeAgentName}
                     onChangeAgentName={setActiveAgentName}
                     marketResearchStatus={marketResearchStatus}
+                    vcoStatus={vcoStatus}
+                    cfoStatus={cfoStatus}
+                    vcSimulatorStatus={vcSimulatorStatus}
+                    isIdeaLocked={isIdeaLocked}
                 />
 
-                <div className="flex-1 flex flex-col relative overflow-hidden transition-all duration-300 ml-[60px] w-[calc(100%-60px)]">
+                <div className="flex-1 flex flex-col relative overflow-hidden bg-[#0d0d0d]">
 
                     {activeTab === "sprint_board" && activeAgentName === "Dashboard" && (
-                        <DashboardOverview workspace={workspace} />
+                        <DashboardOverview 
+                            workspace={workspace} 
+                            onLockIdea={handleLockIdea}
+                        />
                     )}
 
                     {activeTab === "sprint_board" && activeAgentName !== "Dashboard" && (

@@ -32,6 +32,7 @@ class WorkspaceCreateResponse(BaseModel):
     idea_history: list[Dict[str, Any]] = []
     activity_log: list[Dict[str, Any]] = []
     vc_analysis: Optional[Dict[str, Any]] = None
+    is_idea_locked: bool = False
 
 class RawIdeaRequest(BaseModel):
     raw_idea: str
@@ -44,6 +45,7 @@ class WorkspaceUpdateRequest(BaseModel):
     vc_analysis: Optional[Dict[str, Any]] = None
     ui_ux_design: Optional[Dict[str, Any]] = None
     builder_data: Optional[Dict[str, Any]] = None
+    is_idea_locked: Optional[bool] = None
 
 class WorkspaceResponse(BaseModel):
     id: str
@@ -57,6 +59,7 @@ class WorkspaceResponse(BaseModel):
     vc_analysis: Optional[Dict[str, Any]] = None
     ui_ux_design: Optional[Dict[str, Any]] = None
     builder_data: Optional[Dict[str, Any]] = None
+    is_idea_locked: bool = False
     idea_history: list[Dict[str, Any]] = []
     activity_log: list[Dict[str, Any]] = []
 
@@ -1594,7 +1597,6 @@ async def restore_workspace_version(
         # Log activity
         await add_activity_log(workspace_id, "Iteration Restored", f"Restored version from {restored_entry['timestamp']}")
 
-        # Fetch full object to include activity_log
         db_final = await db_execute(
             lambda: supabase.table("workspaces")
             .select("*")
@@ -1602,6 +1604,34 @@ async def restore_workspace_version(
             .execute()
         )
         return WorkspaceResponse(**db_final.data[0])
+    except Exception as exc:
+        if isinstance(exc, HTTPException):
+            raise exc
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+# ─── POST /{id}/lock — Lock the idea ──────────────────────────────────────────
+
+@router.post(
+    "/{workspace_id}/lock",
+    response_model=WorkspaceResponse,
+    summary="Lock the idea, making raw_idea immutable",
+)
+async def lock_workspace(workspace_id: str = Path(...)) -> WorkspaceResponse:
+    try:
+        db_response = await db_execute(
+            lambda: supabase.table("workspaces")
+            .update({"is_idea_locked": True})
+            .eq("id", workspace_id)
+            .execute()
+        )
+        if not db_response.data:
+            raise HTTPException(status_code=404, detail="Workspace not found")
+
+        # Log activity
+        await add_activity_log(workspace_id, "Idea Locked", "The startup idea is now immutable. Version Control mode enabled.")
+
+        return WorkspaceResponse(**db_response.data[0])
     except Exception as exc:
         if isinstance(exc, HTTPException):
             raise exc

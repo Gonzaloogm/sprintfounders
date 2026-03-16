@@ -41,7 +41,7 @@ export default function ArchitectureView({
                     </div>
                     <h3 className="text-white text-lg font-bold mb-2">Awaiting Architecture Generation</h3>
                     <p className="text-slate-400 text-sm max-w-sm text-center mb-6">
-                        Switch to the Market Researcher tab to review viability, or trigger the architecture generation manually if the process was interrupted.
+                        Switch to the Market Research tab to review viability, or trigger the architecture generation manually if the process was interrupted.
                     </p>
 
                     {isArchitecting ? (

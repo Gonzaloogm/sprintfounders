@@ -16,6 +16,7 @@ class Workspace(Base):
     financial_model = Column(JSON)
     vc_analysis = Column(JSON)
     builder_data = Column(JSON)
+    is_idea_locked = Column(Integer, default=0) # Using Integer (0/1) for SQLite/Supabase compatibility if needed, or Boolean
     idea_history = Column(JSON, default=[])
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
