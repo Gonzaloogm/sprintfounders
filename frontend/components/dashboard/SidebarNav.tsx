@@ -34,11 +34,11 @@ export const AGENTS = [
     { name: "Dashboard", icon: Home, id: "dashboard" },
     { name: "Market Research", icon: Search, id: "market_research" },
     { name: "VCO", icon: BadgeCheck, id: "vco" },
-    { name: "Virtual CFO", icon: Coins, id: "cfo" },
+    { name: "CFO", icon: Coins, id: "cfo" },
     { name: "VC Simulator", icon: TrendingUp, id: "vc_simulator" },
-    { name: "Product Architect", icon: Layers, id: "architect" },
-    { name: "UI/UX Master", icon: Palette, id: "uiux" },
-    { name: "MVP Builder", icon: Terminal, id: "builder" },
+    { name: "Architect", icon: Layers, id: "architect" },
+    { name: "UI/UX", icon: Palette, id: "uiux" },
+    { name: "Builder", icon: Terminal, id: "builder" },
 ];
 
 export default function SidebarNav({
@@ -65,7 +65,8 @@ export default function SidebarNav({
             return { isLocked: cfoStatus !== "completed" };
         }
         if (["architect", "uiux", "builder"].includes(agentId)) {
-            return { isLocked: vcSimulatorStatus !== "completed" || !isIdeaLocked };
+            // isIdeaLocked === true is the SOLE condition for unlocking
+            return { isLocked: !isIdeaLocked };
         }
         
         return { isLocked: false };
@@ -83,7 +84,10 @@ export default function SidebarNav({
                             {/* Tooltip */}
                             {isLocked && (
                                 <div className="absolute left-full ml-2 px-2 py-1 bg-slate-800 text-slate-200 text-[10px] font-bold rounded border border-slate-700 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50 shadow-xl">
-                                    {agent.name} - LOCKED (Requires previous phase completion)
+                                    {["architect", "uiux", "builder"].includes(agent.id) 
+                                        ? `${agent.name} - LOCKED (Requires Idea Lock in VC Simulator)`
+                                        : `${agent.name} - LOCKED (Requires previous phase completion)`
+                                    }
                                 </div>
                             )}
 

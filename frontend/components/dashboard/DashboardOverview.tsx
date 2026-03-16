@@ -75,19 +75,19 @@ export default function DashboardOverview({ workspace, onLockIdea }: DashboardOv
                         {vcSimulatorStatus === "completed" && !isIdeaLocked && (
                             <button
                                 onClick={onLockIdea}
-                                className="px-6 py-3 bg-amber-500 hover:bg-amber-400 text-[#0a0a0a] font-black rounded-xl shadow-[0_0_20px_rgba(245,158,11,0.3)] transition-all transform hover:scale-105 active:scale-95 flex items-center gap-2 group animate-bounce"
+                                className="px-6 py-3 bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-bold rounded-xl shadow-lg transition-all active:scale-[0.95] flex items-center gap-2 group"
                             >
-                                <Lock className="size-5 group-hover:rotate-12 transition-transform" />
+                                <Lock className="size-5" />
                                 LOCK IDEA
                             </button>
                         )}
 
                         {isIdeaLocked && (
-                            <div className="flex items-center gap-3 px-4 py-2 bg-amber-500/10 border border-amber-500/30 rounded-xl">
-                                <ShieldCheck className="size-5 text-amber-500" />
+                            <div className="flex items-center gap-3 px-4 py-2 bg-primary/10 border border-primary/30 rounded-xl shadow-lg shadow-primary/5">
+                                <ShieldCheck className="size-5 text-primary" />
                                 <div className="flex flex-col">
-                                    <span className="text-amber-500 text-[10px] font-black uppercase tracking-widest">Version Control</span>
-                                    <span className="text-white text-xs font-bold">Concept Immutable</span>
+                                    <span className="text-primary text-[10px] font-black uppercase tracking-widest">Version Control</span>
+                                    <span className="text-white text-xs font-bold">IDEA LOCKED - VERSION CONTROL ACTIVE</span>
                                 </div>
                             </div>
                         )}
@@ -174,8 +174,8 @@ export default function DashboardOverview({ workspace, onLockIdea }: DashboardOv
                             { id: 1, name: "Market Research", status: marketResearchStatus },
                             { id: 2, name: "VCO", status: workspace?.market_research?.strategic_differentiators ? "completed" : "pending" },
                             { id: 3, name: "CFO", status: workspace?.financial_model ? "completed" : "pending" },
-                            { id: 4, name: "VC Simulator", status: vcSimulatorStatus },
-                            { id: 5, name: "Architect", status: (vcSimulatorStatus === "completed" && isIdeaLocked) ? "completed" : (vcSimulatorStatus === "completed" ? "active" : "pending") },
+                            { id: 4, name: "VC Simulator", status: vcSimulatorStatus === "completed" ? (isIdeaLocked ? "completed" : "active") : "pending" },
+                            { id: 5, name: "Architect", status: isIdeaLocked ? (workspace?.product_architecture ? "completed" : "active") : "pending" },
                             { id: 6, name: "UI/UX", status: workspace?.ui_ux_design ? "completed" : "pending" },
                             { id: 7, name: "Builder", status: workspace?.builder_data ? "completed" : "pending" }
                         ].map((phase, idx) => {

@@ -41,6 +41,7 @@ interface SprintBoardProps {
     onFixBuild?: () => void;
     onRunIteration?: (prompt: string) => void;
     onRunNextPhase?: () => void;
+    onLockIdea: () => void;
     onUpdateWorkspace?: (workspace: any) => void;
     onCancelResearch?: () => void;
     onStopCurrentAgent?: () => void;
@@ -335,6 +336,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
         onFixBuild,
         onRunIteration,
         onRunNextPhase,
+        onLockIdea,
         onUpdateWorkspace,
         onCancelResearch,
         onStopCurrentAgent,
@@ -733,14 +735,14 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                             )}
                         </div>
                     </>
-                ) : activeAgentName === "Product Architect Agent" ? (
+                ) : activeAgentName === "Architect" ? (
                     <ArchitectureView
                         productArchitecture={productArchitecture}
                         isArchitecting={isArchitecting}
                         onRunArchitect={onRunArchitect}
                         onStop={onStopCurrentAgent || (() => { })}
                     />
-                ) : activeAgentName === "Virtual CFO" ? (
+                ) : activeAgentName === "CFO" ? (
                     <CFOView
                         financialModel={financialModel}
                         isCFOing={isCFOing}
@@ -752,12 +754,14 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                         vcAnalysis={vcAnalysis}
                         isVCing={!!isVCing}
                         isWorkspaceBusy={isProcessing}
-                        financialModel={financialModel}
+                        marketResearch={marketResearch}
+                        isIdeaLocked={isIdeaLocked}
                         onRunVC={onRunVC || (() => { })}
                         onRunVCPivot={onRunVCPivot}
                         onStop={onStopCurrentAgent || (() => { })}
+                        onLockIdea={onLockIdea}
                     />
-                ) : activeAgentName === "UI/UX Master" ? (
+                ) : activeAgentName === "UI/UX" ? (
                     <UIUXMasterView
                         uiUXDesign={uiUXDesign}
                         productArchitecture={productArchitecture}
@@ -766,7 +770,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                         onStop={onStopCurrentAgent || (() => { })}
                         onSelectAgent={onChangeAgentName}
                     />
-                ) : activeAgentName === "MVP Builder Agent" ? (
+                ) : activeAgentName === "Builder" ? (
                     <MVPBuilderView
                         workspaceId={workspaceId}
                         builderData={builderData}
@@ -807,10 +811,11 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                                     textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`;
                                 }
                             }}
+                            readOnly={isIdeaLocked}
                             onKeyDown={(e) => {
-                                if (e.key === 'Enter' && !e.shiftKey) {
+                                if (e.key === "Enter" && !e.shiftKey) {
                                     e.preventDefault();
-                                    handleSend();
+                                    if (!isIdeaLocked) handleSend();
                                 }
                             }}
                         />

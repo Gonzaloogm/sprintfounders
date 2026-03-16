@@ -77,16 +77,20 @@ export default function WorkspacePage() {
 
                 if (data.current_phase === "VC Simulator") {
                     setActiveAgentName("VC Simulator");
-                } else if (data.current_phase === "Virtual CFO") {
-                    setActiveAgentName("Virtual CFO");
-                } else if (data.current_phase === "Product Architect") {
-                    setActiveAgentName("Product Architect");
-                } else if (data.current_phase === "UI/UX Master") {
-                    setActiveAgentName("UI/UX Master");
-                } else if (data.current_phase === "MVP Builder") {
-                    setActiveAgentName("MVP Builder");
+                } else if (data.current_phase === "Virtual CFO" || data.current_phase === "CFO") {
+                    setActiveAgentName("CFO");
+                } else if (data.current_phase === "Product Architect" || data.current_phase === "Architect") {
+                    setActiveAgentName("Architect");
+                } else if (data.current_phase === "UI/UX Master" || data.current_phase === "UI/UX") {
+                    setActiveAgentName("UI/UX");
+                } else if (data.current_phase === "MVP Builder" || data.current_phase === "Builder") {
+                    setActiveAgentName("Builder");
                 } else if (data.current_phase === "Phase 1: Market Research") {
                     setActiveAgentName("Market Research");
+                }
+
+                if (data.is_idea_locked && !workspace?.is_idea_locked && activeAgentName === "VC Simulator") {
+                    setActiveAgentName("Architect");
                 }
 
                 const hasIdea = data.raw_idea && data.raw_idea !== 'New Project' && data.raw_idea.trim() !== '';
@@ -179,23 +183,9 @@ export default function WorkspacePage() {
         }
     };
 
-    const handleLockIdea = async () => {
-        setIsWorkspaceBusy(true);
-        try {
-            const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/lock`, {
-                method: "POST",
-            });
-            if (res.ok) {
-                const data = await res.json();
-                setWorkspace(data);
-            } else {
-                console.error("Failed to lock idea");
-            }
-        } catch (error) {
-            console.error("Error locking idea:", error);
-        } finally {
-            setIsWorkspaceBusy(false);
-        }
+    const handleLockState = () => {
+        setWorkspace(prev => prev ? { ...prev, is_idea_locked: true } : null);
+        setActiveAgentName("Architect");
     };
 
     const handleRestoreVersion = async (snapshot: Record<string, unknown>) => {
@@ -220,11 +210,11 @@ export default function WorkspacePage() {
                 const updatedWorkspace = await res.json();
                 setWorkspace(updatedWorkspace);
                 setActiveTab("sprint_board");
-                // Set active agent to match the highest available data phase
-                if (updatedWorkspace.vc_analysis) setActiveAgentName("VC Simulator");
-                else if (updatedWorkspace.financial_model) setActiveAgentName("Virtual CFO");
-                else if (updatedWorkspace.product_architecture) setActiveAgentName("Product Architect Agent");
-                else setActiveAgentName("Market Researcher");
+                if (updatedWorkspace.is_idea_locked) setActiveAgentName("Architect");
+                else if (updatedWorkspace.vc_analysis) setActiveAgentName("VC Simulator");
+                else if (updatedWorkspace.financial_model) setActiveAgentName("CFO");
+                else if (updatedWorkspace.product_architecture) setActiveAgentName("Architect");
+                else setActiveAgentName("Market Research");
             } else {
                 console.error("Failed to restore version.");
             }
@@ -621,7 +611,7 @@ export default function WorkspacePage() {
                     {activeTab === "sprint_board" && activeAgentName === "Dashboard" && (
                         <DashboardOverview 
                             workspace={workspace} 
-                            onLockIdea={handleLockIdea}
+                            onLockIdea={handleLockState}
                         />
                     )}
 
@@ -656,6 +646,7 @@ export default function WorkspacePage() {
                             onFixBuild={handleFixBuild}
                             onRunIteration={handleRunIteration}
                             onRunNextPhase={handleRunNextPhase}
+                            onLockIdea={handleLockState}
                             onUpdateWorkspace={(workspace) => setWorkspace(workspace)}
                             onCancelResearch={() => researchAbortControllerRef.current?.abort()}
                             onStopCurrentAgent={handleAbortCurrentAgent}
