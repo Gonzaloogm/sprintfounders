@@ -82,9 +82,9 @@ export default function WorkspacePage() {
                 } else if (data.current_phase === "Product Architect" || data.current_phase === "Architect") {
                     setActiveAgentName("Architect");
                 } else if (data.current_phase === "UI/UX Master" || data.current_phase === "UI/UX") {
-                    setActiveAgentName("UI/UX");
+                    setActiveAgentName("UI/UX Master");
                 } else if (data.current_phase === "MVP Builder" || data.current_phase === "Builder") {
-                    setActiveAgentName("Builder");
+                    setActiveAgentName("MVP Builder");
                 } else if (data.current_phase === "Phase 1: Market Research") {
                     setActiveAgentName("Market Research");
                 }
@@ -665,7 +665,7 @@ export default function WorkspacePage() {
                 </div>
 
                 {(() => {
-                    const isMVPBuilder = activeAgentName === "MVP Builder Agent";
+                    const isMVPBuilder = activeAgentName === "MVP Builder";
                     const hasBuildData = !!(workspace as any)?.builder_data?.files || !!(workspace as any)?.builder_data?.generated_code;
                     const isDashboardOrSprint = activeTab === "sprint_board" || activeTab === "dashboard";
 

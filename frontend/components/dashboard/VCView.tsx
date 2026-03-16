@@ -252,7 +252,7 @@ export default function VCView({
                 {/* Feasibility Warning Modal */}
                 {showModal && (
                     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-                        <div className="bg-[#1a1c23] border border-white/10 rounded-2xl shadow-2xl max-w-md w-full overflow-hidden animate-in zoom-in-95 duration-200">
+                        <div className="bg-[#0a0a0a] border border-[#1e1e1e] rounded-2xl shadow-2xl max-w-md w-full overflow-hidden animate-in zoom-in-95 duration-200">
                             <div className="p-6">
                                 <div className="flex justify-between items-start mb-4">
                                     <div className="size-12 rounded-full bg-amber-500/10 flex items-center justify-center text-amber-500">

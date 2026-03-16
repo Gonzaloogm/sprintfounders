@@ -5,15 +5,14 @@ import {
     Activity,
     Target,
     BarChart3,
-    Users,
-    ShieldCheck,
-    Zap,
     ArrowRight,
     TrendingUp,
-    Globe,
     Lock,
-    Unlock
+    ShieldCheck,
+    BadgeCheck,
+    X
 } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface DashboardOverviewProps {
     workspace: any;
@@ -49,33 +48,34 @@ export default function DashboardOverview({ workspace, onLockIdea }: DashboardOv
             <div className="max-w-6xl mx-auto space-y-8">
 
                 {/* Executive Header */}
-                <div className="bg-[#0a0a0a] border border-[#1e1e1e] rounded-2xl p-8 shadow-2xl relative overflow-hidden group">
+                <div className="bg-[#0a0a0a] border border-[#1e1e1e] rounded-2xl p-10 shadow-2xl relative overflow-hidden group">
                     <div className="absolute top-0 right-0 p-8 opacity-5 group-hover:opacity-10 transition-opacity">
-                        <Activity className="size-32" />
+                        <Activity className="size-48" />
                     </div>
 
-                    <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 relative z-10">
-                        <div className="space-y-2">
-                            <div className="flex items-center gap-2 mb-1">
-                                <span className="px-2 py-0.5 rounded bg-primary/20 text-primary text-[10px] font-bold uppercase tracking-widest border border-primary/30">
-                                    Project Asset
+                    <div className="flex flex-col md:flex-row md:items-end justify-between gap-8 relative z-10">
+                        <div className="space-y-4">
+                            <div className="flex items-center gap-3 mb-2">
+                                <span className="px-3 py-1 rounded-md bg-primary/10 text-primary text-[10px] font-black uppercase tracking-[0.2em] border border-primary/20">
+                                    Strategic Asset
                                 </span>
-                                <span className="text-slate-500 text-[10px] font-bold uppercase tracking-widest shrink-0">
-                                    {workspace?.id?.slice(0, 8) || "SANDBOX"}
+                                <div className="h-4 w-[1px] bg-white/10" />
+                                <span className="text-slate-500 text-[10px] font-bold uppercase tracking-widest font-mono">
+                                    v.{workspace?.id?.slice(0, 8) || "MASTER-1"}
                                 </span>
                             </div>
-                            <h1 className="text-white text-4xl font-black tracking-tight leading-tight">
+                            <h1 className="text-white text-5xl font-black tracking-tight leading-none">
                                 {projectName}
                             </h1>
-                            <p className="text-slate-400 text-lg max-w-2xl font-medium leading-relaxed italic">
-                                "{valueProp}"
+                            <p className="text-slate-400 text-xl max-w-3xl font-medium leading-relaxed tracking-wide italic opacity-80">
+                                {valueProp}
                             </p>
                         </div>
 
                         {vcSimulatorStatus === "completed" && !isIdeaLocked && (
                             <button
                                 onClick={onLockIdea}
-                                className="px-6 py-3 bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-bold rounded-xl shadow-lg transition-all active:scale-[0.95] flex items-center gap-2 group"
+                                className="px-8 py-4 bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-black rounded-xl shadow-[0_0_20px_rgba(37,99,235,0.2)] transition-all transform hover:scale-105 active:scale-95 flex items-center gap-3 group"
                             >
                                 <Lock className="size-5" />
                                 LOCK IDEA
@@ -83,125 +83,185 @@ export default function DashboardOverview({ workspace, onLockIdea }: DashboardOv
                         )}
 
                         {isIdeaLocked && (
-                            <div className="flex items-center gap-3 px-4 py-2 bg-primary/10 border border-primary/30 rounded-xl shadow-lg shadow-primary/5">
-                                <ShieldCheck className="size-5 text-primary" />
+                            <div className="flex items-center gap-4 px-6 py-3 bg-[#2563eb]/10 border border-[#2563eb]/40 rounded-xl shadow-[0_0_30px_rgba(37,99,235,0.1)] backdrop-blur-md animate-in fade-in zoom-in-95 duration-500">
+                                <div className="size-10 rounded-full bg-[#2563eb] flex items-center justify-center text-white shadow-[0_0_15px_rgba(37,99,235,0.4)]">
+                                    <ShieldCheck className="size-6" />
+                                </div>
                                 <div className="flex flex-col">
-                                    <span className="text-primary text-[10px] font-black uppercase tracking-widest">Version Control</span>
-                                    <span className="text-white text-xs font-bold">IDEA LOCKED - VERSION CONTROL ACTIVE</span>
+                                    <span className="text-[#2563eb] text-[10px] font-black uppercase tracking-[0.1em]">Verified Concept</span>
+                                    <span className="text-white text-sm font-black tracking-tight">IDEA LOCKED - VERSION CONTROL ACTIVE</span>
                                 </div>
                             </div>
                         )}
                     </div>
                 </div>
 
-                {/* Market Intelligence Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {/* Strategic Intelligence Bento Grid */}
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-6 auto-rows-[240px]">
 
-                    {/* Target ICP */}
-                    <div className="bg-[#0a0a0a] border border-[#1e1e1e] rounded-xl p-6 hover:border-primary/40 transition-all group">
-                        <div className="flex items-center gap-3 mb-6">
-                            <div className="p-2.5 bg-primary/10 rounded-lg text-primary group-hover:bg-primary/20 transition-colors">
-                                <Target className="size-5" />
-                            </div>
-                            <h3 className="text-slate-200 font-bold tracking-tight">Target ICP</h3>
+                    {/* Target ICP (Bento Large) */}
+                    <div className="md:col-span-12 lg:col-span-4 bg-[#0a0a0a] border border-[#1e1e1e] rounded-2xl p-8 flex flex-col justify-between hover:border-primary/40 transition-all duration-500 group relative overflow-hidden">
+                        <div className="absolute top-0 right-0 p-4 opacity-[0.03] group-hover:opacity-[0.07] transition-opacity">
+                            <Target className="size-24" />
                         </div>
-                        <div className="space-y-4">
-                            <p className="text-slate-400 text-sm leading-relaxed font-medium">
+                        <div className="relative z-10">
+                            <div className="flex items-center gap-3 mb-6">
+                                <div className="p-2.5 bg-primary/10 rounded-xl text-primary border border-primary/20">
+                                    <Target className="size-5" />
+                                </div>
+                                <h3 className="text-white font-black tracking-tight text-lg uppercase">Target ICP</h3>
+                            </div>
+                            <p className="text-slate-400 text-sm leading-relaxed font-medium mb-6">
                                 {icp}
                             </p>
-                            <div className="flex flex-wrap gap-2">
-                                {["F&B", "Chemical", "Pharma"].map((tag) => (
-                                    <span key={tag} className="px-2 py-1 rounded-md bg-[#161616] text-slate-500 text-[10px] font-bold border border-[#222]">
-                                        {tag}
-                                    </span>
-                                ))}
-                            </div>
+                        </div>
+                        <div className="flex flex-wrap gap-2 relative z-10">
+                            {["F&B", "Chemical", "Pharma"].map((tag) => (
+                                <span key={tag} className="px-3 py-1 rounded-lg bg-[#161616] text-slate-400 text-[10px] font-black tracking-wider border border-white/5 uppercase">
+                                    {tag}
+                                </span>
+                            ))}
                         </div>
                     </div>
 
-                    {/* Market Opportunity */}
-                    <div className="bg-[#0a0a0a] border border-[#1e1e1e] rounded-xl p-6 hover:border-accent-cyan/40 transition-all group">
-                        <div className="flex items-center gap-3 mb-6">
-                            <div className="p-2.5 bg-accent-cyan/10 rounded-lg text-accent-cyan group-hover:bg-accent-cyan/20 transition-colors">
-                                <BarChart3 className="size-5" />
-                            </div>
-                            <h3 className="text-slate-200 font-bold tracking-tight">Market Opportunity</h3>
+                    {/* Market Opportunity (Bento Wide) */}
+                    <div className="md:col-span-12 lg:col-span-5 bg-[#0a0a0a] border border-[#1e1e1e] rounded-2xl p-8 flex flex-col justify-between hover:border-accent-cyan/40 transition-all duration-500 group relative overflow-hidden">
+                        <div className="absolute top-0 right-0 p-4 opacity-[0.03] group-hover:opacity-[0.07] transition-opacity">
+                            <BarChart3 className="size-24" />
                         </div>
-                        <div className="space-y-4">
-                            <p className="text-white text-xl font-black">{marketSize}</p>
-                            <div className="flex items-center gap-2 text-green-500 text-[11px] font-bold">
+                        <div className="relative z-10">
+                            <div className="flex items-center gap-3 mb-6">
+                                <div className="p-2.5 bg-accent-cyan/10 rounded-xl text-accent-cyan border border-accent-cyan/20">
+                                    <BarChart3 className="size-5" />
+                                </div>
+                                <h3 className="text-white font-black tracking-tight text-lg uppercase">Market Opportunity</h3>
+                            </div>
+                            <div className="space-y-2">
+                                <p className="text-[#00f2ff] text-5xl font-black tracking-tighter drop-shadow-[0_0_15px_rgba(0,242,255,0.2)]">
+                                    {marketSize.match(/\$?\d+(?:\.\d+)?\s*[MBT](?:illion|rillion)?/i)?.[0] || marketSize}
+                                </p>
+                                <p className="text-slate-500 text-xs font-bold leading-relaxed max-w-xs">
+                                    {marketSize.replace(/\$?\d+(?:\.\d+)?\s*[MBT](?:illion|rillion)?/i, '').trim() || "Global addressable market for specialized industrial sectors."}
+                                </p>
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-3 relative z-10">
+                            <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-green-500/10 border border-green-500/20 text-green-500 text-[10px] font-black uppercase tracking-wider">
                                 <TrendingUp className="size-3" />
-                                <span>High CAGR Forecasted</span>
+                                High CAGR
                             </div>
-                            <div className="pt-2">
-                                <p className="text-slate-500 text-xs font-medium">TAM: Sector specialized across industrial sectors.</p>
+                            <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-[10px] font-black uppercase tracking-wider">
+                                <Activity className="size-3" />
+                                Expansion Ready
                             </div>
                         </div>
                     </div>
 
-                    {/* Competitive Landscape */}
-                    <div className="bg-[#0a0a0a] border border-[#1e1e1e] rounded-xl p-6 hover:border-accent-purple/40 transition-all group">
-                        <div className="flex items-center gap-3 mb-6">
-                            <div className="p-2.5 bg-accent-purple/10 rounded-lg text-accent-purple group-hover:bg-accent-purple/20 transition-colors">
+                    {/* Competitive Stack (Bento Small) */}
+                    <div className="md:col-span-12 lg:col-span-3 bg-[#0a0a0a] border border-[#1e1e1e] rounded-2xl p-8 flex flex-col hover:border-accent-purple/40 transition-all duration-500 group relative overflow-hidden">
+                        <div className="flex items-center gap-3 mb-6 relative z-10">
+                            <div className="p-2.5 bg-accent-purple/10 rounded-xl text-accent-purple border border-accent-purple/20">
                                 <ShieldCheck className="size-5" />
                             </div>
-                            <h3 className="text-slate-200 font-bold tracking-tight">Competitive Stack</h3>
+                            <h3 className="text-white font-black tracking-tight text-lg uppercase leading-none">Competitive<br/>Stack</h3>
                         </div>
-                        <div className="space-y-3">
+                        <div className="space-y-2 relative z-10 overflow-y-auto custom-scrollbar pr-2 flex-1">
                             {Array.isArray(competitors) ? (
                                 competitors.map((comp) => (
-                                    <div key={comp} className="flex items-center justify-between p-2.5 bg-[#161616] rounded-lg border border-[#222] group/item">
-                                        <span className="text-slate-300 text-xs font-bold">{comp}</span>
-                                        <ArrowRight className="size-3 text-slate-600 group-hover/item:text-primary transition-colors" />
+                                    <div key={comp} className="flex items-center justify-between p-3 bg-[#111] rounded-xl border border-white/5 hover:border-white/10 transition-colors group/item cursor-default overflow-hidden">
+                                        <span className="text-slate-300 text-[11px] font-black uppercase tracking-tight truncate">{comp}</span>
+                                        <ArrowRight className="size-4 text-slate-700 group-hover/item:text-primary transition-colors shrink-0" />
                                     </div>
                                 ))
                             ) : (
-                                <p className="text-slate-400 text-sm">{competitors}</p>
+                                <p className="text-slate-500 text-xs font-medium leading-relaxed italic">{competitors}</p>
                             )}
                         </div>
                     </div>
                 </div>
 
-                {/* Phase Tracker (Roadmap) */}
-                <div className="bg-[#0a0a0a] border border-[#1e1e1e] rounded-xl p-8">
-                    <div className="flex items-center gap-3 mb-8">
-                        <Globe className="size-5 text-primary" />
-                        <h3 className="text-white font-bold text-lg">Venture Development Roadmap</h3>
+                {/* Venture Development Roadmap (Executive Rail) */}
+                <div className="bg-[#0a0a0a] border border-[#1e1e1e] rounded-2xl p-10 relative overflow-hidden">
+                    <div className="flex items-center gap-3 mb-12 relative z-10">
+                        <div className="size-2 bg-primary rounded-full animate-pulse" />
+                        <h3 className="text-white font-black text-lg uppercase tracking-tight">Venture Development Roadmap</h3>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-4 lg:grid-cols-8 gap-4 relative">
-                        {[
-                            { id: 1, name: "Market Research", status: marketResearchStatus },
-                            { id: 2, name: "VCO", status: workspace?.market_research?.strategic_differentiators ? "completed" : "pending" },
-                            { id: 3, name: "CFO", status: workspace?.financial_model ? "completed" : "pending" },
-                            { id: 4, name: "VC Simulator", status: vcSimulatorStatus === "completed" ? (isIdeaLocked ? "completed" : "active") : "pending" },
-                            { id: 5, name: "Architect", status: isIdeaLocked ? (workspace?.product_architecture ? "completed" : "active") : "pending" },
-                            { id: 6, name: "UI/UX", status: workspace?.ui_ux_design ? "completed" : "pending" },
-                            { id: 7, name: "Builder", status: workspace?.builder_data ? "completed" : "pending" }
-                        ].map((phase, idx) => {
-                            const isCompleted = phase.status === "completed";
-                            const isActive = phase.status === "active";
+                    <div className="relative mt-8">
+                        {/* The Track Line */}
+                        <div className="absolute top-6 left-0 w-full h-[2px] bg-white/5 z-0" />
+                        
+                        <div className="grid grid-cols-7 gap-4 relative z-10">
+                            {[
+                                { id: 1, name: "Market Research", status: marketResearchStatus },
+                                { id: 2, name: "VCO", status: workspace?.market_research?.strategic_differentiators ? "completed" : (marketResearchStatus === "completed" ? "active" : "pending") },
+                                { id: 3, name: "CFO", status: workspace?.financial_model ? "completed" : (workspace?.market_research?.strategic_differentiators ? "active" : "pending") },
+                                { id: 4, name: "VC Simulator", status: vcSimulatorStatus === "completed" ? "completed" : (workspace?.financial_model ? "active" : "pending") },
+                                { id: 5, name: "Architect", status: workspace?.product_architecture ? "completed" : (isIdeaLocked ? "active" : "pending") },
+                                { id: 6, name: "UI/UX Master", status: workspace?.ui_ux_design ? "completed" : (workspace?.product_architecture ? "active" : "pending") },
+                                { id: 7, name: "MVP Builder", status: workspace?.builder_data ? "completed" : (workspace?.ui_ux_design ? "active" : "pending") }
+                            ].map((phase, idx, arr) => {
+                                // Truth Check: A circle MUST ONLY show a checkmark if the status is explicitly 'completed'
+                                const isCompleted = phase.status === "completed";
+                                // The Architect phase (and beyond) should show as Active/Unlocked if isIdeaLocked is true, 
+                                // but NOT completed until the data actually exists.
+                                const isActive = phase.status === "active";
+                                const isPending = phase.status === "pending";
 
-                            return (
-                                <div key={phase.id} className="relative z-10 space-y-4">
-                                    <div className="flex items-center gap-4 md:flex-col md:items-center md:gap-4 text-center">
-                                        <div className={`size-10 rounded-full border-2 flex items-center justify-center transition-all duration-500 ${isCompleted
-                                                ? "bg-primary border-primary text-white shadow-[0_0_15px_rgba(168,85,247,0.4)]"
+                                // The blue progress line between circles should only reach up to the last phase that is actually completed.
+                                const isLineFilled = isCompleted;
+
+                                return (
+                                    <div key={phase.id} className="relative flex flex-col items-center group">
+                                        {/* Filled Track Segment (Absolutely positioned relative to the marker) */}
+                                        {idx < arr.length - 1 && isCompleted && (
+                                            <div 
+                                                className={cn(
+                                                    "absolute top-6 left-1/2 w-full h-[2px] z-[-1] transition-all duration-1000",
+                                                    isLineFilled ? "bg-[#2563eb]" : "bg-white/5"
+                                                )}
+                                            />
+                                        )}
+
+                                        {/* Marker Circle */}
+                                        <div className={cn(
+                                            "size-12 rounded-full border-2 flex items-center justify-center transition-all duration-500 relative transform group-hover:scale-110",
+                                            isCompleted
+                                                ? "bg-[#2563eb] border-[#2563eb] text-white shadow-[0_0_20px_rgba(37,99,235,0.4)]"
                                                 : isActive
-                                                    ? "bg-[#0a0a0a] border-primary text-primary animate-pulse shadow-[0_0_10px_rgba(168,85,247,0.2)]"
-                                                    : "bg-[#0a0a0a] border-[#1e1e1e] text-slate-700 hover:border-slate-500 transition-colors"
-                                            }`}>
-                                            {isCompleted ? <ShieldCheck className="size-4" /> : <span className="text-xs font-bold">{phase.id}</span>}
+                                                    ? "bg-[#0a0a0a] border-[#2563eb] text-[#2563eb] shadow-[0_0_20px_rgba(37,99,235,0.2)] animate-pulse"
+                                                    : "bg-[#0a0a0a] border-[#1e1e1e] text-slate-700 opacity-20"
+                                        )}>
+                                            {isCompleted ? (
+                                                <BadgeCheck className="size-6" />
+                                            ) : (
+                                                <span className="text-xs font-black font-mono">{phase.id}</span>
+                                            )}
+                                            
+                                            {isActive && (
+                                                <div className="absolute inset-0 rounded-full border border-[#2563eb] animate-ping opacity-20" />
+                                            )}
                                         </div>
-                                        <div className="space-y-1">
-                                            <p className={`text-[10px] font-black uppercase tracking-widest ${isActive || isCompleted ? "text-white" : "text-slate-600"}`}>
+
+                                        {/* Label */}
+                                        <div className="mt-4 text-center">
+                                            <p className={cn(
+                                                "text-[9px] font-black uppercase tracking-[0.2em] transition-colors duration-300",
+                                            isActive || isCompleted ? "text-white" : "text-slate-700"
+                                            )}>
                                                 {phase.name}
+                                            </p>
+                                            <p className={cn(
+                                                "text-[7px] font-black uppercase tracking-widest mt-1",
+                                                isCompleted ? "text-green-500" : isActive ? "text-[#2563eb] animate-pulse" : "text-slate-800"
+                                            )}>
+                                                {isCompleted ? "Done" : isActive ? "In Progress" : "Locked"}
                                             </p>
                                         </div>
                                     </div>
-                                </div>
-                            );
-                        })}
+                                );
+                            })}
+                        </div>
                     </div>
                 </div>
 

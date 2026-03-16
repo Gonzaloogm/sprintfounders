@@ -48,12 +48,12 @@
   --radius-4xl: calc(var(--radius) + 16px);
 
   /* ─── SprintFounders Dashboard Colors ─── */
-  --color-primary-brand: #135bec;
+  --color-primary-brand: #2563eb;
   --color-primary-brand-content: #ffffff;
   --color-background-light: #f6f6f8;
-  --color-background-dark: #0f1115;
-  --color-surface-dark: #181b21;
-  --color-border-dark: #282e39;
+  --color-background-dark: #0a0a0a;
+  --color-surface-dark: #0a0a0a;
+  --color-border-dark: #1e1e1e;
 
   /* ─── Accents ─── */
   --color-accent-cyan: #06b6d4;

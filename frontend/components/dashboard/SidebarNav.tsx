@@ -1,16 +1,15 @@
 "use client";
-
 import React from "react";
 import {
-    Home,
-    Search,
-    BadgeCheck,
+    LayoutDashboard,
     Coins,
-    TrendingUp,
+    Gavel,
     Layers,
     Palette,
     Terminal,
-    Lock
+    Activity,
+    Lock,
+    Search
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -30,22 +29,28 @@ interface SidebarNavProps {
     isVCing?: boolean;
 }
 
-export const AGENTS = [
-    { name: "Dashboard", icon: Home, id: "dashboard" },
-    { name: "Market Research", icon: Search, id: "market_research" },
-    { name: "VCO", icon: BadgeCheck, id: "vco" },
-    { name: "CFO", icon: Coins, id: "cfo" },
-    { name: "VC Simulator", icon: TrendingUp, id: "vc_simulator" },
-    { name: "Architect", icon: Layers, id: "architect" },
-    { name: "UI/UX", icon: Palette, id: "uiux" },
-    { name: "Builder", icon: Terminal, id: "builder" },
+interface Agent {
+    id: string;
+    name: string;
+    icon: React.ElementType;
+}
+
+export const AGENTS: Agent[] = [
+    { id: "dashboard", name: "Dashboard", icon: LayoutDashboard },
+    { id: "market_research", name: "Market Research", icon: Search },
+    { id: "vco", name: "VCO", icon: Activity },
+    { id: "cfo", name: "CFO", icon: Coins },
+    { id: "vc_simulator", name: "VC Simulator", icon: Gavel },
+    { id: "architect", name: "Architect", icon: Layers },
+    { id: "ui_ux", name: "UI/UX Master", icon: Palette },
+    { id: "builder", name: "MVP Builder", icon: Terminal },
 ];
 
 export default function SidebarNav({
     activeAgentName,
     onChangeAgentName,
     marketResearchStatus,
-    vcoStatus,
+    vcoStatus, // vcoStatus is still passed, but the VCO agent is removed.
     cfoStatus,
     vcSimulatorStatus,
     isIdeaLocked,
@@ -64,7 +69,7 @@ export default function SidebarNav({
         if (agentId === "vc_simulator") {
             return { isLocked: cfoStatus !== "completed" };
         }
-        if (["architect", "uiux", "builder"].includes(agentId)) {
+        if (["architect", "ui_ux", "builder"].includes(agentId)) {
             // isIdeaLocked === true is the SOLE condition for unlocking
             return { isLocked: !isIdeaLocked };
         }
@@ -82,14 +87,16 @@ export default function SidebarNav({
                     return (
                         <div key={agent.id} className="relative group">
                             {/* Tooltip */}
-                            {isLocked && (
-                                <div className="absolute left-full ml-2 px-2 py-1 bg-slate-800 text-slate-200 text-[10px] font-bold rounded border border-slate-700 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50 shadow-xl">
-                                    {["architect", "uiux", "builder"].includes(agent.id) 
+                            <div className="absolute left-full ml-2 px-2 py-1 bg-slate-800 text-slate-200 text-[10px] font-bold rounded border border-slate-700 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50 shadow-xl">
+                                {isLocked 
+                                    ? (["architect", "ui_ux", "builder"].includes(agent.id) 
                                         ? `${agent.name} - LOCKED (Requires Idea Lock in VC Simulator)`
-                                        : `${agent.name} - LOCKED (Requires previous phase completion)`
-                                    }
-                                </div>
-                            )}
+                                        : `${agent.name} - LOCKED (Requires previous phase completion)`)
+                                    : (["architect", "ui_ux", "builder"].includes(agent.id) && isIdeaLocked
+                                        ? `${agent.name} - AVAILABLE`
+                                        : `${agent.name}`)
+                                }
+                            </div>
 
                             <div className={cn(
                                 "relative",
