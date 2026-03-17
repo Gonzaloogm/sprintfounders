@@ -142,7 +142,7 @@ export default function SmartAnalysisModal({
                         
                         <button 
                             onClick={onClose}
-                            className="ml-4 p-2.5 hover:bg-red-500/10 rounded-xl text-slate-500 hover:text-red-500 transition-all border border-transparent hover:border-red-500/20"
+                            className="ml-4 text-slate-500 hover:text-white transition-colors"
                         >
                             <X className="size-6" />
                         </button>
@@ -162,7 +162,7 @@ export default function SmartAnalysisModal({
                             </div>
                             <div className="relative group">
                                 <div className="absolute -inset-1 bg-gradient-to-r from-primary/20 to-transparent rounded-2xl blur opacity-25" />
-                                <pre className="text-xs font-mono text-slate-400 bg-black/60 p-8 rounded-2xl border border-white/5 overflow-x-auto leading-relaxed relative">
+                                <pre className="text-xs font-mono text-slate-400 bg-black/60 p-8 rounded-2xl border border-white/5 overflow-x-auto custom-scrollbar leading-relaxed relative">
                                     {JSON.stringify(technicalData, null, 2)}
                                 </pre>
                             </div>

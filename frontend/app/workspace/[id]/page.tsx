@@ -198,6 +198,13 @@ export default function WorkspacePage() {
                     is_idea_locked: false,
                     current_phase: "Phase 1: Market Research",
                     activeAgent: 'Market Research',
+                    market_research: {},
+                    product_architecture: null,
+                    financial_model: null,
+                    vc_analysis: null,
+                    ui_ux_design: null,
+                    builder_data: null,
+                    total_viability_score: 0,
                     phases: (prev as any).phases ? (prev as any).phases.map((p: any) => ({ ...p, status: 'pending' })) : []
                 } as any;
             });

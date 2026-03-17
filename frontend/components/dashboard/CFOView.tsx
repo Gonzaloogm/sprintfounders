@@ -57,6 +57,7 @@ interface CFOViewProps {
     onStop: () => void;
     onRunVC?: () => void;
     onStrategicPivot?: () => void;
+    hasProceeded?: boolean;
 }
 
 export default function CFOView({ 
@@ -66,7 +67,8 @@ export default function CFOView({
     onRunCFO, 
     onStop,
     onRunVC,
-    onStrategicPivot 
+    onStrategicPivot,
+    hasProceeded
 }: CFOViewProps) {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [showWarningModal, setShowWarningModal] = useState(false);
@@ -176,9 +178,16 @@ export default function CFOView({
             />
 
             <div className="flex justify-center mb-6">
-                <span className="text-xs font-mono text-green-400 bg-green-500/10 px-3 py-1 rounded-full border border-green-500/20">
-                    Financial Model Generated
-                </span>
+                {hasProceeded ? (
+                    <span className="text-xs font-mono text-green-400 bg-green-500/10 px-4 py-1.5 rounded-full border border-green-500/20 flex items-center gap-2">
+                        <span className="material-symbols-outlined text-[14px]">check_circle</span>
+                        Financials Reviewed • Proceeded to VC Simulator
+                    </span>
+                ) : (
+                    <span className="text-xs font-mono text-green-400 bg-green-500/10 px-3 py-1 rounded-full border border-green-500/20">
+                        Financial Model Generated
+                    </span>
+                )}
             </div>
 
             <Card className="bg-surface-dark border-border-dark text-white shadow-xl hover:border-green-500/50 transition-colors">
@@ -411,21 +420,21 @@ export default function CFOView({
                 
                 {/* Lock Idea Implementation */}
                 {isIdeaLocked ? (
-                    <div className="flex flex-col sm:flex-row gap-4 w-full max-w-lg items-center justify-center">
-                        <div className="flex-1 w-full flex items-center gap-3 px-8 py-4 bg-primary/10 border border-primary/30 text-primary font-bold rounded-xl justify-center shadow-lg shadow-primary/5">
+                    <div className="flex flex-row gap-4 w-full max-w-lg items-center justify-center">
+                        <div className="flex-1 w-full flex items-center gap-3 px-8 py-4 bg-[#2563eb]/10 border border-[#2563eb]/30 text-[#2563eb] font-bold rounded-xl justify-center shadow-none">
                             <ShieldCheck className="size-5" />
                             IDEA LOCKED
                         </div>
                         <button
                             onClick={() => setShowPivotModal(true)}
-                            className="flex-1 w-full px-8 py-4 bg-amber-600/10 border border-amber-600/30 text-amber-500 font-bold rounded-xl hover:bg-amber-600/20 transition-all flex items-center gap-2 justify-center shadow-lg group"
+                            className="flex-1 w-full px-8 py-4 bg-[#d97706] hover:bg-amber-700 text-white font-bold rounded-xl transition-all active:scale-[0.98] flex items-center gap-2 justify-center group border-none shadow-none"
                         >
                             <RefreshCw className="size-5 transition-transform group-hover:rotate-180 duration-500" />
                             STRATEGIC PIVOT
                         </button>
                     </div>
                 ) : (
-                    <div className="flex flex-col sm:flex-row gap-4 w-full max-w-lg items-center justify-center">
+                    <div className="flex flex-row gap-4 w-full max-w-lg items-center justify-center">
                         <button
                             onClick={() => {
                                 // Simple ROI/Net Profit Check
@@ -450,7 +459,7 @@ export default function CFOView({
                         </button>
                         <button
                             onClick={() => setShowPivotModal(true)}
-                            className="flex-1 w-full px-8 py-4 bg-[#d97706] hover:bg-amber-700 text-white font-bold rounded-xl transition-all flex items-center gap-2 justify-center group active:scale-[0.98] border-none shadow-none"
+                            className="flex-1 w-full px-8 py-4 bg-[#d97706] hover:bg-amber-700 text-white font-bold rounded-xl transition-all active:scale-[0.98] flex items-center gap-2 justify-center group border-none shadow-none"
                         >
                             <RefreshCw className="size-5 transition-transform group-hover:rotate-180 duration-500" />
                             STRATEGIC PIVOT

@@ -176,7 +176,7 @@ export default function VCView({
                 icon={analysisModal.icon}
                 technicalData={vcAnalysis}
                 showActions={!isIdeaLocked}
-                primaryActionLabel="LOCK IDEA & PROCEED TO ARCHITECTURE"
+                primaryActionLabel="LOCK & PROCEED"
                 onLockIdea={handleLockAttempt}
                 onStrategicPivot={() => {
                     setAnalysisModal(prev => ({ ...prev, isOpen: false }));
@@ -228,10 +228,17 @@ export default function VCView({
             )}
 
             <div className="flex justify-center mb-6">
-                <span className="text-xs font-mono text-red-400 bg-red-500/10 px-3 py-1 rounded-full border border-red-500/20 flex items-center gap-1">
-                    <span className="material-symbols-outlined text-[14px]">warning</span>
-                    Silicon Valley Stress Test Complete
-                </span>
+                {isIdeaLocked ? (
+                    <span className="text-xs font-mono text-green-400 bg-green-500/10 px-4 py-1.5 rounded-full border border-green-500/20 flex items-center gap-2">
+                        <span className="material-symbols-outlined text-[14px]">check_circle</span>
+                        Investment Thesis Validated • Idea Locked • Proceeding to Architecture
+                    </span>
+                ) : (
+                    <span className="text-xs font-mono text-red-400 bg-red-500/10 px-4 py-1.5 rounded-full border border-red-500/20 flex items-center gap-2">
+                        <span className="material-symbols-outlined text-[14px]">warning</span>
+                        Silicon Valley Stress Test Complete
+                    </span>
+                )}
             </div>
 
             <div className="grid grid-cols-1 gap-6">
@@ -442,38 +449,38 @@ export default function VCView({
                 
                 {/* Lock Idea Implementation */}
                 {isIdeaLocked ? (
-                    <div className="flex flex-col sm:flex-row gap-4 w-full max-w-lg items-center justify-center">
-                        <div className="flex-1 w-full flex items-center gap-3 px-8 py-4 bg-primary/10 border border-primary/30 text-primary font-bold rounded-xl justify-center shadow-lg shadow-primary/5">
+                    <div className="flex flex-row gap-4 w-full max-w-lg items-center justify-center">
+                        <div className="flex-1 w-full flex items-center gap-3 px-8 py-4 bg-[#2563eb]/10 border border-[#2563eb]/30 text-[#2563eb] font-bold rounded-xl justify-center shadow-none">
                             <ShieldCheck className="size-5" />
                             IDEA LOCKED
                         </div>
                         <button
                             onClick={() => setShowPivotModal(true)}
-                            className="flex-1 w-full px-8 py-4 bg-amber-600/10 border border-amber-600/30 text-amber-500 font-bold rounded-xl hover:bg-amber-600/20 transition-all flex items-center gap-2 justify-center shadow-lg group"
+                            className="flex-1 w-full px-8 py-4 bg-[#d97706] hover:bg-amber-700 text-white font-bold rounded-xl transition-all active:scale-[0.98] flex items-center gap-2 justify-center group border-none shadow-none"
                         >
                             <RefreshCw className="size-5 transition-transform group-hover:rotate-180 duration-500" />
                             STRATEGIC PIVOT
                         </button>
                     </div>
                 ) : (
-                    <div className="flex flex-col sm:flex-row gap-4 w-full max-w-lg items-center justify-center">
+                    <div className="flex flex-row gap-4 w-full max-w-lg items-center justify-center">
                         <button
                             onClick={handleLockAttempt}
                             disabled={(vcAnalysis?.vc_score || 0) < 50}
                             className={cn(
-                                "flex-1 w-full px-8 py-4 font-bold rounded-xl shadow-lg transition-all flex items-center gap-3 justify-center group",
+                                "flex-1 w-full px-8 py-4 font-bold rounded-xl transition-all flex items-center gap-3 justify-center group border-none shadow-none",
                                 (vcAnalysis?.vc_score || 0) < 50 
-                                    ? "bg-slate-800 text-slate-500 cursor-not-allowed border border-slate-700" 
-                                    : "bg-[#2563eb] hover:bg-blue-700 text-white active:scale-[0.98] border-none shadow-none"
+                                    ? "bg-slate-800 text-slate-500 cursor-not-allowed" 
+                                    : "bg-[#2563eb] hover:bg-blue-700 text-white active:scale-[0.98]"
                             )}
                             title={(vcAnalysis?.vc_score || 0) < 50 ? "Score too low. Please click Strategic Pivot." : ""}
                         >
                             <Lock className="size-5" />
-                            LOCK IDEA & PROCEED TO ARCHITECTURE
+                            LOCK & PROCEED
                         </button>
                         <button
                             onClick={() => setShowPivotModal(true)}
-                            className="flex-1 w-full px-8 py-4 bg-[#d97706] hover:bg-amber-700 text-white font-bold rounded-xl transition-all flex items-center gap-2 justify-center group active:scale-[0.98] border-none shadow-none"
+                            className="flex-1 w-full px-8 py-4 bg-[#d97706] hover:bg-amber-700 text-white font-bold rounded-xl transition-all active:scale-[0.98] flex items-center gap-2 justify-center group border-none shadow-none"
                         >
                             <RefreshCw className="size-5 transition-transform group-hover:rotate-180 duration-500" />
                             STRATEGIC PIVOT
@@ -526,46 +533,6 @@ export default function VCView({
                         </div>
                     </div>
                 )}
-
-                <div className="flex gap-4 w-full max-w-sm">
-                    {onRunVCPivot && (
-                        isWorkspaceBusy ? (
-                            <button
-                                onClick={onStop}
-                                className="flex-1 px-4 py-3 bg-red-600 hover:bg-red-500 text-white font-bold rounded-xl shadow-lg shadow-red-500/20 transition-all active:scale-[0.98] flex items-center gap-2 justify-center"
-                            >
-                                <RefreshCw className="size-4 animate-spin" />
-                                Stop Pivot
-                            </button>
-                        ) : (
-                            <button
-                                onClick={onRunVCPivot}
-                                className="flex-1 px-4 py-3 bg-blue-600 hover:bg-blue-700 border border-blue-500 hover:border-white/20 text-white font-semibold rounded-xl shadow-md transition-all active:scale-[0.98] flex items-center gap-2 justify-center"
-                            >
-                                <Lightbulb className="size-4" />
-                                Pivot Idea
-                            </button>
-                        )
-                    )}
-
-                    {isWorkspaceBusy ? (
-                        <button
-                            onClick={onStop}
-                            className="flex-1 px-4 py-3 bg-red-600 hover:bg-red-500 text-white font-bold rounded-xl shadow-lg shadow-red-500/20 transition-all active:scale-[0.98] flex items-center gap-2 justify-center"
-                        >
-                            <RefreshCw className="size-4 animate-spin" />
-                            Stop
-                        </button>
-                    ) : (
-                        <button
-                            onClick={onRunVC}
-                            className="flex-1 px-4 py-3 bg-surface-dark border border-red-500/30 hover:bg-red-500/10 text-red-400 font-bold rounded-xl transition-all active:scale-[0.98] flex items-center gap-2 justify-center"
-                        >
-                            <Gavel className="size-4" />
-                            Roast Again
-                        </button>
-                    )}
-                </div>
 
                 <p className="text-xs text-slate-500 text-center max-w-sm">
                     {isIdeaLocked 

@@ -643,10 +643,22 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                                     </div>
                                 </CardHeader>
                                 <CardContent>
-                                    <SmartExpandableText
-                                        summary={marketResearch.icp?.summary ?? marketResearch.icp}
-                                        fullDetails={marketResearch.icp?.full_details}
-                                    />
+                                    <p className="text-sm text-slate-300 line-clamp-3 mb-4">
+                                        {marketResearch.icp?.summary ?? marketResearch.icp}
+                                    </p>
+                                    {marketResearch.icp && (
+                                        <button 
+                                            onClick={() => setSelectedAnalysis({ 
+                                                title: "Ideal Customer Profile", 
+                                                content: marketResearch.icp?.full_details ?? marketResearch.icp, 
+                                                technicalData: { context: "Target Audience Insights" },
+                                                icon: <span className="material-symbols-outlined">target</span>
+                                            })}
+                                            className="text-xs font-bold text-primary hover:text-blue-400 transition-colors flex items-center gap-1"
+                                        >
+                                            Read Full Analysis <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
+                                        </button>
+                                    )}
                                 </CardContent>
                             </Card>
 
@@ -661,10 +673,22 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                                     </div>
                                 </CardHeader>
                                 <CardContent>
-                                    <SmartExpandableText
-                                        summary={marketResearch.market_size_estimation?.summary ?? marketResearch.market_size_estimation}
-                                        fullDetails={marketResearch.market_size_estimation?.full_details}
-                                    />
+                                    <p className="text-sm text-slate-300 line-clamp-3 mb-4">
+                                        {marketResearch.market_size_estimation?.summary ?? marketResearch.market_size_estimation}
+                                    </p>
+                                    {marketResearch.market_size_estimation && (
+                                        <button 
+                                            onClick={() => setSelectedAnalysis({ 
+                                                title: "Market Size Estimation", 
+                                                content: marketResearch.market_size_estimation?.full_details ?? marketResearch.market_size_estimation, 
+                                                technicalData: { context: "TAM/SAM/SOM Breakdown" },
+                                                icon: <span className="material-symbols-outlined">monitoring</span>
+                                            })}
+                                            className="text-xs font-bold text-accent-cyan hover:text-cyan-400 transition-colors flex items-center gap-1"
+                                        >
+                                            Read Full Analysis <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
+                                        </button>
+                                    )}
                                 </CardContent>
                             </Card>
 
@@ -837,6 +861,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                         financialModel={financialModel}
                         isCFOing={isCFOing}
                         isIdeaLocked={isIdeaLocked}
+                        hasProceeded={!!vcAnalysis}
                         onRunCFO={onRunCFO}
                         onRunVC={onRunVC}
                         onStrategicPivot={onStrategicPivot}
