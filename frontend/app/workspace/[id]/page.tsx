@@ -79,7 +79,7 @@ export default function WorkspacePage() {
                     setActiveAgentName("VC Simulator");
                 } else if (data.current_phase === "CFO" || data.current_phase === "Virtual CFO") {
                     setActiveAgentName("CFO");
-                } else if (data.current_phase === "Architect" || data.current_phase === "Product Architect") {
+                } else if (data.current_phase === "Architect" || data.current_phase === "Product Architect" || data.current_phase === "Phase 4: Architecture") {
                     setActiveAgentName("Architect");
                 } else if (data.current_phase === "UI/UX" || data.current_phase === "UI/UX Master") {
                     setActiveAgentName("UI/UX");
@@ -182,29 +182,56 @@ export default function WorkspacePage() {
         }
     };
 
-    const handleLockState = () => {
-        setWorkspace(prev => prev ? { ...prev, is_idea_locked: true } : null);
+    const handleLockState = async () => {
+        console.log("[STATE] handleLockState triggered — Atomic Lock Sequence");
+        // 1. Immediate local state: user sees transition instantly
+        setWorkspace(prev => {
+            if (!prev) { console.error("[STATE] handleLockState: No workspace found."); return prev; }
+            return { ...prev, is_idea_locked: true, current_phase: "Phase 4: Architecture" } as any;
+        });
         setActiveAgentName("Architect");
+
+        // 2. Persist to backend AND re-fetch to guarantee sync
+        try {
+            await fetch(`http://localhost:8000/api/v1/workspaces/${id}`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ is_idea_locked: true }),
+            });
+            await fetch(`http://localhost:8000/api/v1/workspaces/${id}/phase`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ current_phase: "Phase 4: Architecture" }),
+            });
+            // 3. Re-fetch fresh workspace to guarantee DB and local state are synced
+            const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}`);
+            if (res.ok) {
+                const freshWorkspace = await res.json();
+                setWorkspace(freshWorkspace);
+                console.log("[STATE] Lock persisted and verified. is_idea_locked:", freshWorkspace.is_idea_locked);
+            }
+        } catch (err) {
+            console.error("[STATE] Failed to persist lock to backend:", err);
+        }
     };
 
     const handleFinalizeArchitecture = () => {
-        // Architecture is already stored in workspace.product_architecture by the generation step.
-        // This handler simply transitions the user to the UI/UX Master agent.
+        console.log("[STATE] handleFinalizeArchitecture triggered — Transitioning to UI/UX");
         setActiveAgentName("UI/UX");
     };
 
-    const handleStrategicPivot = () => {
-        if (workspace?.is_idea_locked) return;
+    const handleStrategicPivot = async () => {
+        if (workspace?.is_idea_locked) { console.error("[STATE] handleStrategicPivot BLOCKED — idea is locked."); return; }
+        console.log("[STATE] handleStrategicPivot triggered — Status Reset (PATCH, not DELETE)");
         setIsWorkspaceBusy(true);
         try {
-            // Do NOT call DELETE APIs. Only update local state.
+            // 1. Immediate local state: user sees reset instantly
             setWorkspace(prev => {
-                if (!prev) return prev;
+                if (!prev) { console.error("[STATE] handleStrategicPivot: No workspace found."); return prev; }
                 return {
                     ...prev,
                     is_idea_locked: false,
                     current_phase: "Phase 1: Market Research",
-                    activeAgent: 'Market Research',
                     market_research: {},
                     product_architecture: null,
                     financial_model: null,
@@ -212,10 +239,38 @@ export default function WorkspacePage() {
                     ui_ux_design: null,
                     builder_data: null,
                     total_viability_score: 0,
-                    phases: (prev as any).phases ? (prev as any).phases.map((p: any) => ({ ...p, status: 'pending' })) : []
                 } as any;
             });
             setActiveAgentName("Market Research");
+
+            // 2. Persist reset to backend via PATCH (NOT DELETE)
+            await fetch(`http://localhost:8000/api/v1/workspaces/${id}`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    is_idea_locked: false,
+                    market_research: {},
+                    financial_model: null,
+                    vc_analysis: null,
+                    ui_ux_design: null,
+                    builder_data: null,
+                }),
+            });
+            await fetch(`http://localhost:8000/api/v1/workspaces/${id}/phase`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ current_phase: "Phase 1: Market Research" }),
+            });
+
+            // 3. Re-fetch fresh workspace to guarantee full sync
+            const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}`);
+            if (res.ok) {
+                const freshWorkspace = await res.json();
+                setWorkspace(freshWorkspace);
+                console.log("[STATE] Pivot persisted. Fresh workspace fetched from API.");
+            }
+        } catch (err) {
+            console.error("[STATE] Failed to persist pivot to backend:", err);
         } finally {
             setIsWorkspaceBusy(false);
         }
@@ -629,6 +684,7 @@ export default function WorkspacePage() {
 
             <div className="flex flex-1 overflow-hidden relative">
                 <SidebarNav
+                    key={`sidebar-lock-${isIdeaLocked}`}
                     isBusy={isWorkspaceBusy}
                     activeAgentName={activeAgentName}
                     onChangeAgentName={(name) => {
@@ -643,8 +699,8 @@ export default function WorkspacePage() {
                     cfoStatus={cfoStatus}
                     vcSimulatorStatus={vcSimulatorStatus}
                     isIdeaLocked={isIdeaLocked}
-                    hasProductArchitecture={!!workspace?.product_architecture}
-                    hasUIUXDesign={!!workspace?.ui_ux_design}
+                    hasProductArchitecture={!!workspace?.product_architecture && Object.keys(workspace.product_architecture).length > 0}
+                    hasUIUXDesign={!!workspace?.ui_ux_design && Object.keys(workspace.ui_ux_design as Record<string, unknown>).length > 0}
                 />
 
                 <div className="flex-1 flex flex-col relative overflow-hidden bg-[#0d0d0d]">

@@ -449,10 +449,16 @@ export default function VCView({
                 
                 {/* Lock Idea Implementation */}
                 {isIdeaLocked ? (
-                    <div className="flex flex-row gap-4 w-full max-w-lg items-center justify-center">
+                    <div className="w-full max-w-lg mx-auto space-y-4">
+                        <div className="flex justify-center">
+                            <span className="text-xs font-mono text-green-400 bg-green-500/10 px-4 py-1.5 rounded-full border border-green-500/20 flex items-center gap-2">
+                                <span className="material-symbols-outlined text-[14px]">check_circle</span>
+                                Investment Thesis Locked • Proceeded to Architecture
+                            </span>
+                        </div>
                         <div className="w-full flex items-center gap-3 px-8 py-4 bg-green-500/10 border border-green-500/30 text-green-500 font-bold rounded-xl justify-center shadow-none">
                             <ShieldCheck className="size-5" />
-                            STATUS: IDEA LOCKED
+                            STRATEGIC CORE LOCKED — VERSION CONTROL ACTIVE
                         </div>
                     </div>
                 ) : (
@@ -481,8 +487,8 @@ export default function VCView({
                     </div>
                 )}
 
-                {/* Feasibility Warning Modal */}
-                {showWarningModal && (
+                {/* Feasibility Warning Modal — Only in DOM pre-lock */}
+                {!isIdeaLocked && showWarningModal && (
                     <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
                         <div 
                             className="absolute inset-0 bg-black/60 backdrop-blur-md animate-in fade-in duration-300"

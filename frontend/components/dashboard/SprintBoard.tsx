@@ -926,6 +926,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                         setSelectedAnalysis(null);
                         onStrategicPivot?.();
                     }}
+                    isIdeaLocked={isIdeaLocked}
                 />
             </div>
 

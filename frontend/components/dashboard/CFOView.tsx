@@ -181,7 +181,7 @@ export default function CFOView({
                 {hasProceeded ? (
                     <span className="text-xs font-mono text-green-400 bg-green-500/10 px-4 py-1.5 rounded-full border border-green-500/20 flex items-center gap-2">
                         <span className="material-symbols-outlined text-[14px]">check_circle</span>
-                        Financials Reviewed • Proceeded to VC Simulator
+                        Financials Validated • Proceeded to VC Simulator
                     </span>
                 ) : (
                     <span className="text-xs font-mono text-green-400 bg-green-500/10 px-3 py-1 rounded-full border border-green-500/20">
@@ -418,61 +418,74 @@ export default function CFOView({
             {/* Regeneration & Lock Idea Section */}
             <div className="flex flex-col items-center justify-center pt-8 border-t border-border-dark mt-12 gap-6 relative">
                 
-                {/* Lock Idea Implementation */}
+                {/* 3-State Rendering: Locked → Proceeded → Default */}
                 {isIdeaLocked ? (
-                    <div className="flex flex-row gap-4 w-full max-w-lg items-center justify-center">
+                    /* STATE 1: Idea is locked — show pill + permanent badge */
+                    <div className="w-full max-w-lg mx-auto space-y-4">
+                        <div className="flex justify-center">
+                            <span className="text-xs font-mono text-green-400 bg-green-500/10 px-4 py-1.5 rounded-full border border-green-500/20 flex items-center gap-2">
+                                <span className="material-symbols-outlined text-[14px]">check_circle</span>
+                                Financials Validated • Proceeded to VC Simulator
+                            </span>
+                        </div>
                         <div className="w-full flex items-center gap-3 px-8 py-4 bg-green-500/10 border border-green-500/30 text-green-500 font-bold rounded-xl justify-center shadow-none">
                             <ShieldCheck className="size-5" />
-                            STATUS: IDEA LOCKED
+                            STRATEGIC CORE LOCKED — VERSION CONTROL ACTIVE
+                        </div>
+                    </div>
+                ) : hasProceeded ? (
+                    /* STATE 2: Proceeded to VC but not locked — show pill, no buttons */
+                    <div className="w-full max-w-lg mx-auto">
+                        <div className="flex justify-center">
+                            <span className="text-xs font-mono text-green-400 bg-green-500/10 px-4 py-1.5 rounded-full border border-green-500/20 flex items-center gap-2">
+                                <span className="material-symbols-outlined text-[14px]">check_circle</span>
+                                Financials Validated • Proceeded to VC Simulator
+                            </span>
                         </div>
                     </div>
                 ) : (
-                    <div className="flex flex-row gap-4 w-full max-w-lg items-center justify-center">
+                    /* STATE 3: Default — show action buttons */
+                    <>
+                        <div className="flex flex-row gap-4 w-full max-w-lg items-center justify-center">
+                            <button
+                                onClick={() => {
+                                    const projections = financialModel.twelve_month_projection || [];
+                                    const lastMonth = projections[projections.length - 1];
+                                    const isProfitableByYearEnd = lastMonth ? (lastMonth.projected_revenue > lastMonth.projected_expenses) : true;
+                                    const ltvCac = (financialModel.unit_economics?.estimated_ltv || 0) / (financialModel.unit_economics?.estimated_cac || 1);
+                                    const isUnitEconomicViable = financialModel.unit_economics ? ltvCac >= 3 : true;
+                                    if (!isProfitableByYearEnd || !isUnitEconomicViable) {
+                                        setShowWarningModal(true);
+                                    } else {
+                                        if (onRunVC) onRunVC();
+                                    }
+                                }}
+                                className="flex-1 w-full px-8 py-4 bg-[#2563eb] hover:bg-blue-700 text-white font-bold rounded-xl transition-all active:scale-[0.98] flex items-center gap-3 justify-center group border-none shadow-none"
+                            >
+                                <TrendingUp className="size-5" />
+                                PROCEED TO VC SIMULATOR
+                            </button>
+                            <button
+                                onClick={() => setShowPivotModal(true)}
+                                className="flex-1 w-full px-8 py-4 bg-[#d97706] hover:bg-amber-700 text-white font-bold rounded-xl transition-all active:scale-[0.98] flex items-center gap-2 justify-center group border-none shadow-none"
+                            >
+                                <RefreshCw className="size-5 transition-transform group-hover:rotate-180 duration-500" />
+                                STRATEGIC PIVOT
+                            </button>
+                        </div>
                         <button
-                            onClick={() => {
-                                // Simple ROI/Net Profit Check
-                                const projections = financialModel.twelve_month_projection || [];
-                                const lastMonth = projections[projections.length - 1];
-                                const isProfitableByYearEnd = lastMonth ? (lastMonth.projected_revenue > lastMonth.projected_expenses) : true;
-                                
-                                // Alternative ROI check: LTV:CAC if available
-                                const ltvCac = (financialModel.unit_economics?.estimated_ltv || 0) / (financialModel.unit_economics?.estimated_cac || 1);
-                                const isUnitEconomicViable = financialModel.unit_economics ? ltvCac >= 3 : true;
-
-                                if (!isProfitableByYearEnd || !isUnitEconomicViable) {
-                                    setShowWarningModal(true);
-                                } else {
-                                    if (onRunVC) onRunVC();
-                                }
-                            }}
-                            className="flex-1 w-full px-8 py-4 bg-[#2563eb] hover:bg-blue-700 text-white font-bold rounded-xl transition-all active:scale-[0.98] flex items-center gap-3 justify-center group border-none shadow-none"
+                            onClick={() => onRunCFO()}
+                            className="text-xs text-slate-500 hover:text-slate-300 transition-colors flex items-center gap-1 group"
                         >
-                            <TrendingUp className="size-5" />
-                            PROCEED TO VC SIMULATOR
+                            <RefreshCw className="size-3 group-hover:rotate-180 transition-transform duration-500" />
+                            Regenerate analysis only
                         </button>
-                        <button
-                            onClick={() => setShowPivotModal(true)}
-                            className="flex-1 w-full px-8 py-4 bg-[#d97706] hover:bg-amber-700 text-white font-bold rounded-xl transition-all active:scale-[0.98] flex items-center gap-2 justify-center group border-none shadow-none"
-                        >
-                            <RefreshCw className="size-5 transition-transform group-hover:rotate-180 duration-500" />
-                            STRATEGIC PIVOT
-                        </button>
-                    </div>
-                )}
-
-                {!isIdeaLocked && (
-                    <button
-                        onClick={() => onRunCFO()}
-                        className="text-xs text-slate-500 hover:text-slate-300 transition-colors flex items-center gap-1 group"
-                    >
-                        <RefreshCw className="size-3 group-hover:rotate-180 transition-transform duration-500" />
-                        Regenerate analysis only
-                    </button>
+                    </>
                 )}
             </div>
 
-            {/* CFO Feasibility Warning Modal */}
-            {showWarningModal && (
+            {/* CFO Feasibility Warning Modal — Only in DOM pre-lock */}
+            {!isIdeaLocked && showWarningModal && (
                 <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
                     <div 
                         className="absolute inset-0 bg-black/60 backdrop-blur-md animate-in fade-in duration-300"
@@ -517,8 +530,8 @@ export default function CFOView({
                 </div>
             )}
 
-            {/* Strategic Pivot Confirmation Modal */}
-            {showPivotModal && (
+            {/* Strategic Pivot Confirmation Modal — Only in DOM pre-lock */}
+            {!isIdeaLocked && showPivotModal && (
                 <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
                     <div 
                         className="absolute inset-0 bg-black/60 backdrop-blur-md animate-in fade-in duration-300"

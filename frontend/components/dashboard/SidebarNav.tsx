@@ -1,5 +1,5 @@
 "use client";
-import React from "react";
+import React, { useEffect } from "react";
 import {
     Home,
     Search,
@@ -52,29 +52,38 @@ export default function SidebarNav({
     isBusy
 }: SidebarNavProps) {
     
-    const getGateStatus = (agentId: string) => {
+    const getGateStatus = (agentId: string, agentName: string) => {
+        // RULE 1: The active agent is NEVER locked. Period.
+        const isActive = activeAgentName === agentName || (agentId === "dashboard" && activeAgentName === "Dashboard");
+        if (isActive) return { isLocked: false, message: "" };
+
+        // RULE 2: Cascading gating logic
         if (agentId === "architect") {
-            return { isLocked: !isIdeaLocked, message: "LOCKED (Requires Idea Lock in VC Simulator)" };
+            return { isLocked: !isIdeaLocked, message: "Requires Idea Lock in VC Simulator" };
         }
         if (agentId === "ui_ux") {
-            return { isLocked: !hasProductArchitecture, message: "LOCKED (Requires Product Architecture Completion)" };
+            return { isLocked: !hasProductArchitecture, message: "Requires Product Architecture Completion" };
         }
         if (agentId === "builder") {
-            return { isLocked: !hasUIUXDesign, message: "LOCKED (Requires UI/UX Design Completion)" };
+            return { isLocked: !hasUIUXDesign, message: "Requires UI/UX Design Completion" };
         }
         if (agentId === "vc_simulator") {
-            return { isLocked: cfoStatus !== "completed", message: "LOCKED (Requires CFO Analysis)" };
+            return { isLocked: cfoStatus !== "completed", message: "Requires CFO Analysis" };
         }
         return { isLocked: false, message: "" };
     };
+
+    // DEBUG: Force-log every isIdeaLocked change to verify reactivity
+    useEffect(() => {
+        console.log(`[SIDEBAR] isIdeaLocked changed to: ${isIdeaLocked} | hasArch: ${hasProductArchitecture} | hasUIUX: ${hasUIUXDesign} | activeAgent: ${activeAgentName}`);
+    }, [isIdeaLocked, hasProductArchitecture, hasUIUXDesign, activeAgentName]);
 
     return (
         <aside className="w-[60px] bg-surface-dark border-r border-border-dark flex flex-col items-center py-6 z-40 h-full shrink-0">
             <div className="flex flex-col gap-4 w-full items-center">
                 {AGENTS.map((agent) => {
-                    const gate = getGateStatus(agent.id);
+                    const gate = getGateStatus(agent.id, agent.name);
                     const isLocked = gate.isLocked;
-                    // Match by name or special case for Dashboard
                     const isActive = activeAgentName === agent.name || (agent.id === "dashboard" && activeAgentName === "Dashboard");
 
                     return (
@@ -82,7 +91,7 @@ export default function SidebarNav({
                             {/* Tooltip */}
                             <div className="absolute left-full ml-2 px-2 py-1 bg-slate-800 text-slate-200 text-[10px] font-bold rounded border border-slate-700 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50 shadow-xl">
                                 {isLocked 
-                                    ? `${agent.name} - ${gate.message}`
+                                    ? `${agent.name} — ${gate.message}`
                                     : agent.name
                                 }
                             </div>
@@ -92,7 +101,14 @@ export default function SidebarNav({
                                 isLocked && "cursor-not-allowed"
                             )}>
                                 <button
-                                    onClick={() => !isLocked && onChangeAgentName(agent.name)}
+                                    onClick={() => {
+                                        if (isLocked) {
+                                            console.error(`[NAV] Blocked: ${agent.name} is locked. ${gate.message}`);
+                                            return;
+                                        }
+                                        console.log(`[NAV] Navigating to: ${agent.name}`);
+                                        onChangeAgentName(agent.name);
+                                    }}
                                     disabled={isLocked || isBusy}
                                     className={cn(
                                         "size-10 rounded-xl flex items-center justify-center transition-all duration-300 relative",
@@ -104,7 +120,8 @@ export default function SidebarNav({
                                 >
                                     <agent.icon className={cn("size-5", isActive && "animate-pulse-slow")} />
                                     
-                                    {isLocked && (
+                                    {/* Lock icon: ONLY show if locked AND not active */}
+                                    {isLocked && !isActive && (
                                         <div className="absolute -top-1 -right-1 bg-background-dark/80 rounded-full p-0.5 border border-border-dark shadow-sm">
                                             <Lock className="size-2 text-slate-500" />
                                         </div>
