@@ -421,17 +421,10 @@ export default function CFOView({
                 {/* Lock Idea Implementation */}
                 {isIdeaLocked ? (
                     <div className="flex flex-row gap-4 w-full max-w-lg items-center justify-center">
-                        <div className="flex-1 w-full flex items-center gap-3 px-8 py-4 bg-[#2563eb]/10 border border-[#2563eb]/30 text-[#2563eb] font-bold rounded-xl justify-center shadow-none">
+                        <div className="w-full flex items-center gap-3 px-8 py-4 bg-green-500/10 border border-green-500/30 text-green-500 font-bold rounded-xl justify-center shadow-none">
                             <ShieldCheck className="size-5" />
-                            IDEA LOCKED
+                            STATUS: IDEA LOCKED
                         </div>
-                        <button
-                            onClick={() => setShowPivotModal(true)}
-                            className="flex-1 w-full px-8 py-4 bg-[#d97706] hover:bg-amber-700 text-white font-bold rounded-xl transition-all active:scale-[0.98] flex items-center gap-2 justify-center group border-none shadow-none"
-                        >
-                            <RefreshCw className="size-5 transition-transform group-hover:rotate-180 duration-500" />
-                            STRATEGIC PIVOT
-                        </button>
                     </div>
                 ) : (
                     <div className="flex flex-row gap-4 w-full max-w-lg items-center justify-center">
@@ -467,13 +460,15 @@ export default function CFOView({
                     </div>
                 )}
 
-                <button
-                    onClick={() => onRunCFO()}
-                    className="text-xs text-slate-500 hover:text-slate-300 transition-colors flex items-center gap-1 group"
-                >
-                    <RefreshCw className="size-3 group-hover:rotate-180 transition-transform duration-500" />
-                    Regenerate analysis only
-                </button>
+                {!isIdeaLocked && (
+                    <button
+                        onClick={() => onRunCFO()}
+                        className="text-xs text-slate-500 hover:text-slate-300 transition-colors flex items-center gap-1 group"
+                    >
+                        <RefreshCw className="size-3 group-hover:rotate-180 transition-transform duration-500" />
+                        Regenerate analysis only
+                    </button>
+                )}
             </div>
 
             {/* CFO Feasibility Warning Modal */}

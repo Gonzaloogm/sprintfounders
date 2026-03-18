@@ -450,17 +450,10 @@ export default function VCView({
                 {/* Lock Idea Implementation */}
                 {isIdeaLocked ? (
                     <div className="flex flex-row gap-4 w-full max-w-lg items-center justify-center">
-                        <div className="flex-1 w-full flex items-center gap-3 px-8 py-4 bg-[#2563eb]/10 border border-[#2563eb]/30 text-[#2563eb] font-bold rounded-xl justify-center shadow-none">
+                        <div className="w-full flex items-center gap-3 px-8 py-4 bg-green-500/10 border border-green-500/30 text-green-500 font-bold rounded-xl justify-center shadow-none">
                             <ShieldCheck className="size-5" />
-                            IDEA LOCKED
+                            STATUS: IDEA LOCKED
                         </div>
-                        <button
-                            onClick={() => setShowPivotModal(true)}
-                            className="flex-1 w-full px-8 py-4 bg-[#d97706] hover:bg-amber-700 text-white font-bold rounded-xl transition-all active:scale-[0.98] flex items-center gap-2 justify-center group border-none shadow-none"
-                        >
-                            <RefreshCw className="size-5 transition-transform group-hover:rotate-180 duration-500" />
-                            STRATEGIC PIVOT
-                        </button>
                     </div>
                 ) : (
                     <div className="flex flex-row gap-4 w-full max-w-lg items-center justify-center">

@@ -20,6 +20,8 @@ interface SidebarNavProps {
     cfoStatus: "pending" | "completed";
     vcSimulatorStatus: "pending" | "completed";
     isIdeaLocked: boolean;
+    hasProductArchitecture: boolean;
+    hasUIUXDesign: boolean;
     isBusy?: boolean;
 }
 
@@ -45,12 +47,20 @@ export default function SidebarNav({
     onChangeAgentName,
     cfoStatus,
     isIdeaLocked,
+    hasProductArchitecture,
+    hasUIUXDesign,
     isBusy
 }: SidebarNavProps) {
     
     const getGateStatus = (agentId: string) => {
-        if (["architect", "ui_ux", "builder"].includes(agentId)) {
+        if (agentId === "architect") {
             return { isLocked: !isIdeaLocked, message: "LOCKED (Requires Idea Lock in VC Simulator)" };
+        }
+        if (agentId === "ui_ux") {
+            return { isLocked: !hasProductArchitecture, message: "LOCKED (Requires Product Architecture Completion)" };
+        }
+        if (agentId === "builder") {
+            return { isLocked: !hasUIUXDesign, message: "LOCKED (Requires UI/UX Design Completion)" };
         }
         if (agentId === "vc_simulator") {
             return { isLocked: cfoStatus !== "completed", message: "LOCKED (Requires CFO Analysis)" };

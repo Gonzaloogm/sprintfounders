@@ -44,6 +44,7 @@ interface SprintBoardProps {
     onRunIteration?: (prompt: string) => void;
     onRunNextPhase?: () => void;
     onLockIdea: () => void;
+    onFinalizeArchitecture?: () => void;
     onUpdateWorkspace?: (workspace: any) => void;
     onCancelResearch?: () => void;
     onStopCurrentAgent?: () => void;
@@ -226,7 +227,7 @@ function ViabilityGate({
                                 </button>
                             </div>
                         </div>
-                    ) : (
+                    ) : !isIdeaLocked && (
                         <button
                             onClick={() => {
                                 if (isHigh) {
@@ -237,7 +238,7 @@ function ViabilityGate({
                                     onAutoPivot();
                                 }
                             }}
-                            disabled={isCFOing || isRefining || isIdeaLocked}
+                            disabled={isCFOing || isRefining}
                             className="w-full px-4 py-3 bg-surface-dark border border-accent-purple/50 text-accent-purple hover:bg-accent-purple/10 font-bold rounded-xl transition-all shadow-[0_0_15px_rgba(168,85,247,0.1)] hover:shadow-[0_0_20px_rgba(168,85,247,0.2)] disabled:opacity-50 flex items-center justify-center gap-2 text-sm"
                         >
                             {isRefining ? (
@@ -342,6 +343,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
         onRunIteration,
         onRunNextPhase,
         onLockIdea,
+        onFinalizeArchitecture,
         onUpdateWorkspace,
         onCancelResearch,
         onStopCurrentAgent,
@@ -855,6 +857,8 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                         isArchitecting={isArchitecting}
                         onRunArchitect={onRunArchitect}
                         onStop={onStopCurrentAgent || (() => { })}
+                        onSelectAgent={onChangeAgentName}
+                        onFinalizeBlueprint={onFinalizeArchitecture}
                     />
                 ) : activeAgentName === "CFO" ? (
                     <CFOView
@@ -937,8 +941,8 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                     <div className="flex items-end gap-3 bg-background-dark p-2 rounded-xl border border-border-dark focus-within:border-primary/50 transition-colors">
                         <textarea
                             ref={textareaRef}
-                            className="w-full bg-transparent border-none text-white placeholder:text-slate-600 focus:ring-0 focus:outline-none resize-none py-2 text-sm max-h-48 overflow-y-auto disabled:opacity-50"
-                            placeholder={isProcessing ? "Agent is working..." : marketResearch?.icp ? "Refine your idea or add more context..." : !rawIdea || rawIdea === "New Project" ? "Describe your startup idea to start the sprint..." : "Submit to analyze..."}
+                            className={`w-full bg-transparent border-none text-white placeholder:text-slate-600 focus:ring-0 focus:outline-none resize-none py-2 text-sm max-h-48 overflow-y-auto ${isIdeaLocked ? "opacity-60 cursor-not-allowed text-slate-400 italic bg-black/10" : ""}`}
+                            placeholder={isIdeaLocked ? "Idea Locked - Read Only Mode" : isProcessing ? "Agent is working..." : marketResearch?.icp ? "Refine your idea or add more context..." : !rawIdea || rawIdea === "New Project" ? "Describe your startup idea to start the sprint..." : "Submit to analyze..."}
                             rows={1}
                             value={messageDraft}
                             disabled={!isDebating || isProcessing || isIdeaLocked}

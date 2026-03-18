@@ -187,7 +187,14 @@ export default function WorkspacePage() {
         setActiveAgentName("Architect");
     };
 
+    const handleFinalizeArchitecture = () => {
+        // Architecture is already stored in workspace.product_architecture by the generation step.
+        // This handler simply transitions the user to the UI/UX Master agent.
+        setActiveAgentName("UI/UX");
+    };
+
     const handleStrategicPivot = () => {
+        if (workspace?.is_idea_locked) return;
         setIsWorkspaceBusy(true);
         try {
             // Do NOT call DELETE APIs. Only update local state.
@@ -636,6 +643,8 @@ export default function WorkspacePage() {
                     cfoStatus={cfoStatus}
                     vcSimulatorStatus={vcSimulatorStatus}
                     isIdeaLocked={isIdeaLocked}
+                    hasProductArchitecture={!!workspace?.product_architecture}
+                    hasUIUXDesign={!!workspace?.ui_ux_design}
                 />
 
                 <div className="flex-1 flex flex-col relative overflow-hidden bg-[#0d0d0d]">
@@ -680,6 +689,7 @@ export default function WorkspacePage() {
                             onRunIteration={handleRunIteration}
                             onRunNextPhase={handleRunNextPhase}
                             onLockIdea={handleLockState}
+                            onFinalizeArchitecture={handleFinalizeArchitecture}
                             onUpdateWorkspace={(workspace) => setWorkspace(workspace)}
                             onCancelResearch={() => researchAbortControllerRef.current?.abort()}
                             onStopCurrentAgent={handleAbortCurrentAgent}
