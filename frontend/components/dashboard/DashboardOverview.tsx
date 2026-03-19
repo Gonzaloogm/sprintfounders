@@ -16,10 +16,9 @@ import { cn } from "@/lib/utils";
 
 interface DashboardOverviewProps {
     workspace: any;
-    onLockIdea?: () => void;
 }
 
-export default function DashboardOverview({ workspace, onLockIdea }: DashboardOverviewProps) {
+export default function DashboardOverview({ workspace }: DashboardOverviewProps) {
     // Data extraction with requested defaults for "Critical Asset Foresight"
     const projectName = workspace?.name || "Critical Asset Foresight";
     const valueProp = workspace?.raw_idea || "Predictive maintenance for critical rotating machinery";
@@ -73,13 +72,15 @@ export default function DashboardOverview({ workspace, onLockIdea }: DashboardOv
                         </div>
 
                         {vcSimulatorStatus === "completed" && !isIdeaLocked && (
-                            <button
-                                onClick={onLockIdea}
-                                className="px-8 py-4 bg-[#2563eb] hover:bg-blue-700 text-white font-bold rounded-xl transition-all active:scale-[0.98] flex items-center gap-3 group border-none shadow-none"
-                            >
-                                <Lock className="size-5" />
-                                LOCK IDEA
-                            </button>
+                            <div className="flex items-center gap-4 px-6 py-3 bg-blue-600/5 border border-blue-500/10 rounded-xl shadow-sm backdrop-blur-md animate-in fade-in zoom-in-95 duration-500">
+                                <div className="flex flex-col">
+                                    <span className="text-blue-500/60 text-[10px] font-black uppercase tracking-[0.1em]">Current Status</span>
+                                    <span className="text-white text-sm font-black tracking-tight flex items-center gap-2">
+                                        <div className="size-1.5 rounded-full bg-blue-500 animate-pulse" />
+                                        Strategic Validation
+                                    </span>
+                                </div>
+                            </div>
                         )}
 
                         {isIdeaLocked && (

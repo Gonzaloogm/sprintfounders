@@ -282,29 +282,15 @@ export default function ArchitectureView({
             </div>
 
             {/* ACTION BUTTONS (Footer) */}
-            <div className="flex flex-col md:flex-row items-center justify-center pt-8 border-t border-border-dark mt-4 gap-4">
-                <button
-                    onClick={onRunArchitect}
-                    disabled={isArchitecting}
-                    className="w-full md:w-auto px-6 py-4 bg-surface-dark hover:bg-slate-800 border border-border-dark text-white font-bold rounded-xl transition-all flex items-center justify-center gap-2 disabled:opacity-50"
-                >
-                    <RefreshCw className={`size-4 ${isArchitecting ? 'animate-spin' : ''}`} />
-                    REVISE ARCHITECTURE
-                </button>
-                <button
-                    onClick={() => {
-                        if (onFinalizeBlueprint) onFinalizeBlueprint();
-                        else onSelectAgent?.("UI/UX");
-                    }}
-                    className="w-full md:w-auto px-10 py-4 bg-indigo-600 hover:bg-indigo-500 text-white font-black rounded-xl shadow-[0_0_20px_rgba(79,70,229,0.3)] transition-all active:scale-[0.98] flex items-center justify-center gap-2"
-                >
-                    <CheckCircle className="size-5" />
-                    FINALIZE BLUEPRINT
-                </button>
+            <div className="flex flex-col items-center justify-center pt-8 border-t border-border-dark mt-4 animate-in fade-in zoom-in-95 duration-500">
+                 <div className="size-10 rounded-full bg-indigo-600 flex items-center justify-center mb-3 shadow-[0_0_20px_rgba(79,70,229,0.3)]">
+                    <CheckCircle className="size-6 text-white" />
+                 </div>
+                 <p className="text-white font-black tracking-tight text-center">Architecture Finalized • Specs locked for UI/UX</p>
+                 <p className="text-[10px] text-slate-500 uppercase tracking-[0.2em] mt-1 text-center">
+                    Select UI/UX Master in Sidebar to proceed
+                 </p>
             </div>
-            <p className="text-xs text-slate-500 text-center w-full mt-2">
-                Finalizing the blueprint will prepare the structure for the UI/UX Master.
-            </p>
         </div>
     );
 }

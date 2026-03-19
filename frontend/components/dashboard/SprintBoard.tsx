@@ -11,6 +11,7 @@ import UIUXMasterView from "@/components/dashboard/UIUXMasterView";
 import { ExpandableText } from "@/components/ui/ExpandableText";
 import SmartExpandableText from "@/components/ui/SmartExpandableText";
 import SmartAnalysisModal from "@/components/ui/SmartAnalysisModal";
+import { cn } from "@/lib/utils";
 
 interface SprintBoardProps {
     workspaceId: string;
@@ -598,7 +599,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
 
 
             {/* Content Area */}
-            <div className="flex-1 overflow-y-auto px-6 pt-0 pb-24 space-y-6 flex flex-col relative w-full">
+            <div className={`flex-1 overflow-y-auto px-6 pt-0 ${activeAgentName === "Market Research" && (marketResearch?.icp || isIdeaLocked) ? 'pb-12' : 'pb-24'} space-y-6 flex flex-col relative w-full`}>
 
                 {isInitialLoading || isFullReanalyzing ? (
                     <div className="flex-1 flex flex-col items-center justify-center opacity-70 animate-in fade-in zoom-in-95 duration-500">
@@ -627,10 +628,32 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                 ) : activeAgentName === "Market Research" ? (
                     <>
                         {/* Market Research Cards */}
-                        <div className="flex justify-center mb-6">
+                        <div className="flex items-center justify-between mb-8">
                             <span className="text-xs font-mono text-slate-500 bg-surface-dark px-3 py-1 rounded-full border border-border-dark">
                                 Market Research Generated
                             </span>
+                            
+                            {/* Viability Score Card: Permanent & Elegant */}
+                            <div className="bg-[#1e1e1e] border border-white/5 rounded-xl px-5 py-3 shadow-2xl flex items-center gap-4 animate-in fade-in slide-in-from-right-4 duration-700">
+                                <div className="flex flex-col">
+                                    <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest leading-none mb-1">Viability Score</span>
+                                    <div className="flex items-end gap-1.5">
+                                        <span className="text-xl font-black text-white leading-none tracking-tighter">{marketResearch.viability_score}</span>
+                                        <span className="text-[10px] font-bold text-slate-600 mb-0.5">/100</span>
+                                    </div>
+                                </div>
+                                <div className="h-8 w-px bg-white/5" />
+                                <div className="flex flex-col">
+                                    <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest leading-none mb-1 text-right">Status</span>
+                                    <span className={cn(
+                                        "text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded",
+                                        marketResearch.viability_level === "High" ? "bg-green-500/10 text-green-400" :
+                                        marketResearch.viability_level === "Moderate" ? "bg-amber-500/10 text-amber-400" : "bg-red-500/10 text-red-400"
+                                    )}>
+                                        {marketResearch.viability_level} VIABILITY
+                                    </span>
+                                </div>
+                            </div>
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
@@ -931,13 +954,8 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                 />
             </div>
 
-            {/* Input Area / Sealed Status Bar — Only show Sealed pill if idea is actually locked */}
-            {activeAgentName === "Market Research" && isIdeaLocked ? (
-                <div className="flex items-center justify-center gap-2 py-5 bg-green-500/5 border-t border-green-500/10 text-green-500/80 font-mono text-[10px] uppercase tracking-[0.2em] animate-in fade-in slide-in-from-bottom-2">
-                    <CheckCircle className="size-3.5" />
-                    Ideation Phase Sealed • Specifications Frozen
-                </div>
-            ) : activeAgentName === "Market Research" ? (
+            {/* Input Area — Completely empty for sealed phases */}
+            {activeAgentName === "Market Research" && (marketResearch?.icp || isIdeaLocked) ? null : activeAgentName === "Market Research" ? (
                 <div className="p-4 border-t border-border-dark bg-surface-dark z-10">
                     {inputError && (
                         <div className="mb-3 px-4 py-3 bg-red-500/10 border border-red-500/20 text-red-500 text-sm rounded-xl animate-in fade-in slide-in-from-bottom-2 flex items-center gap-3">

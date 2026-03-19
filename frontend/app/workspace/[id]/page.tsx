@@ -721,7 +721,6 @@ export default function WorkspacePage() {
                     {activeTab === "sprint_board" && activeAgentName === "Dashboard" && (
                         <DashboardOverview 
                             workspace={workspace} 
-                            onLockIdea={handleLockState}
                         />
                     )}
 

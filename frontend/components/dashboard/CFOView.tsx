@@ -446,32 +446,12 @@ export default function CFOView({
                 ) : (
                     /* STATE 3: Default — show action buttons */
                     <>
-                        <div className="flex flex-row gap-4 w-full max-w-lg items-center justify-center">
-                            <button
-                                onClick={() => {
-                                    const projections = financialModel.twelve_month_projection || [];
-                                    const lastMonth = projections[projections.length - 1];
-                                    const isProfitableByYearEnd = lastMonth ? (lastMonth.projected_revenue > lastMonth.projected_expenses) : true;
-                                    const ltvCac = (financialModel.unit_economics?.estimated_ltv || 0) / (financialModel.unit_economics?.estimated_cac || 1);
-                                    const isUnitEconomicViable = financialModel.unit_economics ? ltvCac >= 3 : true;
-                                    if (!isProfitableByYearEnd || !isUnitEconomicViable) {
-                                        setShowWarningModal(true);
-                                    } else {
-                                        if (onRunVC) onRunVC();
-                                    }
-                                }}
-                                className="flex-1 w-full px-8 py-4 bg-[#2563eb] hover:bg-blue-700 text-white font-bold rounded-xl transition-all active:scale-[0.98] flex items-center gap-3 justify-center group border-none shadow-none"
-                            >
-                                <TrendingUp className="size-5" />
-                                PROCEED TO VC SIMULATOR
-                            </button>
-                            <button
-                                onClick={() => setShowPivotModal(true)}
-                                className="flex-1 w-full px-8 py-4 bg-[#d97706] hover:bg-amber-700 text-white font-bold rounded-xl transition-all active:scale-[0.98] flex items-center gap-2 justify-center group border-none shadow-none"
-                            >
-                                <RefreshCw className="size-5 transition-transform group-hover:rotate-180 duration-500" />
-                                STRATEGIC PIVOT
-                            </button>
+                        <div className="flex flex-col items-center justify-center p-6 bg-green-500/5 border border-green-500/10 rounded-2xl w-full max-w-lg animate-in fade-in zoom-in-95 duration-500">
+                             <div className="size-10 rounded-full bg-green-500 flex items-center justify-center mb-3 shadow-[0_0_20px_rgba(34,197,94,0.3)]">
+                                <CheckCircle className="size-6 text-white" />
+                             </div>
+                             <p className="text-white font-black tracking-tight text-center">Financials Validated • Analysis Finalized</p>
+                             <p className="text-[10px] text-slate-500 uppercase tracking-[0.2em] mt-1">Select VC Simulator in Sidebar to proceed</p>
                         </div>
                         <button
                             onClick={() => onRunCFO()}

@@ -301,14 +301,15 @@ export default function UIUXMasterView({ uiUXDesign, productArchitecture, isUIUX
                 </Card>
             </div>
 
-            {/* Sticky/Floating CTA for completion */}
-            <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-50">
-                <button
-                    onClick={() => onSelectAgent("MVP Builder Agent")}
-                    className="flex items-center gap-2 px-6 py-3 bg-white text-black hover:bg-slate-200 font-black rounded-full shadow-[0_10px_30px_rgba(255,255,255,0.2)] transition-all"
-                >
-                    Lock Design & Start Building
-                </button>
+            {/* Success Status Indicator */}
+            <div className="flex flex-col items-center justify-center pt-8 border-t border-border-dark mt-4 animate-in fade-in zoom-in-95 duration-500">
+                 <div className="size-10 rounded-full bg-white flex items-center justify-center mb-3 shadow-[0_0_20px_rgba(255,255,255,0.2)]">
+                    <Sparkles className="size-6 text-black" />
+                 </div>
+                 <p className="text-white font-black tracking-tight text-center">Design System Curated • Visual Specs Locked</p>
+                 <p className="text-[10px] text-slate-500 uppercase tracking-[0.2em] mt-1 text-center">
+                    Select MVP Builder in Sidebar to proceed
+                 </p>
             </div>
         </div>
     );
