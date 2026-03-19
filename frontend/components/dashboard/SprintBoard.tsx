@@ -72,6 +72,7 @@ function ViabilityGate({
     onRejectPivot,
     onAcceptPivot,
     isIdeaLocked,
+    textareaRef,
 }: {
     viabilityScore: number;
     viabilityLevel: string;
@@ -88,6 +89,7 @@ function ViabilityGate({
     onRejectPivot: () => void;
     onAcceptPivot: (idea: string) => void;
     isIdeaLocked: boolean;
+    textareaRef?: React.RefObject<HTMLTextAreaElement | null>;
 }) {
     const isHigh = viabilityLevel === "High";
     const isMod = viabilityLevel === "Moderate";
@@ -279,9 +281,12 @@ function ViabilityGate({
                                     </span>
                                 ) : (isLow ? "Proceed Anyway (Override)" : "Proceed Anyway")}
                             </button>
-                            <div className="flex-1 px-4 py-3 bg-surface-dark border border-border-dark text-slate-400 font-medium rounded-xl text-sm justify-center items-center flex">
-                                💡 Refine idea below
-                            </div>
+                            <button
+                                onClick={() => textareaRef?.current?.focus()}
+                                className="flex-1 px-4 py-3 bg-surface-dark border border-border-dark text-slate-400 hover:text-white hover:border-slate-500 font-medium rounded-xl text-sm justify-center items-center flex transition-all active:scale-[0.98] group"
+                            >
+                                <span className="group-hover:scale-110 transition-transform mr-1">💡</span> Refine idea below
+                            </button>
                         </div>
                     </div>
                 ) : (
@@ -860,6 +865,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                                     onRejectPivot={() => setRefinedIdea(null)}
                                     onAcceptPivot={handleAcceptPivot}
                                     isIdeaLocked={!!isIdeaLocked}
+                                    textareaRef={textareaRef}
                                 />
                             )}
 
@@ -954,8 +960,19 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                 />
             </div>
 
-            {/* Input Area — Completely empty for sealed phases */}
-            {activeAgentName === "Market Research" && (marketResearch?.icp || isIdeaLocked) ? null : activeAgentName === "Market Research" ? (
+            {/* Input Area / Sealed Phase Recovery */}
+            {activeAgentName === "Market Research" && (financialModel || isIdeaLocked) ? (
+                <div className="flex flex-col items-center py-8 bg-green-500/5 border-t border-green-500/10 animate-in fade-in slide-in-from-bottom-2">
+                    <div className="flex flex-col items-center gap-3">
+                        <div className="size-10 rounded-full bg-green-500/20 border border-green-500/30 flex items-center justify-center text-green-500">
+                             <CheckCircle className="size-5" />
+                        </div>
+                        <span className="text-xs font-mono text-green-400 font-bold uppercase tracking-widest">
+                            Viability reviewed • Proceeded to CFO Analysis
+                        </span>
+                    </div>
+                </div>
+            ) : activeAgentName === "Market Research" ? (
                 <div className="p-4 border-t border-border-dark bg-surface-dark z-10">
                     {inputError && (
                         <div className="mb-3 px-4 py-3 bg-red-500/10 border border-red-500/20 text-red-500 text-sm rounded-xl animate-in fade-in slide-in-from-bottom-2 flex items-center gap-3">
@@ -967,7 +984,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                         <textarea
                             ref={textareaRef}
                             className={`w-full bg-transparent border-none text-white placeholder:text-slate-600 focus:ring-0 focus:outline-none resize-none py-2 text-sm max-h-48 overflow-y-auto ${isIdeaLocked ? "opacity-60 cursor-not-allowed text-slate-400 italic bg-black/10" : ""}`}
-                            placeholder={isIdeaLocked ? "Idea Locked - Read Only Mode" : isProcessing ? "Agent is working..." : marketResearch?.icp ? "Refine your idea or add more context..." : !rawIdea || rawIdea === "New Project" ? "Describe your startup idea to start the sprint..." : "Submit to analyze..."}
+                            placeholder={isIdeaLocked ? "Idea Locked - Read Only Mode" : isProcessing ? "Agent is working..." : financialModel ? "Refine your idea or add more context..." : !rawIdea || rawIdea === "New Project" ? "Describe your startup idea to start the sprint..." : "Submit to analyze..."}
                             rows={1}
                             value={messageDraft}
                             disabled={!isDebating || isProcessing || isIdeaLocked}
