@@ -883,6 +883,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                         onStrategicPivot={onStrategicPivot}
                         onStop={onStopCurrentAgent || (() => { })}
                         onLockIdea={onLockIdea}
+                        hasProceeded={!!productArchitecture}
                     />
                 ) : activeAgentName === "UI/UX" ? (
                     <UIUXMasterView
@@ -930,13 +931,13 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                 />
             </div>
 
-            {/* Input Area / Sealed Status Bar — ONLY show if Market Research is completion or we're locked AND we're in MR agent */}
-            {activeAgentName === "Market Research" && ((marketResearch?.icp || (marketResearch && Object.keys(marketResearch).length > 0)) || isIdeaLocked) ? (
+            {/* Input Area / Sealed Status Bar — Only show Sealed pill if idea is actually locked */}
+            {activeAgentName === "Market Research" && isIdeaLocked ? (
                 <div className="flex items-center justify-center gap-2 py-5 bg-green-500/5 border-t border-green-500/10 text-green-500/80 font-mono text-[10px] uppercase tracking-[0.2em] animate-in fade-in slide-in-from-bottom-2">
                     <CheckCircle className="size-3.5" />
                     Ideation Phase Sealed • Specifications Frozen
                 </div>
-            ) : !isIdeaLocked && activeAgentName === "Market Research" ? (
+            ) : activeAgentName === "Market Research" ? (
                 <div className="p-4 border-t border-border-dark bg-surface-dark z-10">
                     {inputError && (
                         <div className="mb-3 px-4 py-3 bg-red-500/10 border border-red-500/20 text-red-500 text-sm rounded-xl animate-in fade-in slide-in-from-bottom-2 flex items-center gap-3">

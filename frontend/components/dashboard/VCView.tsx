@@ -26,6 +26,7 @@ interface VCViewProps {
     onStop: () => void;
     onLockIdea: () => void;
     onStrategicPivot?: () => void;
+    hasProceeded?: boolean;
 }
 
 export default function VCView({ 
@@ -38,11 +39,11 @@ export default function VCView({
     onRunVCPivot, 
     onStop,
     onLockIdea,
-    onStrategicPivot
+    onStrategicPivot,
+    hasProceeded
 }: VCViewProps) {
     const [showWarningModal, setShowWarningModal] = useState(false);
     const [showPivotModal, setShowPivotModal] = useState(false);
-    const [isLockedOptimistic, setIsLockedOptimistic] = useState(false);
     const [analysisModal, setAnalysisModal] = useState<{ isOpen: boolean; title: string; content: string; icon: React.ReactNode }>({
         isOpen: false,
         title: "",
@@ -156,7 +157,6 @@ export default function VCView({
             setShowWarningModal(true);
         } else {
             console.log("[VC ROAST] Idea validated. Locking & Proceeding to Architect.");
-            setIsLockedOptimistic(true);
             onLockIdea();
         }
     };
@@ -223,10 +223,15 @@ export default function VCView({
             )}
 
             <div className="flex justify-center mb-6">
-                {(isIdeaLocked || isLockedOptimistic) ? (
+                {isIdeaLocked ? (
                     <span className="text-xs font-mono text-green-400 bg-green-500/10 px-4 py-1.5 rounded-full border border-green-500/20 flex items-center gap-2">
                         <CheckCircle className="size-3.5" />
                         Investment Thesis Validated • Idea Locked
+                    </span>
+                ) : hasProceeded ? (
+                    <span className="text-xs font-mono text-green-400 bg-green-500/10 px-4 py-1.5 rounded-full border border-green-500/20 flex items-center gap-2">
+                        <CheckCircle className="size-3.5" />
+                        VC Roast Validated • Idea Locked & Proceeded
                     </span>
                 ) : (
                     <span className="text-xs font-mono text-green-400 bg-green-500/10 px-4 py-1.5 rounded-full border border-green-500/20 flex items-center gap-2">
@@ -442,7 +447,7 @@ export default function VCView({
             {/* Regeneration & Lock Idea Section */}
             <div className="flex flex-col items-center justify-center pt-8 border-t border-border-dark mt-12 gap-6 relative">
                 
-                {/* 3-State Rendering: Locked → Proceeded → Default */}
+            {/* 3-State Rendering: Locked → Proceeded → Default */}
                 {isIdeaLocked ? (
                     /* STATE 1: Idea is locked — show pill + permanent badge. No action buttons. */
                     <div className="w-full max-w-lg mx-auto space-y-4">
@@ -457,7 +462,7 @@ export default function VCView({
                             IDEA LOCKED - VERSION CONTROL ACTIVE
                         </div>
                     </div>
-                ) : isLockedOptimistic ? (
+                ) : hasProceeded ? (
                     /* STATE 2: Proceeded but not fully synced yet — show pill, no buttons */
                     <div className="w-full max-w-lg mx-auto">
                         <div className="flex justify-center">
@@ -473,14 +478,14 @@ export default function VCView({
                         <div className="flex flex-row gap-4 w-full max-w-lg items-center justify-center">
                             <button
                                 onClick={handleLockAttempt}
-                                disabled={(vcAnalysis?.vc_score || 0) < 50}
+                                disabled={(vcAnalysis?.vc_score || 0) < 40}
                                 className={cn(
                                     "flex-1 w-full px-8 py-4 font-bold rounded-xl transition-all flex items-center gap-3 justify-center group border-none shadow-none",
-                                    (vcAnalysis?.vc_score || 0) < 50 
+                                    (vcAnalysis?.vc_score || 0) < 40 
                                         ? "bg-slate-800 text-slate-500 cursor-not-allowed" 
                                         : "bg-[#2563eb] hover:bg-blue-700 text-white active:scale-[0.98]"
                                 )}
-                                title={(vcAnalysis?.vc_score || 0) < 50 ? "Score too low. Please click Strategic Pivot." : ""}
+                                title={(vcAnalysis?.vc_score || 0) < 40 ? "Score too low. Please click Strategic Pivot." : ""}
                             >
                                 <Lock className="size-5" />
                                 LOCK & PROCEED
@@ -538,7 +543,6 @@ export default function VCView({
                                         onClick={() => {
                                             setShowWarningModal(false);
                                             console.log("[VC ROAST] Risk accepted. Locking & Proceeding.");
-                                            setIsLockedOptimistic(true);
                                             onLockIdea();
                                         }}
                                         className="flex-1 px-4 py-3 bg-amber-600 hover:bg-amber-700 border border-amber-500 hover:border-white/20 text-white text-sm font-semibold rounded-xl transition-all shadow-md active:scale-[0.98]"
