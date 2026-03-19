@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { ExpandableText } from "@/components/ui/ExpandableText";
-import { AlertTriangle, ShieldCheck, Lock, Unlock, Gavel, RefreshCw, Lightbulb, X, TrendingUp, ChevronRight, Info } from "lucide-react";
+import { AlertTriangle, ShieldCheck, Lock, Unlock, Gavel, RefreshCw, Lightbulb, X, TrendingUp, ChevronRight, Info, CheckCircle } from "lucide-react";
 import SmartAnalysisModal from "@/components/ui/SmartAnalysisModal";
 import { cn } from "@/lib/utils";
 
@@ -42,6 +42,7 @@ export default function VCView({
 }: VCViewProps) {
     const [showWarningModal, setShowWarningModal] = useState(false);
     const [showPivotModal, setShowPivotModal] = useState(false);
+    const [isLockedOptimistic, setIsLockedOptimistic] = useState(false);
     const [analysisModal, setAnalysisModal] = useState<{ isOpen: boolean; title: string; content: string; icon: React.ReactNode }>({
         isOpen: false,
         title: "",
@@ -148,20 +149,14 @@ export default function VCView({
         const marketSizeText = marketResearch?.market_size_estimation?.full_details || marketResearch?.market_size_estimation || "";
         // Parse market size - looking for numbers and M/B/T
         const marketSizeMatches = marketSizeText.match(/\$?(\d+(?:\.\d+)?)\s*(?:Million|M|Billon|B|billion|Trillion|T)/i);
-        const marketSizeNum = marketSizeMatches ? parseFloat(marketSizeMatches[1]) : 0;
-        const unit = marketSizeMatches?.[0]?.toLowerCase() || "";
-        
-        let finalMarketSizeMillions = 0;
-        if (unit.includes("t")) finalMarketSizeMillions = marketSizeNum * 1000000;
-        else if (unit.includes("b")) finalMarketSizeMillions = marketSizeNum * 1000;
-        else finalMarketSizeMillions = marketSizeNum;
-        
-        const scoreViable = (vcAnalysis?.vc_score || 0) >= 70; // 7/10 threshold
-        const marketViable = finalMarketSizeMillions >= 100; // At least $100M
-        
+        const scoreViable = (vcAnalysis?.vc_score || 0) >= 40; // Reduced threshold for roast
+        const marketViable = (marketResearch?.viability_score || 0) >= 30;
+
         if (!scoreViable || !marketViable) {
             setShowWarningModal(true);
         } else {
+            console.log("[VC ROAST] Idea validated. Locking & Proceeding to Architect.");
+            setIsLockedOptimistic(true);
             onLockIdea();
         }
     };
@@ -228,14 +223,14 @@ export default function VCView({
             )}
 
             <div className="flex justify-center mb-6">
-                {isIdeaLocked ? (
+                {(isIdeaLocked || isLockedOptimistic) ? (
                     <span className="text-xs font-mono text-green-400 bg-green-500/10 px-4 py-1.5 rounded-full border border-green-500/20 flex items-center gap-2">
-                        <span className="material-symbols-outlined text-[14px]">check_circle</span>
-                        Investment Thesis Validated • Idea Locked • Proceeding to Architecture
+                        <CheckCircle className="size-3.5" />
+                        Investment Thesis Validated • Idea Locked
                     </span>
                 ) : (
-                    <span className="text-xs font-mono text-red-400 bg-red-500/10 px-4 py-1.5 rounded-full border border-red-500/20 flex items-center gap-2">
-                        <span className="material-symbols-outlined text-[14px]">warning</span>
+                    <span className="text-xs font-mono text-green-400 bg-green-500/10 px-4 py-1.5 rounded-full border border-green-500/20 flex items-center gap-2">
+                        <CheckCircle className="size-3.5" />
                         Silicon Valley Stress Test Complete
                     </span>
                 )}
@@ -447,44 +442,65 @@ export default function VCView({
             {/* Regeneration & Lock Idea Section */}
             <div className="flex flex-col items-center justify-center pt-8 border-t border-border-dark mt-12 gap-6 relative">
                 
-                {/* Lock Idea Implementation */}
+                {/* 3-State Rendering: Locked → Proceeded → Default */}
                 {isIdeaLocked ? (
+                    /* STATE 1: Idea is locked — show pill + permanent badge. No action buttons. */
                     <div className="w-full max-w-lg mx-auto space-y-4">
                         <div className="flex justify-center">
                             <span className="text-xs font-mono text-green-400 bg-green-500/10 px-4 py-1.5 rounded-full border border-green-500/20 flex items-center gap-2">
-                                <span className="material-symbols-outlined text-[14px]">check_circle</span>
-                                Investment Thesis Locked • Proceeded to Architecture
+                                <CheckCircle className="size-3.5" />
+                                Investment Thesis Validated • Idea Locked
                             </span>
                         </div>
                         <div className="w-full flex items-center gap-3 px-8 py-4 bg-green-500/10 border border-green-500/30 text-green-500 font-bold rounded-xl justify-center shadow-none">
                             <ShieldCheck className="size-5" />
-                            STRATEGIC CORE LOCKED — VERSION CONTROL ACTIVE
+                            IDEA LOCKED - VERSION CONTROL ACTIVE
+                        </div>
+                    </div>
+                ) : isLockedOptimistic ? (
+                    /* STATE 2: Proceeded but not fully synced yet — show pill, no buttons */
+                    <div className="w-full max-w-lg mx-auto">
+                        <div className="flex justify-center">
+                            <span className="text-xs font-mono text-green-400 bg-green-500/10 px-4 py-1.5 rounded-full border border-green-500/20 flex items-center gap-2">
+                                <CheckCircle className="size-3.5" />
+                                VC Roast Validated • Idea Locked & Proceeded
+                            </span>
                         </div>
                     </div>
                 ) : (
-                    <div className="flex flex-row gap-4 w-full max-w-lg items-center justify-center">
+                    /* STATE 3: Default — show action buttons */
+                    <>
+                        <div className="flex flex-row gap-4 w-full max-w-lg items-center justify-center">
+                            <button
+                                onClick={handleLockAttempt}
+                                disabled={(vcAnalysis?.vc_score || 0) < 50}
+                                className={cn(
+                                    "flex-1 w-full px-8 py-4 font-bold rounded-xl transition-all flex items-center gap-3 justify-center group border-none shadow-none",
+                                    (vcAnalysis?.vc_score || 0) < 50 
+                                        ? "bg-slate-800 text-slate-500 cursor-not-allowed" 
+                                        : "bg-[#2563eb] hover:bg-blue-700 text-white active:scale-[0.98]"
+                                )}
+                                title={(vcAnalysis?.vc_score || 0) < 50 ? "Score too low. Please click Strategic Pivot." : ""}
+                            >
+                                <Lock className="size-5" />
+                                LOCK & PROCEED
+                            </button>
+                            <button
+                                onClick={() => setShowPivotModal(true)}
+                                className="flex-1 w-full px-8 py-4 bg-[#d97706] hover:bg-amber-700 text-white font-bold rounded-xl transition-all active:scale-[0.98] flex items-center gap-2 justify-center group border-none shadow-none"
+                            >
+                                <RefreshCw className="size-5 transition-transform group-hover:rotate-180 duration-500" />
+                                STRATEGIC PIVOT
+                            </button>
+                        </div>
                         <button
-                            onClick={handleLockAttempt}
-                            disabled={(vcAnalysis?.vc_score || 0) < 50}
-                            className={cn(
-                                "flex-1 w-full px-8 py-4 font-bold rounded-xl transition-all flex items-center gap-3 justify-center group border-none shadow-none",
-                                (vcAnalysis?.vc_score || 0) < 50 
-                                    ? "bg-slate-800 text-slate-500 cursor-not-allowed" 
-                                    : "bg-[#2563eb] hover:bg-blue-700 text-white active:scale-[0.98]"
-                            )}
-                            title={(vcAnalysis?.vc_score || 0) < 50 ? "Score too low. Please click Strategic Pivot." : ""}
+                            onClick={() => onRunVC()}
+                            className="text-xs text-slate-500 hover:text-slate-300 transition-colors flex items-center gap-1 group"
                         >
-                            <Lock className="size-5" />
-                            LOCK & PROCEED
+                            <RefreshCw className="size-3 group-hover:rotate-180 transition-transform duration-500" />
+                            Regenerate analysis only
                         </button>
-                        <button
-                            onClick={() => setShowPivotModal(true)}
-                            className="flex-1 w-full px-8 py-4 bg-[#d97706] hover:bg-amber-700 text-white font-bold rounded-xl transition-all active:scale-[0.98] flex items-center gap-2 justify-center group border-none shadow-none"
-                        >
-                            <RefreshCw className="size-5 transition-transform group-hover:rotate-180 duration-500" />
-                            STRATEGIC PIVOT
-                        </button>
-                    </div>
+                    </>
                 )}
 
                 {/* Feasibility Warning Modal — Only in DOM pre-lock */}
@@ -504,9 +520,9 @@ export default function VCView({
                                         <X className="size-5" />
                                     </button>
                                 </div>
-                                <h3 className="text-xl font-bold text-white mb-2">Strategic Warning</h3>
+                                <h3 className="text-xl font-bold text-white mb-2">VC Analysis Warning</h3>
                                 <p className="text-slate-300 text-sm leading-relaxed mb-8">
-                                    Critical Risk Detected. A Pivot is highly recommended (Sentiment {"<"} 70% or Market {"<"} $100M). Proceed anyway?
+                                    Warning: Ruthless feedback or low VC score detected. Consider a Strategic Pivot to refine the idea before proceeding to the Product Architect.
                                 </p>
                                 <div className="flex gap-4">
                                     <button 
@@ -521,6 +537,8 @@ export default function VCView({
                                     <button 
                                         onClick={() => {
                                             setShowWarningModal(false);
+                                            console.log("[VC ROAST] Risk accepted. Locking & Proceeding.");
+                                            setIsLockedOptimistic(true);
                                             onLockIdea();
                                         }}
                                         className="flex-1 px-4 py-3 bg-amber-600 hover:bg-amber-700 border border-amber-500 hover:border-white/20 text-white text-sm font-semibold rounded-xl transition-all shadow-md active:scale-[0.98]"
@@ -532,13 +550,6 @@ export default function VCView({
                         </div>
                     </div>
                 )}
-
-                <p className="text-xs text-slate-500 text-center max-w-sm">
-                    {isIdeaLocked 
-                        ? "Idea is locked. Specifications are now frozen for Architecture and Development layers."
-                        : "Locking the idea will freeze specifications and unlock Architect, UI/UX, and Builder phases."
-                    }
-                </p>
             </div>
         </div>
     );

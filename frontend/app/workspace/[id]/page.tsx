@@ -124,7 +124,14 @@ export default function WorkspacePage() {
     const marketResearchStatus = (workspace?.market_research as any)?.icp ? "completed" : "pending";
     const cfoStatus = workspace?.financial_model ? "completed" : "pending";
     const vcSimulatorStatus = workspace?.vc_analysis ? "completed" : "pending";
-    const isIdeaLocked = !!workspace?.is_idea_locked;
+    const isIdeaLocked = !!workspace?.is_idea_locked || 
+        !!(workspace?.current_phase && 
+         !(workspace.current_phase as string).includes("Phase 1") && 
+         !(workspace.current_phase as string).includes("Phase 2") && 
+         !(workspace.current_phase as string).includes("Phase 3") &&
+         workspace.current_phase !== "Market Research" &&
+         workspace.current_phase !== "CFO" &&
+         workspace.current_phase !== "VC Simulator");
 
     const researchAbortControllerRef = React.useRef<AbortController | null>(null);
     const architectAbortControllerRef = React.useRef<AbortController | null>(null);
@@ -191,24 +198,29 @@ export default function WorkspacePage() {
         });
         setActiveAgentName("Architect");
 
-        // 2. Persist to backend AND re-fetch to guarantee sync
+        // 2. Persist to backend in ONE ATOMIC PATCH
         try {
-            await fetch(`http://localhost:8000/api/v1/workspaces/${id}`, {
+            const resPatch = await fetch(`http://localhost:8000/api/v1/workspaces/${id}`, {
                 method: "PATCH",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ is_idea_locked: true }),
+                body: JSON.stringify({ 
+                    isIdeaLocked: true,
+                    activeAgent: "Architect",
+                    status: "completed"
+                }),
             });
-            await fetch(`http://localhost:8000/api/v1/workspaces/${id}/phase`, {
-                method: "PUT",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ current_phase: "Phase 4: Architecture" }),
-            });
+
+            if (!resPatch.ok) {
+                const errorData = await resPatch.json().catch(() => ({}));
+                throw new Error(errorData.detail || `PATCH failed: ${resPatch.status}`);
+            }
+
             // 3. Re-fetch fresh workspace to guarantee DB and local state are synced
             const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}`);
             if (res.ok) {
                 const freshWorkspace = await res.json();
                 setWorkspace(freshWorkspace);
-                console.log("[STATE] Lock persisted and verified. is_idea_locked:", freshWorkspace.is_idea_locked);
+                console.log("[STATE] Lock persisted atomically. is_idea_locked:", freshWorkspace.is_idea_locked);
             }
         } catch (err) {
             console.error("[STATE] Failed to persist lock to backend:", err);
@@ -243,12 +255,13 @@ export default function WorkspacePage() {
             });
             setActiveAgentName("Market Research");
 
-            // 2. Persist reset to backend via PATCH (NOT DELETE)
-            await fetch(`http://localhost:8000/api/v1/workspaces/${id}`, {
+            // 2. Persist reset to backend via ONE ATOMIC PATCH
+            const resPatch = await fetch(`http://localhost:8000/api/v1/workspaces/${id}`, {
                 method: "PATCH",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     is_idea_locked: false,
+                    current_phase: "Phase 1: Market Research",
                     market_research: {},
                     financial_model: null,
                     vc_analysis: null,
@@ -256,18 +269,18 @@ export default function WorkspacePage() {
                     builder_data: null,
                 }),
             });
-            await fetch(`http://localhost:8000/api/v1/workspaces/${id}/phase`, {
-                method: "PUT",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ current_phase: "Phase 1: Market Research" }),
-            });
+
+            if (!resPatch.ok) {
+                const errorData = await resPatch.json().catch(() => ({}));
+                throw new Error(errorData.detail || `Pivot PATCH failed: ${resPatch.status}`);
+            }
 
             // 3. Re-fetch fresh workspace to guarantee full sync
             const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}`);
             if (res.ok) {
                 const freshWorkspace = await res.json();
                 setWorkspace(freshWorkspace);
-                console.log("[STATE] Pivot persisted. Fresh workspace fetched from API.");
+                console.log("[STATE] Pivot persisted atomically. Fresh workspace fetched from API.");
             }
         } catch (err) {
             console.error("[STATE] Failed to persist pivot to backend:", err);

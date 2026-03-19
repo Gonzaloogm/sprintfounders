@@ -46,6 +46,11 @@ class WorkspaceUpdateRequest(BaseModel):
     ui_ux_design: Optional[Dict[str, Any]] = None
     builder_data: Optional[Dict[str, Any]] = None
     is_idea_locked: Optional[bool] = None
+    isIdeaLocked: Optional[bool] = None # Alias for is_idea_locked
+    current_phase: Optional[str] = None
+    active_agent: Optional[str] = None # Alias for current_phase used in some frontend calls
+    activeAgent: Optional[str] = None # CamelCase alias for active_agent
+    status: Optional[str] = None # New field for status tracking
 
 class WorkspaceResponse(BaseModel):
     id: str
@@ -85,6 +90,10 @@ async def add_activity_log(workspace_id: str, action: str, details: str):
         res = await db_execute(
             lambda: supabase.table("workspaces").select("activity_log").eq("id", workspace_id).execute()
         )
+        if not res.data:
+            print(f"Warning: No workspace found for activity log: {workspace_id}")
+            return
+            
         log = res.data[0].get("activity_log") or []
         
         # Avoid duplication if log is already present (safety)
@@ -1320,35 +1329,100 @@ async def update_workspace(
 ) -> WorkspaceResponse:
     try:
         update_payload = body.model_dump(exclude_unset=True)
+        
+        # ─── Mapping Aliases / Normalization ──────────────────────────────────
+        # Handle camelCase inputs from specific UI versions
+        if "isIdeaLocked" in update_payload:
+            update_payload["is_idea_locked"] = update_payload.pop("isIdeaLocked")
+        
+        if "activeAgent" in update_payload:
+            update_payload["active_agent"] = update_payload.pop("activeAgent")
+
+        # If 'active_agent' is provided, map it to 'current_phase'
+        if "active_agent" in update_payload:
+            val = update_payload.pop("active_agent")
+            if "current_phase" not in update_payload:
+                # Normalize 'Architect' -> 'Phase 4: Architecture' if needed
+                if val == "Architect":
+                    update_payload["current_phase"] = "Phase 4: Architecture"
+                elif val == "CFO":
+                    update_payload["current_phase"] = "Phase 2: Financial Model"
+                elif val == "VC Simulator":
+                    update_payload["current_phase"] = "Phase 3: VC Simulator"
+                else:
+                    update_payload["current_phase"] = val
+        
+        # 'status' is currently purely for frontend sync/activity logging, not a DB column yet
+        if "status" in update_payload:
+            status_val = update_payload.pop("status")
+            print(f"[DEBUG] Workspace status update: {status_val}")
 
         if not update_payload:
-            raise HTTPException(status_code=400, detail="No valid update fields provided")
+            raise HTTPException(status_code=400, detail="No fields to update")
 
+        # ─── Atomic Update with Fallback Check ────────────────────────────────
+        # We try to update everything. If 'is_idea_locked' is missing in the DB, 
+        # PostgREST returns a specific error code. We catch it to avoid 500.
+        
         db_response = await db_execute(
             lambda: supabase.table("workspaces")
             .update(update_payload)
             .eq("id", workspace_id)
             .execute()
         )
+        
+        # Check if the update actually happened (missing columns often return 400/PGRST204)
         if not db_response.data:
-            raise HTTPException(status_code=404, detail="Workspace not found")
+            # If it failed but no exception was raised (possible depending on SDK version/handler),
+            # we check if we were trying to update 'is_idea_locked'
+            if "is_idea_locked" in update_payload:
+                print(f"Warning: 'is_idea_locked' column likely missing. Retrying without it.")
+                fallback_payload = {k: v for k, v in update_payload.items() if k != "is_idea_locked"}
+                if fallback_payload:
+                    db_response = await db_execute(
+                        lambda: supabase.table("workspaces")
+                        .update(fallback_payload)
+                        .eq("id", workspace_id)
+                        .execute()
+                    )
+            
+            if not db_response.data:
+                raise HTTPException(status_code=404, detail="Workspace not found or schema mismatch")
 
         # Log activity
         fields = ", ".join(update_payload.keys())
         await add_activity_log(workspace_id, "Workspace Updated", f"Fields modified: {fields}")
 
-        # Fetch updated workspace to include activity_log
+        # Final Fetch to return full object
         db_final = await db_execute(
-            lambda: supabase.table("workspaces")
-            .select("*")
-            .eq("id", workspace_id)
-            .execute()
+            lambda: supabase.table("workspaces").select("*").eq("id", workspace_id).execute()
         )
+        if not db_final.data:
+             raise HTTPException(status_code=404, detail="Workspace not found")
+             
         return WorkspaceResponse(**db_final.data[0])
     except Exception as exc:
         if isinstance(exc, HTTPException):
             raise exc
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        
+        # Handle Supabase column mismatch errors (PGRST204 / 400)
+        err_msg = str(exc)
+        if "is_idea_locked" in err_msg and "column" in err_msg:
+             print("Intercepted column mismatch error. Retrying fallback update.")
+             # Fallback logic repeated in catch if the SDK raises instead of returning empty data
+             try:
+                 fallback_payload = {k: v for k, v in update_payload.items() if k != "is_idea_locked"}
+                 if fallback_payload:
+                     db_response = await db_execute(
+                         lambda: supabase.table("workspaces").update(fallback_payload).eq("id", workspace_id).execute()
+                     )
+                     if db_response.data:
+                         return WorkspaceResponse(**db_response.data[0])
+             except: pass
+
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=f"Internal Server Error: {err_msg}") from exc
 
 
 # ─── POST /{id}/auto-pivot — Get AI Strategy Pivot ───────────────────────────

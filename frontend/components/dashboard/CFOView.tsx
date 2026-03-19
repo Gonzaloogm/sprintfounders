@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import SmartAnalysisModal from "@/components/ui/SmartAnalysisModal";
 import { cn } from "@/lib/utils";
-import { FileText, ChevronRight, Lock, RefreshCw, AlertTriangle, X, ShieldCheck, BarChart3, Info, TrendingUp } from "lucide-react";
+import { FileText, ChevronRight, Lock, RefreshCw, AlertTriangle, X, ShieldCheck, BarChart3, Info, TrendingUp, CheckCircle } from "lucide-react";
 
 interface PricingTier {
     tier_name: string;
@@ -180,7 +180,7 @@ export default function CFOView({
             <div className="flex justify-center mb-6">
                 {hasProceeded ? (
                     <span className="text-xs font-mono text-green-400 bg-green-500/10 px-4 py-1.5 rounded-full border border-green-500/20 flex items-center gap-2">
-                        <span className="material-symbols-outlined text-[14px]">check_circle</span>
+                        <CheckCircle className="size-3.5" />
                         Financials Validated • Proceeded to VC Simulator
                     </span>
                 ) : (
@@ -420,17 +420,17 @@ export default function CFOView({
                 
                 {/* 3-State Rendering: Locked → Proceeded → Default */}
                 {isIdeaLocked ? (
-                    /* STATE 1: Idea is locked — show pill + permanent badge */
+                    /* STATE 1: Idea is locked — show pill + permanent badge. No action buttons. */
                     <div className="w-full max-w-lg mx-auto space-y-4">
                         <div className="flex justify-center">
                             <span className="text-xs font-mono text-green-400 bg-green-500/10 px-4 py-1.5 rounded-full border border-green-500/20 flex items-center gap-2">
-                                <span className="material-symbols-outlined text-[14px]">check_circle</span>
-                                Financials Validated • Proceeded to VC Simulator
+                                <CheckCircle className="size-3.5" />
+                                Investment Thesis Validated • Idea Locked
                             </span>
                         </div>
                         <div className="w-full flex items-center gap-3 px-8 py-4 bg-green-500/10 border border-green-500/30 text-green-500 font-bold rounded-xl justify-center shadow-none">
                             <ShieldCheck className="size-5" />
-                            STRATEGIC CORE LOCKED — VERSION CONTROL ACTIVE
+                            IDEA LOCKED - VERSION CONTROL ACTIVE
                         </div>
                     </div>
                 ) : hasProceeded ? (
@@ -438,7 +438,7 @@ export default function CFOView({
                     <div className="w-full max-w-lg mx-auto">
                         <div className="flex justify-center">
                             <span className="text-xs font-mono text-green-400 bg-green-500/10 px-4 py-1.5 rounded-full border border-green-500/20 flex items-center gap-2">
-                                <span className="material-symbols-outlined text-[14px]">check_circle</span>
+                                <CheckCircle className="size-3.5" />
                                 Financials Validated • Proceeded to VC Simulator
                             </span>
                         </div>

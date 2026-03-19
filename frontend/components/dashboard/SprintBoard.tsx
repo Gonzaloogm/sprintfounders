@@ -2,7 +2,7 @@
 
 import React, { useState, forwardRef, useImperativeHandle } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { AlertTriangle, ShieldCheck, TrendingUp } from "lucide-react";
+import { AlertTriangle, ShieldCheck, TrendingUp, CheckCircle } from "lucide-react";
 import CFOView from "./CFOView";
 import VCView from "./VCView";
 import ArchitectureView from "./ArchitectureView";
@@ -844,7 +844,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                             {financialModel && hasViability && (
                                 <div className="md:col-span-2 flex justify-center">
                                     <span className="text-xs font-mono text-green-400 bg-green-500/10 px-4 py-1.5 rounded-full border border-green-500/20 flex items-center gap-2">
-                                        <span className="material-symbols-outlined text-[14px]">check_circle</span>
+                                        <CheckCircle className="size-3.5" />
                                         Viability reviewed • Proceeded to CFO Analysis
                                     </span>
                                 </div>
@@ -930,8 +930,13 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                 />
             </div>
 
-            {/* Input Area */}
-            {activeAgentName === "Market Research" && (
+            {/* Input Area / Sealed Status Bar — ONLY show if Market Research is completion or we're locked AND we're in MR agent */}
+            {activeAgentName === "Market Research" && ((marketResearch?.icp || (marketResearch && Object.keys(marketResearch).length > 0)) || isIdeaLocked) ? (
+                <div className="flex items-center justify-center gap-2 py-5 bg-green-500/5 border-t border-green-500/10 text-green-500/80 font-mono text-[10px] uppercase tracking-[0.2em] animate-in fade-in slide-in-from-bottom-2">
+                    <CheckCircle className="size-3.5" />
+                    Ideation Phase Sealed • Specifications Frozen
+                </div>
+            ) : !isIdeaLocked && activeAgentName === "Market Research" ? (
                 <div className="p-4 border-t border-border-dark bg-surface-dark z-10">
                     {inputError && (
                         <div className="mb-3 px-4 py-3 bg-red-500/10 border border-red-500/20 text-red-500 text-sm rounded-xl animate-in fade-in slide-in-from-bottom-2 flex items-center gap-3">
@@ -990,7 +995,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                         <div className="flex gap-3" />
                     </div>
                 </div>
-            )}
+            ) : null}
         </main >
     );
 });
