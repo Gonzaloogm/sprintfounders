@@ -88,15 +88,15 @@ export default function SmartAnalysisModal({
             />
             
             {/* Universal Insight Modal Container */}
-            <div className="bg-[#0a0a0a]/95 border border-[#1e1e1e] rounded-[32px] shadow-[0_0_100px_rgba(0,0,0,0.8)] max-w-5xl w-full h-full max-h-[90vh] flex flex-col relative z-[201] animate-in zoom-in-95 slide-in-from-bottom-8 duration-500 overflow-hidden">
+            <div className="bg-[#111115]/80 border border-white/10 rounded-[32px] shadow-[0_0_100px_rgba(0,0,0,0.8)] max-w-5xl w-full h-full max-h-[90vh] flex flex-col relative z-[201] animate-in zoom-in-95 slide-in-from-bottom-8 duration-500 overflow-hidden backdrop-blur-2xl inner-glow">
                 
                 {/* Header: High-Contrast Executive Style */}
-                <div className="px-10 py-8 border-b border-[#1e1e1e]/50 flex items-center justify-between shrink-0 bg-[#0a0a0a] relative overflow-hidden">
+                <div className="px-10 py-8 border-b border-white/5 flex items-center justify-between shrink-0 bg-white/5 relative overflow-hidden backdrop-blur-md">
                     {/* Background Glow */}
-                    <div className="absolute -top-24 -left-24 size-48 bg-primary/10 blur-[80px] rounded-full" />
+                    <div className="absolute -top-24 -left-24 size-48 bg-primary-brand/10 blur-[80px] rounded-full" />
                     
                     <div className="flex items-center gap-6 relative z-10">
-                        <div className="size-14 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 border border-primary/20 flex items-center justify-center text-primary shadow-2xl shadow-primary/10">
+                        <div className="size-14 rounded-2xl bg-primary-brand/10 border border-primary-brand/20 flex items-center justify-center text-primary-brand shadow-2xl inner-glow">
                             {icon || <FileText className="size-7" />}
                         </div>
                         <div>
@@ -120,10 +120,10 @@ export default function SmartAnalysisModal({
                             <button
                                 onClick={() => setShowTechnical(!showTechnical)}
                                 className={cn(
-                                    "px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center gap-2 border",
+                                    "px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center gap-2 border inner-glow",
                                     showTechnical 
-                                        ? "bg-primary text-white border-primary shadow-[0_0_20px_rgba(37,99,235,0.3)]" 
-                                        : "bg-[#111] text-slate-400 border-[#222] hover:text-white hover:border-slate-700"
+                                        ? "bg-primary-brand text-white border-primary-brand/40 shadow-[0_0_20px_rgba(99,102,241,0.3)]" 
+                                        : "bg-white/5 text-slate-400 border-white/5 hover:text-white hover:border-white/20"
                                 )}
                             >
                                 <BarChart3 className="size-4" />
@@ -133,10 +133,10 @@ export default function SmartAnalysisModal({
                         
                         <div className="h-8 w-px bg-white/5 mx-2" />
                         
-                        <button className="p-2.5 bg-[#111] border border-[#222] hover:bg-white/5 rounded-xl text-slate-400 hover:text-white transition-all shadow-xl" title="Print Analysis">
+                        <button className="p-2.5 bg-white/5 border border-white/5 hover:bg-white/10 rounded-xl text-slate-400 hover:text-white transition-all shadow-xl inner-glow" title="Print Analysis">
                             <Printer className="size-5" />
                         </button>
-                        <button className="p-2.5 bg-[#111] border border-[#222] hover:bg-white/5 rounded-xl text-slate-400 hover:text-white transition-all shadow-xl" title="Download PDF">
+                        <button className="p-2.5 bg-white/5 border border-white/5 hover:bg-white/10 rounded-xl text-slate-400 hover:text-white transition-all shadow-xl inner-glow" title="Download PDF">
                             <Download className="size-5" />
                         </button>
                         
@@ -150,7 +150,7 @@ export default function SmartAnalysisModal({
                 </div>
 
                 {/* Main Content Area */}
-                <div className="flex-1 overflow-y-auto p-12 custom-scrollbar bg-[#0d0d0d] relative">
+                <div className="flex-1 overflow-y-auto p-12 custom-scrollbar bg-black/20 relative">
                     {showTechnical ? (
                         <div className="max-w-4xl mx-auto space-y-6 animate-in fade-in duration-500">
                             <div className="flex items-center gap-3 text-amber-500 bg-amber-500/5 px-4 py-3 rounded-2xl border border-amber-500/10">
@@ -161,8 +161,8 @@ export default function SmartAnalysisModal({
                                 </div>
                             </div>
                             <div className="relative group">
-                                <div className="absolute -inset-1 bg-gradient-to-r from-primary/20 to-transparent rounded-2xl blur opacity-25" />
-                                <pre className="text-xs font-mono text-slate-400 bg-black/60 p-8 rounded-2xl border border-white/5 overflow-x-auto custom-scrollbar leading-relaxed relative">
+                                <div className="absolute -inset-1 bg-gradient-to-r from-primary-brand/20 to-transparent rounded-2xl blur opacity-25" />
+                                <pre className="text-xs font-mono text-slate-400 bg-black/40 p-8 rounded-2xl border border-white/5 overflow-x-auto custom-scrollbar leading-relaxed relative inner-glow">
                                     {JSON.stringify(technicalData, null, 2)}
                                 </pre>
                             </div>
@@ -177,7 +177,7 @@ export default function SmartAnalysisModal({
                 </div>
 
                 {/* Footer: Integrated Decision Matrix */}
-                <div className="px-10 py-8 border-t border-[#1e1e1e]/50 flex items-center justify-between bg-[#0a0a0a] shrink-0">
+                <div className="px-10 py-8 border-t border-white/5 flex items-center justify-between bg-white/5 shrink-0 backdrop-blur-md">
                     <div className="flex items-center gap-4 text-slate-500 italic text-sm font-medium">
                         <Info className="size-4" />
                         {showActions ? "Critical decision-making window active." : "Report generated via LangChain Pipeline."}
@@ -188,14 +188,14 @@ export default function SmartAnalysisModal({
                             <>
                                 <button
                                     onClick={onStrategicPivot}
-                                    className="px-8 py-3 bg-[#d97706] hover:bg-amber-700 text-white rounded-xl text-xs font-bold uppercase tracking-widest transition-all flex items-center gap-2 group active:scale-[0.98] border-none shadow-none"
+                                    className="px-8 py-3 bg-red-600/10 hover:bg-red-600 text-white rounded-xl text-xs font-black uppercase tracking-widest transition-all flex items-center gap-2 group active:scale-[0.98] border border-red-500/20 shadow-none inner-glow"
                                 >
                                     <AlertTriangle className="size-4 group-hover:animate-pulse" />
                                     Strategic Pivot
                                 </button>
                                 <button
                                     onClick={onLockIdea}
-                                    className="px-10 py-3 bg-[#2563eb] hover:bg-blue-700 text-white rounded-xl text-xs font-bold uppercase tracking-widest transition-all flex items-center gap-2 group border-none shadow-none"
+                                    className="px-10 py-3 bg-primary-brand hover:bg-indigo-600 text-white rounded-xl text-xs font-black uppercase tracking-widest transition-all flex items-center gap-2 group border border-white/10 shadow-[0_0_20px_rgba(99,102,241,0.3)] inner-glow"
                                 >
                                     {primaryActionIcon}
                                     {primaryActionLabel}
@@ -206,7 +206,7 @@ export default function SmartAnalysisModal({
                         {(isIdeaLocked || !showActions) && (
                             <button 
                                 onClick={onClose}
-                                className="px-12 py-3 bg-white/5 hover:bg-white/10 text-white border border-white/10 rounded-2xl text-xs font-black uppercase tracking-widest transition-all"
+                                className="px-12 py-3 bg-white/5 hover:bg-white/10 text-white border border-white/10 rounded-2xl text-xs font-black uppercase tracking-widest transition-all inner-glow"
                             >
                                 Dismiss Report
                             </button>

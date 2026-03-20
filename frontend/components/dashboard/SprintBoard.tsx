@@ -293,7 +293,7 @@ function ViabilityGate({
                     <button
                         onClick={onProceed}
                         disabled={isCFOing}
-                        className="w-full px-6 py-3.5 bg-[#2563eb] hover:bg-blue-700 text-white font-bold rounded-xl transition-all active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3 group relative overflow-hidden border-none shadow-none"
+                        className="w-full px-6 py-4 bg-primary-brand hover:bg-indigo-500 text-white font-black rounded-xl transition-all active:scale-[0.98] shadow-lg shadow-primary-brand/20 flex items-center justify-center gap-3 group relative overflow-hidden"
                     >
                         <div className="absolute inset-0 bg-white/10 origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-500 ease-out z-0"></div>
                         {isCFOing ? (
@@ -599,12 +599,43 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
     const hasViability = marketResearch && marketResearch.icp && marketResearch.viability_score !== undefined;
 
     return (
-        <main className="flex-1 flex flex-col bg-background-dark relative min-h-0">
+        <main className="flex-1 flex flex-col bg-transparent relative min-h-0">
             <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none" />
 
+            {/* Global Agent Header: Pinned Metrics */}
+            {hasViability && (
+                <div className="flex items-center justify-between px-6 py-4 border-b border-white/5 bg-[#16161a]/40 backdrop-blur-xl z-20 shrink-0">
+                    <div className="flex flex-col">
+                        <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest leading-none mb-1">Active Concept Phase</span>
+                        <h2 className="text-white text-lg font-extrabold tracking-tight">{activeAgentName}</h2>
+                    </div>
+
+                    {/* Viability Score Card: Permanent & Elegant */}
+                    <div className="bg-[#16161a] border border-white/5 rounded-xl px-4 py-2 shadow-2xl flex items-center gap-4 animate-in fade-in slide-in-from-right-4 duration-700 inner-glow">
+                        <div className="flex flex-col">
+                            <span className="text-[8px] font-black text-slate-500 uppercase tracking-widest leading-none mb-1">Viability Score</span>
+                            <div className="flex items-end gap-1">
+                                <span className="text-lg font-black text-white leading-none tracking-tighter">{marketResearch.viability_score}</span>
+                                <span className="text-[9px] font-bold text-slate-600 mb-0.5">/100</span>
+                            </div>
+                        </div>
+                        <div className="h-6 w-px bg-white/5" />
+                        <div className="flex flex-col">
+                            <span className="text-[8px] font-black text-slate-500 uppercase tracking-widest leading-none mb-1 text-right">Status</span>
+                            <span className={cn(
+                                "text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded",
+                                marketResearch.viability_level === "High" ? "bg-green-500/10 text-green-400" :
+                                marketResearch.viability_level === "Moderate" ? "bg-amber-500/10 text-amber-400" : "bg-red-500/10 text-red-400"
+                            )}>
+                                {marketResearch.viability_level}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {/* Content Area */}
-            <div className={`flex-1 overflow-y-auto px-6 pt-0 ${activeAgentName === "Market Research" && (marketResearch?.icp || isIdeaLocked) ? 'pb-12' : 'pb-24'} space-y-6 flex flex-col relative w-full`}>
+            <div className={`flex-1 overflow-y-auto px-6 pt-6 ${(marketResearch?.icp || isIdeaLocked) ? 'pb-16' : 'pb-24'} space-y-6 flex flex-col relative w-full custom-scrollbar`}>
 
                 {isInitialLoading || isFullReanalyzing ? (
                     <div className="flex-1 flex flex-col items-center justify-center opacity-70 animate-in fade-in zoom-in-95 duration-500">
@@ -632,34 +663,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                     </div>
                 ) : activeAgentName === "Market Research" ? (
                     <>
-                        {/* Market Research Cards */}
-                        <div className="flex items-center justify-between mb-8">
-                            <span className="text-xs font-mono text-slate-500 bg-surface-dark px-3 py-1 rounded-full border border-border-dark">
-                                Market Research Generated
-                            </span>
-                            
-                            {/* Viability Score Card: Permanent & Elegant */}
-                            <div className="bg-[#1e1e1e] border border-white/5 rounded-xl px-5 py-3 shadow-2xl flex items-center gap-4 animate-in fade-in slide-in-from-right-4 duration-700">
-                                <div className="flex flex-col">
-                                    <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest leading-none mb-1">Viability Score</span>
-                                    <div className="flex items-end gap-1.5">
-                                        <span className="text-xl font-black text-white leading-none tracking-tighter">{marketResearch.viability_score}</span>
-                                        <span className="text-[10px] font-bold text-slate-600 mb-0.5">/100</span>
-                                    </div>
-                                </div>
-                                <div className="h-8 w-px bg-white/5" />
-                                <div className="flex flex-col">
-                                    <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest leading-none mb-1 text-right">Status</span>
-                                    <span className={cn(
-                                        "text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded",
-                                        marketResearch.viability_level === "High" ? "bg-green-500/10 text-green-400" :
-                                        marketResearch.viability_level === "Moderate" ? "bg-amber-500/10 text-amber-400" : "bg-red-500/10 text-red-400"
-                                    )}>
-                                        {marketResearch.viability_level} VIABILITY
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
+                        {/* Market Research Header Removed (Globalized above) */}
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
                             {/* ICP Card */}
@@ -961,33 +965,33 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
             </div>
 
             {/* Input Area / Sealed Phase Recovery */}
-            {activeAgentName === "Market Research" && (financialModel || isIdeaLocked) ? (
-                <div className="flex flex-col items-center py-8 bg-green-500/5 border-t border-green-500/10 animate-in fade-in slide-in-from-bottom-2">
+            {isIdeaLocked ? (
+                <div className="flex flex-col items-center py-6 bg-green-500/5 border-t border-green-500/10 animate-in fade-in slide-in-from-bottom-2 shrink-0">
                     <div className="flex flex-col items-center gap-3">
-                        <div className="size-10 rounded-full bg-green-500/20 border border-green-500/30 flex items-center justify-center text-green-500">
+                        <div className="size-10 rounded-full bg-green-500/20 border border-green-500/30 flex items-center justify-center text-green-500 inner-glow">
                              <CheckCircle className="size-5" />
                         </div>
                         <span className="text-xs font-mono text-green-400 font-bold uppercase tracking-widest">
-                            Viability reviewed • Proceeded to CFO Analysis
+                            Phase Sealed • Data Persistent
                         </span>
                     </div>
                 </div>
             ) : activeAgentName === "Market Research" ? (
-                <div className="p-4 border-t border-border-dark bg-surface-dark z-10">
+                <div className="p-4 border-t border-white/5 bg-[#16161a]/60 backdrop-blur-xl z-20 shrink-0">
                     {inputError && (
                         <div className="mb-3 px-4 py-3 bg-red-500/10 border border-red-500/20 text-red-500 text-sm rounded-xl animate-in fade-in slide-in-from-bottom-2 flex items-center gap-3">
                             <span className="material-symbols-outlined text-[18px]">error</span>
                             <span className="font-medium">{inputError}</span>
                         </div>
                     )}
-                    <div className="flex items-end gap-3 bg-background-dark p-2 rounded-xl border border-border-dark focus-within:border-primary/50 transition-colors">
+                    <div className="flex items-end gap-3 bg-[#0a0a0c] p-2 rounded-xl border border-white/5 focus-within:border-primary-brand/50 transition-colors inner-glow">
                         <textarea
                             ref={textareaRef}
-                            className={`w-full bg-transparent border-none text-white placeholder:text-slate-600 focus:ring-0 focus:outline-none resize-none py-2 text-sm max-h-48 overflow-y-auto ${isIdeaLocked ? "opacity-60 cursor-not-allowed text-slate-400 italic bg-black/10" : ""}`}
-                            placeholder={isIdeaLocked ? "Idea Locked - Read Only Mode" : isProcessing ? "Agent is working..." : financialModel ? "Refine your idea or add more context..." : !rawIdea || rawIdea === "New Project" ? "Describe your startup idea to start the sprint..." : "Submit to analyze..."}
+                            className={`w-full bg-transparent border-none text-white placeholder:text-slate-600 focus:ring-0 focus:outline-none resize-none py-2 text-sm max-h-48 overflow-y-auto`}
+                            placeholder={isProcessing ? "Agent is working..." : financialModel ? "Refine your idea or add more context..." : !rawIdea || rawIdea === "New Project" ? "Describe your startup idea to start the sprint..." : "Submit to analyze..."}
                             rows={1}
                             value={messageDraft}
-                            disabled={!isDebating || isProcessing || isIdeaLocked}
+                            disabled={!isDebating || isProcessing}
                             onChange={(e) => {
                                 setMessageDraft(e.target.value);
                                 if (inputError) setInputError("");
@@ -996,11 +1000,10 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                                     textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`;
                                 }
                             }}
-                            readOnly={isIdeaLocked}
                             onKeyDown={(e) => {
                                 if (e.key === "Enter" && !e.shiftKey) {
                                     e.preventDefault();
-                                    if (!isIdeaLocked) handleSend();
+                                    handleSend();
                                 }
                             }}
                         />
@@ -1017,18 +1020,12 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                             <button
                                 onClick={handleSend}
                                 disabled={!messageDraft.trim() || !isDebating}
-                                className="p-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg shadow-lg shadow-indigo-500/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="p-2 bg-primary-brand/10 hover:bg-primary-brand text-indigo-400 hover:text-white rounded-lg border border-white/5 shadow-lg hover:shadow-primary-brand/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed group"
                                 title="Send context"
                             >
                                 <span className="material-symbols-outlined text-[20px]">send</span>
                             </button>
                         )}
-                    </div>
-                    <div className="flex justify-between mt-2 px-1">
-                        <span className="text-[10px] text-slate-600 font-mono">
-                            Engine: Gemini 2.5 Flash • Pipeline: LangGraph HITL
-                        </span>
-                        <div className="flex gap-3" />
                     </div>
                 </div>
             ) : null}

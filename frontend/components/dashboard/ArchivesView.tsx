@@ -45,12 +45,12 @@ export const ArchivesView = ({
     const displayHistory = [...ideaHistory].reverse();
 
     return (
-        <div className="flex-1 overflow-y-auto bg-background-dark p-8 animate-in fade-in duration-500 custom-scrollbar">
+        <div className="flex-1 overflow-y-auto bg-transparent p-8 animate-in fade-in duration-500 custom-scrollbar">
             <div className="max-w-4xl mx-auto space-y-8">
                 {/* Header and Tab Switcher */}
-                <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-border-dark pb-6">
+                <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-white/5 pb-6">
                     <div className="flex items-center gap-3">
-                        <div className="size-10 rounded-xl bg-surface-dark border border-border-dark flex items-center justify-center">
+                        <div className="size-10 rounded-xl bg-[#16161a]/60 border border-white/5 flex items-center justify-center inner-glow shadow-xl backdrop-blur-md">
                             {activeTab === 'versions' ? (
                                 <History className="size-5 text-slate-400" />
                             ) : (
@@ -58,10 +58,10 @@ export const ArchivesView = ({
                             )}
                         </div>
                         <div>
-                            <h2 className="text-white text-xl font-bold">
+                            <h2 className="text-white text-xl font-black tracking-tight uppercase">
                                 {activeTab === 'versions' ? 'Version Control' : 'Project Pulse'}
                             </h2>
-                            <p className="text-sm text-slate-400">
+                            <p className="text-[10px] text-slate-500 font-black uppercase tracking-[0.2em] mt-1">
                                 {activeTab === 'versions'
                                     ? 'Track the evolution of your startup idea and market analysis.'
                                     : 'Chronological activity log of all platform actions.'
@@ -71,11 +71,11 @@ export const ArchivesView = ({
                     </div>
 
                     {/* Modern Tab Bar */}
-                    <div className="flex p-1 bg-surface-dark/50 border border-border-dark rounded-xl w-fit">
+                    <div className="flex p-1 bg-black/40 border border-white/5 rounded-xl w-fit inner-glow backdrop-blur-md">
                         <button
                             onClick={() => setActiveTab('versions')}
-                            className={`px-4 py-2 rounded-lg text-sm font-bold transition-all flex items-center gap-2 ${activeTab === 'versions'
-                                ? 'bg-indigo-500 text-white shadow-lg shadow-indigo-500/20'
+                            className={`px-5 py-2 rounded-lg text-[10px] font-black transition-all flex items-center gap-2 uppercase tracking-widest ${activeTab === 'versions'
+                                ? 'bg-primary-brand/20 text-white shadow-lg shadow-primary-brand/20 border border-primary-brand/30 inner-glow'
                                 : 'text-slate-500 hover:text-slate-300'}`}
                         >
                             <History className="size-4" />
@@ -83,8 +83,8 @@ export const ArchivesView = ({
                         </button>
                         <button
                             onClick={() => setActiveTab('pulse')}
-                            className={`px-4 py-2 rounded-lg text-sm font-bold transition-all flex items-center gap-2 ${activeTab === 'pulse'
-                                ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/20'
+                            className={`px-5 py-2 rounded-lg text-[10px] font-black transition-all flex items-center gap-2 uppercase tracking-widest ${activeTab === 'pulse'
+                                ? 'bg-emerald-500/20 text-emerald-400 shadow-lg shadow-emerald-500/10 border border-emerald-500/30 inner-glow'
                                 : 'text-slate-500 hover:text-slate-300'}`}
                         >
                             <Activity className="size-4" />
@@ -124,10 +124,10 @@ export const ArchivesView = ({
                                         <AccordionItem
                                             value={entry.timestamp as string}
                                             key={entry.timestamp as string}
-                                            className="bg-surface-dark border border-border-dark rounded-xl overflow-hidden shadow-lg group transition-all duration-300 border-white/5 hover:border-white/10"
+                                            className="glass-card border border-white/5 rounded-xl overflow-hidden shadow-2xl group transition-all duration-300 hover:border-white/10 inner-glow"
                                         >
                                             <div className="flex items-center w-full pr-4 group">
-                                                <AccordionTrigger className="px-5 py-4 hover:no-underline hover:bg-white/[0.02] transition-colors flex-1">
+                                                <AccordionTrigger className="px-5 py-5 hover:no-underline hover:bg-white/[0.02] transition-colors flex-1">
                                                     <div className="flex items-center justify-between w-full pr-4">
                                                         <div className="flex items-center gap-4 flex-wrap">
                                                             <div className="text-left">
@@ -204,23 +204,23 @@ export const ArchivesView = ({
                                                             e.stopPropagation();
                                                             onRestoreVersion(entry);
                                                         }}
-                                                        className="ml-4 z-10 px-3 py-1 bg-background-dark/80 border border-white/10 hover:border-white/20 text-slate-300 hover:text-white rounded-lg text-[10px] font-black uppercase tracking-widest transition-all shadow-xl active:scale-95"
+                                                        className="ml-4 z-10 px-4 py-2 bg-primary-brand/10 border border-primary-brand/30 hover:bg-primary-brand text-white rounded-xl text-[10px] font-black uppercase tracking-[0.2em] transition-all shadow-xl active:scale-95 inner-glow"
                                                     >
                                                         Restore
                                                     </button>
                                                 )}
                                             </div>
 
-                                            <AccordionContent className="px-6 pb-6 border-t border-border-dark pt-6 bg-background-dark/30">
+                                            <AccordionContent className="px-6 pb-6 border-t border-white/5 pt-6 bg-black/20">
                                                 <div className="space-y-6">
                                                     {/* The Input Card */}
-                                                    <div className="bg-surface-dark/50 border border-border-dark rounded-xl p-4 relative overflow-hidden group/idea">
-                                                        <div className="absolute top-0 left-0 w-1 h-full bg-indigo-500/50" />
-                                                        <h4 className="text-[10px] uppercase tracking-widest text-slate-500 font-black mb-3 flex items-center gap-2">
-                                                            <span className="material-symbols-outlined text-[14px]">lightbulb</span>
+                                                    <div className="bg-[#16161a]/60 border border-white/5 rounded-2xl p-5 relative overflow-hidden group/idea inner-glow">
+                                                        <div className="absolute top-0 left-0 w-1 h-full bg-primary-brand/50" />
+                                                        <h4 className="text-[10px] uppercase tracking-[0.3em] text-slate-500 font-black mb-4 flex items-center gap-2">
+                                                            <span className="material-symbols-outlined text-[16px] text-primary-brand">lightbulb</span>
                                                             The Vision
                                                         </h4>
-                                                        <p className="text-slate-200 text-sm leading-relaxed whitespace-pre-wrap italic pl-2 border-l border-white/5">
+                                                        <p className="text-slate-200 text-sm leading-relaxed whitespace-pre-wrap italic pl-4 border-l border-white/10">
                                                             "{ideaText}"
                                                         </p>
                                                     </div>
@@ -475,16 +475,16 @@ export const ArchivesView = ({
                                                 </div>
 
                                                 {/* Translucent Card */}
-                                                <div className="bg-surface-dark/40 backdrop-blur-md border border-white/5 rounded-2xl p-4 shadow-2xl relative overflow-hidden group-hover/pulse:border-emerald-500/30 transition-all">
-                                                    <div className="absolute top-0 right-0 p-2 opacity-5">
-                                                        <Terminal className="size-12" />
+                                                <div className="bg-[#16161a]/60 backdrop-blur-xl border border-white/5 rounded-2xl p-5 shadow-2xl relative overflow-hidden group-hover/pulse:border-emerald-500/30 transition-all inner-glow">
+                                                    <div className="absolute top-0 right-0 p-3 opacity-5">
+                                                        <Terminal className="size-16" />
                                                     </div>
-                                                    <p className="text-slate-400 text-[13px] leading-relaxed relative z-10 font-medium">
+                                                    <p className="text-slate-300 text-sm leading-relaxed relative z-10 font-medium">
                                                         {log.details}
                                                     </p>
-                                                    <div className="mt-3 flex items-center gap-2">
-                                                        <div className="size-1.5 rounded-full bg-emerald-500/50" />
-                                                        <span className="text-[9px] text-slate-600 font-bold uppercase tracking-widest">Platform Integrity Verified</span>
+                                                    <div className="mt-4 flex items-center gap-2">
+                                                        <div className="size-1.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" />
+                                                        <span className="text-[9px] text-slate-500 font-black uppercase tracking-[0.2em]">Platform Integrity Verified</span>
                                                     </div>
                                                 </div>
                                             </div>

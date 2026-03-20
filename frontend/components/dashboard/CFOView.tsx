@@ -78,8 +78,8 @@ export default function CFOView({
         return (
             <div className="flex-1 flex flex-col items-center justify-center p-6 w-full relative z-20">
                 <div className="flex flex-col items-center max-w-lg text-center animate-in fade-in zoom-in-95 duration-500">
-                    <div className="size-16 rounded-2xl bg-surface-dark border border-border-dark flex items-center justify-center mb-4 shadow-xl">
-                        <span className="material-symbols-outlined text-[32px] text-slate-400 animate-pulse">query_stats</span>
+                    <div className="size-16 rounded-2xl bg-surface-dark/40 border border-white/5 backdrop-blur-md flex items-center justify-center mb-4 shadow-2xl">
+                        <span className="material-symbols-outlined text-[32px] text-primary-brand animate-pulse">query_stats</span>
                     </div>
                     <h3 className="text-white text-lg font-bold mb-2">Awaiting Financial Modeling</h3>
                     <p className="text-slate-400 text-sm max-w-sm text-center mb-6">
@@ -97,10 +97,11 @@ export default function CFOView({
                     ) : (
                         <button
                             onClick={onRunCFO}
-                            className="px-6 py-3 bg-emerald-600 hover:bg-emerald-700 border border-emerald-500 hover:border-white/20 text-white font-semibold rounded-xl shadow-md transition-all active:scale-[0.98] flex items-center gap-2"
+                            className="px-8 py-4 bg-primary-brand hover:bg-indigo-500 text-white font-extrabold rounded-xl shadow-lg shadow-primary-brand/20 transition-all active:scale-[0.98] flex items-center gap-3 group relative overflow-hidden"
                         >
-                            <span className="material-symbols-outlined text-[18px]">query_stats</span>
-                            Run Financial Analysis
+                            <div className="absolute inset-0 bg-white/10 origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-500 ease-out z-0"></div>
+                            <span className="material-symbols-outlined text-[20px] relative z-10">analytics</span>
+                            <span className="relative z-10">Run Financial Analysis</span>
                         </button>
                     )}
 

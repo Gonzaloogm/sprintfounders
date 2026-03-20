@@ -57,7 +57,7 @@ export default function VCView({
     if (!hasMarketResearch) {
         return (
             <div className="w-full space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                <Card className="bg-surface-dark border-border-dark text-white shadow-xl overflow-hidden relative group">
+                <Card className="bg-surface-dark/40 border border-white/5 backdrop-blur-md text-white shadow-2xl overflow-hidden relative group">
                     <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-red-500/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                     <CardHeader className="pb-4">
                         <div className="flex items-center gap-3">
@@ -114,8 +114,8 @@ export default function VCView({
         return (
             <div className="flex-1 flex flex-col items-center justify-center p-6 w-full relative z-20">
                 <div className="flex flex-col items-center max-w-lg text-center animate-in fade-in zoom-in-95 duration-500">
-                    <div className="size-16 rounded-2xl bg-surface-dark border border-red-500/20 flex items-center justify-center mb-4 shadow-xl shadow-red-500/10">
-                        <span className="material-symbols-outlined text-[32px] text-red-400 animate-pulse">local_fire_department</span>
+                    <div className="size-16 rounded-2xl bg-surface-dark/40 border border-red-500/30 backdrop-blur-md flex items-center justify-center mb-4 shadow-2xl shadow-red-500/10">
+                        <span className="material-symbols-outlined text-[32px] text-red-500 animate-pulse">local_fire_department</span>
                     </div>
                     <h3 className="text-white text-lg font-bold mb-2">Awaiting the VC Roast</h3>
                     <p className="text-slate-400 text-sm max-w-sm text-center mb-6">
@@ -132,10 +132,11 @@ export default function VCView({
                     ) : (
                         <button
                             onClick={onRunVC}
-                            className="px-6 py-3 bg-red-600 hover:bg-red-500 text-white font-bold rounded-xl shadow-lg shadow-red-500/20 transition-all active:scale-[0.98] flex items-center gap-2"
+                            className="px-8 py-4 bg-red-600 hover:bg-red-500 text-white font-extrabold rounded-xl shadow-lg shadow-red-500/20 transition-all active:scale-[0.98] flex items-center gap-3 group relative overflow-hidden"
                         >
-                            <span className="material-symbols-outlined text-[18px]">gavel</span>
-                            Run VC Roast
+                            <div className="absolute inset-0 bg-white/10 origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-500 ease-out z-0"></div>
+                            <span className="material-symbols-outlined text-[20px] relative z-10">gavel</span>
+                            <span className="relative z-10">Run VC Roast</span>
                         </button>
                     )}
                     <p className="text-xs text-slate-500 mt-4 italic">
@@ -482,8 +483,8 @@ export default function VCView({
                                 className={cn(
                                     "flex-1 w-full px-8 py-4 font-bold rounded-xl transition-all flex items-center gap-3 justify-center group border-none shadow-none",
                                     (vcAnalysis?.vc_score || 0) < 40 
-                                        ? "bg-slate-800 text-slate-500 cursor-not-allowed" 
-                                        : "bg-[#2563eb] hover:bg-blue-700 text-white active:scale-[0.98]"
+                                        ? "bg-surface-dark/60 text-slate-600 cursor-not-allowed border border-white/5" 
+                                        : "bg-primary-brand hover:bg-indigo-500 text-white font-extrabold shadow-lg shadow-primary-brand/30 active:scale-[0.98]"
                                 )}
                                 title={(vcAnalysis?.vc_score || 0) < 40 ? "Score too low. Please click Strategic Pivot." : ""}
                             >
@@ -492,7 +493,7 @@ export default function VCView({
                             </button>
                             <button
                                 onClick={() => setShowPivotModal(true)}
-                                className="flex-1 w-full px-8 py-4 bg-[#d97706] hover:bg-amber-700 text-white font-bold rounded-xl transition-all active:scale-[0.98] flex items-center gap-2 justify-center group border-none shadow-none"
+                                className="flex-1 w-full px-8 py-4 bg-amber-600/20 hover:bg-amber-600/40 text-amber-500 font-extrabold rounded-xl border border-amber-500/30 transition-all backdrop-blur-md active:scale-[0.98] flex items-center gap-2 justify-center group shadow-none"
                             >
                                 <RefreshCw className="size-5 transition-transform group-hover:rotate-180 duration-500" />
                                 STRATEGIC PIVOT

@@ -51,9 +51,9 @@ function ProgressBar({
     colorClass: string;
 }) {
     return (
-        <div className="w-full bg-surface-dark h-1.5 rounded-full overflow-hidden mb-2">
+        <div className="w-full bg-black/40 h-1.5 rounded-full overflow-hidden mb-2 border border-white/5 inner-glow">
             <div
-                className={`${colorClass} h-full rounded-full`}
+                className={`${colorClass} h-full rounded-full transition-all duration-1000 ease-out`}
                 style={{ width: `${progress}%` }}
             />
         </div>
@@ -142,16 +142,16 @@ export default function E2BTerminal({
     };
 
     return (
-        <aside className={`${isExpanded ? "w-[800px]" : "w-80"} bg-surface-dark border-l border-border-dark flex flex-col shrink-0 transition-all duration-300 ease-in-out`}>
+        <aside className={`${isExpanded ? "w-[800px]" : "w-80"} bg-[#0a0a0c]/80 border-l border-white/5 flex flex-col shrink-0 transition-all duration-300 ease-in-out backdrop-blur-xl inner-glow`}>
             {/* Header */}
-            <div className="p-5 border-b border-border-dark flex justify-between items-center">
-                <h2 className="text-white text-xs font-bold uppercase tracking-widest text-slate-400">
+            <div className="p-5 border-b border-white/5 flex justify-between items-center bg-white/5">
+                <h2 className="text-white text-[10px] font-black uppercase tracking-[0.2em] text-slate-500">
                     E2B Cloud Terminal
                 </h2>
                 <div className="flex gap-2">
                     <button
                         onClick={() => setIsExpanded(!isExpanded)}
-                        className="p-1.5 text-slate-400 hover:text-white hover:bg-background-dark rounded-md transition-colors"
+                        className="p-1.5 text-slate-400 hover:text-white hover:bg-white/5 rounded-lg transition-all active:scale-95 inner-glow"
                         title={isExpanded ? "Minimize Panel" : "Maximize Panel"}
                     >
                         {isExpanded ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
@@ -159,7 +159,7 @@ export default function E2BTerminal({
                     {onClose && (
                         <button
                             onClick={onClose}
-                            className="p-1.5 text-slate-400 hover:text-white hover:bg-background-dark rounded-md transition-colors"
+                            className="p-1.5 text-slate-400 hover:text-white hover:bg-white/5 rounded-lg transition-all active:scale-95 inner-glow"
                             title="Collapse Panel"
                         >
                             <PanelRightClose className="size-4" />
@@ -169,24 +169,27 @@ export default function E2BTerminal({
             </div>
 
             {/* Console Tabs */}
-            <div className="flex px-4 border-b border-border-dark bg-background-dark/20">
+            <div className="flex px-4 border-b border-white/5 bg-black/40 backdrop-blur-md">
                 <button
                     onClick={() => setActiveTab("terminal")}
-                    className={`px-3 py-2 text-[10px] font-bold uppercase tracking-wider transition-colors border-b-2 ${activeTab === "terminal" ? "text-primary border-primary" : "text-slate-500 border-transparent hover:text-slate-300"}`}
+                    className={`px-4 py-3 text-[10px] font-black uppercase tracking-[0.2em] transition-all border-b-2 relative ${activeTab === "terminal" ? "text-primary-brand border-primary-brand" : "text-slate-500 border-transparent hover:text-slate-300"}`}
                 >
                     Terminal
+                    {activeTab === "terminal" && <div className="absolute inset-0 bg-primary-brand/5 blur-sm -z-10" />}
                 </button>
                 <button
                     onClick={() => setActiveTab("code")}
-                    className={`px-3 py-2 text-[10px] font-bold uppercase tracking-wider transition-colors border-b-2 ${activeTab === "code" ? "text-primary border-primary" : "text-slate-500 border-transparent hover:text-slate-300"}`}
+                    className={`px-4 py-3 text-[10px] font-black uppercase tracking-[0.2em] transition-all border-b-2 relative ${activeTab === "code" ? "text-primary-brand border-primary-brand" : "text-slate-500 border-transparent hover:text-slate-300"}`}
                 >
                     Code
+                    {activeTab === "code" && <div className="absolute inset-0 bg-primary-brand/5 blur-sm -z-10" />}
                 </button>
                 <button
                     onClick={() => setActiveTab("preview")}
-                    className={`px-3 py-2 text-[10px] font-bold uppercase tracking-wider transition-colors border-b-2 ${activeTab === "preview" ? "text-primary border-primary" : "text-slate-500 border-transparent hover:text-slate-300"}`}
+                    className={`px-4 py-3 text-[10px] font-black uppercase tracking-[0.2em] transition-all border-b-2 relative ${activeTab === "preview" ? "text-primary-brand border-primary-brand" : "text-slate-500 border-transparent hover:text-slate-300"}`}
                 >
                     Live Preview
+                    {activeTab === "preview" && <div className="absolute inset-0 bg-primary-brand/5 blur-sm -z-10" />}
                 </button>
             </div>
 
@@ -238,39 +241,39 @@ export default function E2BTerminal({
                             </div>
                         )}
                         {activeFile ? (
-                            <div className="px-4 py-2 bg-background-dark/50 border-b border-white/5 flex justify-between items-center shrink-0 min-h-[40px]">
+                            <div className="px-4 py-2 bg-black/40 border-b border-white/5 flex justify-between items-center shrink-0 min-h-[44px]">
                                 <span className="text-[10px] font-mono text-slate-500 uppercase tracking-widest">{activeFile}</span>
                                 <div className="flex items-center gap-2">
                                     <button
                                         onClick={handleCopy}
-                                        className={`flex items-center gap-1.5 px-2 py-1 rounded-md transition-all ${copied ? "text-green-400 bg-green-400/10" : "text-slate-500 hover:text-white hover:bg-white/5"}`}
+                                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all inner-glow ${copied ? "text-green-400 bg-green-400/10 border border-green-500/20" : "text-slate-500 hover:text-white hover:bg-white/5 border border-transparent"}`}
                                         title="Copy Code"
                                     >
                                         {copied ? (
                                             <>
                                                 <Check className="size-3" />
-                                                <span className="text-[10px] font-bold">Copied!</span>
+                                                <span className="text-[10px] font-black uppercase tracking-widest">Copied!</span>
                                             </>
                                         ) : (
                                             <>
                                                 <Copy className="size-3" />
-                                                <span className="text-[10px] font-bold uppercase tracking-wider">Copy</span>
+                                                <span className="text-[10px] font-black uppercase tracking-widest">Copy</span>
                                             </>
                                         )}
                                     </button>
                                     <button
                                         onClick={handleDownloadCode}
-                                        className="flex items-center gap-1.5 px-2 py-1 rounded-md text-slate-500 hover:text-white hover:bg-white/5 transition-all"
+                                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-slate-500 hover:text-white hover:bg-white/5 transition-all border border-transparent inner-glow"
                                         title={`Download ${activeFile}`}
                                     >
                                         <Download className="size-3" />
-                                        <span className="text-[10px] font-bold uppercase tracking-wider">Download</span>
+                                        <span className="text-[10px] font-black uppercase tracking-widest">Download</span>
                                     </button>
                                 </div>
                             </div>
                         ) : (
-                            <div className="px-4 py-2 bg-background-dark/50 border-b border-white/5 flex items-center shrink-0 min-h-[40px]">
-                                <span className="text-[10px] font-mono text-slate-600 uppercase tracking-widest italic">Awaiting workspace files...</span>
+                            <div className="px-4 py-2 bg-black/40 border-b border-white/5 flex items-center shrink-0 min-h-[44px]">
+                                <span className="text-[10px] font-mono text-slate-600 uppercase tracking-[0.2em] font-black italic">Awaiting workspace files...</span>
                             </div>
                         )}
                         <div className="flex-1 overflow-y-auto custom-scrollbar bg-[#1e1e1e]">
@@ -303,23 +306,23 @@ export default function E2BTerminal({
                         </div>
                     </div>
                 ) : (
-                    <div className="flex-1 bg-background-dark border border-border-dark rounded-xl overflow-hidden flex flex-col relative">
+                    <div className="flex-1 bg-black/40 border border-white/5 rounded-2xl overflow-hidden flex flex-col relative inner-glow">
                         {!builderData?.live_url ? (
                             // No URL yet — original "deploy first" placeholder
-                            <div className="flex-1 border border-dashed border-border-dark rounded-xl flex flex-col items-center justify-center p-6 text-center">
-                                <MonitorPlay className="size-8 text-slate-600 mb-3" />
-                                <p className="text-slate-500 text-xs font-medium">Preview Inactive</p>
-                                <p className="text-slate-600 text-[10px] mt-1 max-w-[150px]">Deploy an app via the terminal to see a live preview here.</p>
+                            <div className="flex-1 border border-dashed border-white/10 rounded-2xl flex flex-col items-center justify-center p-6 text-center m-4 bg-[#16161a]/40 inner-glow">
+                                <MonitorPlay className="size-8 text-slate-700 mb-4" />
+                                <p className="text-slate-500 text-[10px] font-black uppercase tracking-widest">Preview Inactive</p>
+                                <p className="text-slate-600 text-[10px] mt-2 max-w-[180px] leading-relaxed">Deploy an app via the terminal to see a live preview here.</p>
                             </div>
                         ) : !isPreviewActive ? (
                             // URL exists but preview is paused — dormant state
-                            <div className="flex-1 flex flex-col items-center justify-center p-6 text-center gap-4">
-                                <div className="size-16 rounded-2xl bg-surface-dark border border-border-dark flex items-center justify-center">
-                                    <MonitorPlay className="size-7 text-slate-500" />
+                            <div className="flex-1 flex flex-col items-center justify-center p-6 text-center gap-6">
+                                <div className="size-16 rounded-2xl bg-[#16161a]/60 border border-white/5 flex items-center justify-center inner-glow shadow-2xl backdrop-blur-md">
+                                    <MonitorPlay className="size-7 text-slate-600" />
                                 </div>
-                                <div className="space-y-1">
-                                    <p className="text-slate-300 text-sm font-bold">Preview Paused to Save Resources</p>
-                                    <p className="text-slate-500 text-[11px] max-w-[180px] leading-relaxed">
+                                <div className="space-y-2">
+                                    <p className="text-white text-xs font-black uppercase tracking-widest">Preview Paused</p>
+                                    <p className="text-slate-500 text-[10px] max-w-[200px] leading-relaxed uppercase tracking-tight">
                                         The sandbox iframe only loads when you activate it.
                                     </p>
                                 </div>
@@ -357,13 +360,13 @@ export default function E2BTerminal({
             </div>
 
             {/* Footer Status */}
-            <div className="p-3 bg-background-dark/50 border-t border-border-dark flex items-center justify-between text-[10px] font-mono">
-                <div className="flex items-center gap-2 text-slate-500 uppercase">
-                    <span className={`size-1.5 rounded-full animate-pulse ${builderData?.status === "success" ? "bg-green-500" : builderData?.status === "failed" ? "bg-red-500" : "bg-amber-500"}`}></span>
+            <div className="p-4 bg-black/60 backdrop-blur-md border-t border-white/5 flex items-center justify-between text-[9px] font-mono inner-glow">
+                <div className="flex items-center gap-2 text-slate-600 font-black uppercase tracking-widest">
+                    <span className={`size-1.5 rounded-full animate-pulse-slow ${builderData?.status === "success" ? "bg-green-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" : builderData?.status === "failed" ? "bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.5)]" : "bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.5)]"}`}></span>
                     <span>{builderData?.status ? `SANDBOX_${builderData.status.toUpperCase()}` : "E2B_SANDBOX_IDLE"}</span>
                 </div>
-                <div className="text-slate-600">
-                    v0.1.0-alpha
+                <div className="text-slate-700 font-black tracking-widest">
+                    V0.1.0-PRO-WSPACE
                 </div>
             </div>
         </aside>

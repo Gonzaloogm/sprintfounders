@@ -28,11 +28,11 @@ export default function UIUXMasterView({ uiUXDesign, productArchitecture, isUIUX
     if (isUIUXing && !uiUXDesign) {
         return (
             <div className="flex-1 flex flex-col items-center justify-center opacity-70 animate-in fade-in zoom-in-95 duration-500 min-h-[400px]">
-                <div className="size-16 rounded-2xl bg-surface-dark border border-border-dark flex items-center justify-center mb-4 shadow-xl">
-                    <Sparkles className="size-8 text-indigo-400 animate-pulse" />
+                <div className="size-16 rounded-2xl bg-[#16161a]/40 border border-white/5 backdrop-blur-md flex items-center justify-center mb-4 shadow-2xl inner-glow">
+                    <Sparkles className="size-8 text-primary-brand animate-pulse" />
                 </div>
-                <h3 className="text-white text-lg font-bold mb-2">Generating Design System...</h3>
-                <p className="text-slate-400 text-sm max-w-sm text-center">
+                <h3 className="text-white text-lg font-extrabold mb-2 tracking-tight">Generating Design System...</h3>
+                <p className="text-slate-400 text-sm max-w-sm text-center leading-relaxed">
                     The UI/UX Master is curating a premium palette, typography, and component styles tailored to your product.
                 </p>
             </div>
@@ -42,25 +42,25 @@ export default function UIUXMasterView({ uiUXDesign, productArchitecture, isUIUX
     if (progress < 100) {
         return (
             <div className="w-full max-w-4xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                <Card className="bg-surface-dark border-border-dark text-white shadow-xl overflow-hidden relative group">
-                    <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-indigo-500/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                <Card className="glass-card border-white/5 backdrop-blur-md text-white shadow-2xl overflow-hidden relative group inner-glow">
+                    <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-primary-brand/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                     <CardHeader className="pb-4">
                         <div className="flex items-center gap-3">
-                            <div className="size-10 rounded-xl bg-slate-800 text-slate-500 flex items-center justify-center">
+                            <div className="size-10 rounded-xl bg-slate-800 text-slate-500 flex items-center justify-center inner-glow">
                                 <LockKeyhole className="size-5" />
                             </div>
                             <div>
                                 <CardTitle className="text-xl">Prerequisites Required</CardTitle>
-                                <p className="text-xs text-slate-500 font-mono mt-0.5">Design System Locked</p>
+                                <p className="text-[10px] text-slate-500 font-mono mt-0.5 uppercase tracking-widest">Design System Locked</p>
                             </div>
                         </div>
                     </CardHeader>
                     <CardContent className="py-12 flex flex-col items-center">
-                        <div className="size-16 rounded-full bg-slate-800/50 flex items-center justify-center text-slate-500 mb-6 border border-border-dark">
+                        <div className="size-16 rounded-full bg-slate-800/20 backdrop-blur-sm flex items-center justify-center text-slate-500 mb-6 border border-white/5 shadow-2xl inner-glow">
                             <LockKeyhole className="size-8" />
                         </div>
-                        <h4 className="text-lg font-bold text-white mb-2">Design System Prerequisites</h4>
-                        <p className="text-sm text-slate-400 max-w-md mx-auto mb-10 text-center">
+                        <h4 className="text-lg font-extrabold text-white mb-2 tracking-tight">Design System Prerequisites</h4>
+                        <p className="text-sm text-slate-400 max-w-md mx-auto mb-10 text-center leading-relaxed">
                             The UI/UX Master needs a technical blueprint to curate a matching design system. Please complete the architecture phase first.
                         </p>
 
@@ -68,25 +68,25 @@ export default function UIUXMasterView({ uiUXDesign, productArchitecture, isUIUX
                             {/* Progress bar */}
                             <div className="space-y-2">
                                 <div className="flex justify-between items-end mb-1">
-                                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Design Readiness</span>
-                                    <span className="text-xs font-mono font-bold text-indigo-400">{progress}%</span>
+                                    <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Design Readiness</span>
+                                    <span className="text-xs font-mono font-bold text-primary-brand">{progress}%</span>
                                 </div>
                                 <div className="w-full h-2 bg-background-dark/50 rounded-full overflow-hidden border border-white/5">
                                     <div
-                                        className="h-full bg-gradient-to-r from-indigo-500 to-purple-500 transition-all duration-1000 ease-out"
+                                        className="h-full bg-gradient-to-r from-primary-brand to-purple-600 transition-all duration-1000 ease-out"
                                         style={{ width: `${progress}%` }}
                                     ></div>
                                 </div>
                             </div>
 
                             {/* Checklist */}
-                            <div className="space-y-3 bg-black/20 p-4 rounded-xl border border-white/5">
-                                <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1">Pending steps:</p>
+                            <div className="space-y-3 bg-black/40 p-4 rounded-xl border border-white/5 inner-glow">
+                                <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">Pending steps:</p>
                                 <div className="flex items-center gap-3">
                                     <div className={`size-5 rounded-full flex items-center justify-center ${hasArch ? 'bg-green-500/20 text-green-500' : 'bg-slate-800 text-slate-600'}`}>
                                         <span className="material-symbols-outlined text-[14px]">{hasArch ? 'check' : 'circle'}</span>
                                     </div>
-                                    <span className={`text-sm ${hasArch ? 'text-slate-200' : 'text-slate-500'}`}>Step 1: Product Architecture</span>
+                                    <span className={`text-sm font-medium ${hasArch ? 'text-slate-200' : 'text-slate-500'}`}>Step 1: Product Architecture</span>
                                 </div>
                             </div>
                         </div>
@@ -99,18 +99,18 @@ export default function UIUXMasterView({ uiUXDesign, productArchitecture, isUIUX
     if (!uiUXDesign) {
         return (
             <div className="max-w-4xl mx-auto w-full py-12">
-                <Card className="bg-surface-dark border-indigo-500/30 text-white shadow-2xl relative overflow-hidden">
+                <Card className="glass-card border-white/5 text-white shadow-2xl relative overflow-hidden inner-glow">
                     <div className="absolute top-0 right-0 p-8 opacity-5">
                         <Palette className="size-32" />
                     </div>
                     <CardHeader className="text-center pb-2">
-                        <div className="size-16 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center mx-auto mb-4">
-                            <Palette className="size-8 text-indigo-400" />
+                        <div className="size-16 rounded-2xl bg-primary-brand/10 border border-primary-brand/20 flex items-center justify-center mx-auto mb-4 inner-glow">
+                            <Palette className="size-8 text-primary-brand" />
                         </div>
-                        <CardTitle className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-indigo-400 to-purple-400">
+                        <CardTitle className="text-4xl font-black bg-clip-text text-transparent bg-gradient-to-r from-primary-brand to-purple-400 tracking-tighter">
                             UI/UX Master Agent
                         </CardTitle>
-                        <p className="text-slate-400 mt-2 max-w-md mx-auto">
+                        <p className="text-slate-400 mt-2 max-w-md mx-auto leading-relaxed">
                             Transform your product architecture into a high-end design system before building the MVP.
                         </p>
                     </CardHeader>
@@ -118,29 +118,30 @@ export default function UIUXMasterView({ uiUXDesign, productArchitecture, isUIUX
                         {/* Progress Tracker (Unlocked) */}
                         <div className="w-full max-w-md space-y-4">
                             <div className="flex justify-between items-end mb-1">
-                                <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">Prerequisites</span>
-                                <span className="text-xs font-mono font-bold text-indigo-400">100%</span>
+                                <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Prerequisites</span>
+                                <span className="text-xs font-mono font-bold text-primary-brand">100%</span>
                             </div>
                             <div className="w-full bg-background-dark/50 rounded-full h-2 overflow-hidden border border-white/5">
-                                <div className="h-full bg-gradient-to-r from-indigo-500 to-purple-500 transition-all duration-1000 ease-out w-full" />
+                                <div className="h-full bg-gradient-to-r from-primary-brand to-purple-400 transition-all duration-1000 ease-out w-full" />
                             </div>
 
                             <div className="space-y-3 pt-2">
                                 <div className="flex items-center gap-3">
-                                    <div className="size-5 rounded-full flex items-center justify-center bg-green-500/20 text-green-500">
+                                    <div className="size-5 rounded-full flex items-center justify-center bg-green-500/20 text-green-500 border border-green-500/30">
                                         <span className="material-symbols-outlined text-[14px]">check</span>
                                     </div>
-                                    <span className="text-sm text-slate-200">Step 1: Product Architecture</span>
+                                    <span className="text-sm font-medium text-slate-200">Step 1: Product Architecture</span>
                                 </div>
                             </div>
                         </div>
 
                         <button
                             onClick={onRunUIUX}
-                            className="px-8 py-4 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-2xl shadow-lg shadow-indigo-500/20 transition-all transform hover:scale-[1.02] active:scale-[0.98] flex items-center gap-3 mt-4"
+                            className="px-10 py-5 bg-primary-brand hover:bg-indigo-500 text-white font-black rounded-2xl shadow-2xl shadow-primary-brand/20 transition-all active:scale-[0.95] flex items-center gap-3 mt-4 uppercase tracking-[0.2em] text-xs relative overflow-hidden group"
                         >
-                            <Sparkles className="size-5" />
-                            Generate Design System
+                            <div className="absolute inset-0 bg-white/10 origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-500 ease-out"></div>
+                            <Sparkles className="size-5 relative z-10" />
+                            <span className="relative z-10">Generate Design System</span>
                         </button>
                     </CardContent>
                 </Card>
@@ -154,44 +155,44 @@ export default function UIUXMasterView({ uiUXDesign, productArchitecture, isUIUX
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-border-dark pb-6">
                 <div>
                     <div className="flex items-center gap-3 mb-2">
-                        <div className="px-2 py-0.5 rounded bg-indigo-500/20 border border-indigo-500/30 text-[10px] font-bold text-indigo-300 uppercase tracking-widest">
+                        <div className="px-2 py-0.5 rounded bg-primary-brand/20 border border-primary-brand/30 text-[10px] font-black text-primary-brand uppercase tracking-[0.2em] inner-glow">
                             Design System
                         </div>
-                        <h2 className="text-white text-3xl font-black tracking-tight tracking-tight capitalize">{uiUXDesign.theme_name}</h2>
+                        <h2 className="text-white text-3xl font-black tracking-tighter capitalize">{uiUXDesign.theme_name}</h2>
                     </div>
-                    <p className="text-slate-400 text-sm italic pr-4 border-l-2 border-indigo-500/40 pl-3">
+                    <p className="text-slate-400 text-sm italic pr-4 border-l-2 border-primary-brand/40 pl-3 leading-relaxed">
                         {uiUXDesign.layout_rules}
                     </p>
                 </div>
                 <button
                     onClick={onRunUIUX}
                     disabled={isUIUXing}
-                    className="flex items-center gap-2 px-4 py-2 bg-surface-dark border border-border-dark text-slate-300 hover:text-white hover:border-slate-500 rounded-xl text-sm font-bold transition-all disabled:opacity-50"
+                    className="flex items-center gap-2 px-4 py-2 bg-[#16161a]/60 border border-white/5 text-slate-400 hover:text-white hover:bg-white/5 rounded-xl text-[10px] font-black transition-all disabled:opacity-50 uppercase tracking-widest inner-glow"
                 >
-                    <RefreshCw className={`size-4 ${isUIUXing ? 'animate-spin' : ''}`} />
+                    <RefreshCw className={`size-3 ${isUIUXing ? 'animate-spin' : ''}`} />
                     Regenerate Design
                 </button>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {/* Color Palette */}
-                <Card className="bg-surface-dark border-border-dark md:col-span-2 overflow-hidden group">
-                    <CardHeader className="border-b border-border-dark bg-white/[0.01]">
+                <Card className="glass-card border-white/5 md:col-span-2 overflow-hidden group inner-glow shadow-2xl">
+                    <CardHeader className="border-b border-white/5 bg-white/5">
                         <div className="flex items-center gap-2">
-                            <Palette className="size-4 text-indigo-400" />
-                            <CardTitle className="text-sm font-bold text-slate-200">Color Palette</CardTitle>
+                            <Palette className="size-4 text-primary-brand" />
+                            <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Color Palette</CardTitle>
                         </div>
                     </CardHeader>
                     <CardContent className="p-0">
                         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-4">
                             {Object.entries(uiUXDesign.color_palette).map(([name, hex]) => (
-                                <div key={name} className="flex flex-col border-r border-b border-border-dark last:border-r-0">
+                                <div key={name} className="flex flex-col border-r border-b border-white/5 last:border-r-0">
                                     <div
                                         className="h-24 w-full transition-transform duration-500 group-hover:scale-105"
                                         style={{ backgroundColor: hex }}
                                     />
-                                    <div className="p-3 bg-surface-dark">
-                                        <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">{name}</p>
+                                    <div className="p-3 bg-black/40">
+                                        <p className="text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">{name}</p>
                                         <p className="text-xs font-mono text-white select-all">{hex.toUpperCase()}</p>
                                     </div>
                                 </div>
@@ -201,23 +202,23 @@ export default function UIUXMasterView({ uiUXDesign, productArchitecture, isUIUX
                 </Card>
 
                 {/* Typography */}
-                <Card className="bg-surface-dark border-border-dark">
-                    <CardHeader className="border-b border-border-dark bg-white/[0.01]">
+                <Card className="glass-card border-white/5 inner-glow shadow-2xl">
+                    <CardHeader className="border-b border-white/5 bg-white/5">
                         <div className="flex items-center gap-2">
-                            <Type className="size-4 text-indigo-400" />
-                            <CardTitle className="text-sm font-bold text-slate-200">Typography</CardTitle>
+                            <Type className="size-4 text-primary-brand" />
+                            <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Typography</CardTitle>
                         </div>
                     </CardHeader>
                     <CardContent className="p-6 space-y-6">
                         <div>
-                            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Headings</p>
-                            <p className="text-2xl text-white font-bold leading-tight" style={{ fontFamily: uiUXDesign.typography.headings }}>
+                            <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2">Headings</p>
+                            <p className="text-3xl text-white font-extrabold leading-none tracking-tight" style={{ fontFamily: uiUXDesign.typography.headings }}>
                                 {uiUXDesign.typography.headings}
                             </p>
                         </div>
-                        <div className="pt-4 border-t border-border-dark/50">
-                            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Body Text</p>
-                            <p className="text-sm text-slate-300 leading-relaxed" style={{ fontFamily: uiUXDesign.typography.body }}>
+                        <div className="pt-4 border-t border-white/5">
+                            <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2">Body Text</p>
+                            <p className="text-sm text-slate-300 leading-relaxed font-medium" style={{ fontFamily: uiUXDesign.typography.body }}>
                                 {uiUXDesign.typography.body} text for optimal readability across all devices.
                             </p>
                         </div>
@@ -225,12 +226,12 @@ export default function UIUXMasterView({ uiUXDesign, productArchitecture, isUIUX
                 </Card>
 
                 {/* Component Previews */}
-                <Card className="bg-surface-dark border-border-dark md:col-span-3">
-                    <CardHeader className="border-b border-border-dark bg-white/[0.01]">
+                <Card className="glass-card border-white/5 md:col-span-3 inner-glow shadow-2xl">
+                    <CardHeader className="border-b border-white/5 bg-white/5">
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
-                                <Layout className="size-4 text-indigo-400" />
-                                <CardTitle className="text-sm font-bold text-slate-200">Design Tokens (Tailwind Enforcement)</CardTitle>
+                                <Layout className="size-4 text-primary-brand" />
+                                <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Design Tokens (Tailwind Enforcement)</CardTitle>
                             </div>
                             <Terminal className="size-4 text-slate-600" />
                         </div>
@@ -239,60 +240,53 @@ export default function UIUXMasterView({ uiUXDesign, productArchitecture, isUIUX
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                             <div className="space-y-6">
                                 <div>
-                                    <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-3">Primary Action</p>
-                                    <button className={uiUXDesign.component_style.primary_button_classes}>
+                                    <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-3">Primary Action</p>
+                                    <button className={`${uiUXDesign.component_style.primary_button_classes} inner-glow shadow-xl`}>
                                         Primary Button
                                     </button>
                                 </div>
                                 <div>
-                                    <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-3">Secondary Action</p>
-                                    <button className={uiUXDesign.component_style.secondary_button_classes}>
+                                    <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-3">Secondary Action</p>
+                                    <button className={`${uiUXDesign.component_style.secondary_button_classes} inner-glow shadow-lg`}>
                                         Secondary Button
                                     </button>
                                 </div>
                             </div>
                             <div className="space-y-6">
                                 <div>
-                                    <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-3">Form Inputs</p>
+                                    <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-3">Form Inputs</p>
                                     <input
                                         type="text"
-                                        className={uiUXDesign.component_style.input_classes}
+                                        className={`${uiUXDesign.component_style.input_classes} inner-glow`}
                                         placeholder="Example input field..."
                                         readOnly
                                         style={{
                                             backgroundColor: uiUXDesign.color_palette.surface,
                                             color: uiUXDesign.color_palette.text,
-                                            borderColor: uiUXDesign.color_palette.primary + '40', // Subtle primary border
-                                            // @ts-ignore - Using custom property for subset selector if needed, or just relying on opacity
-                                            "--placeholder-color": uiUXDesign.color_palette.text + '80'
+                                            borderColor: 'rgba(255,255,255,0.05)',
+                                            "--placeholder-color": 'rgba(255,255,255,0.3)'
                                         } as any}
                                     />
-                                    <style jsx>{`
-                                        input::placeholder {
-                                            color: ${uiUXDesign.color_palette.text};
-                                            opacity: 0.5;
-                                        }
-                                    `}</style>
                                 </div>
                                 <div
-                                    className={uiUXDesign.component_style.card_classes}
+                                    className={`${uiUXDesign.component_style.card_classes} inner-glow border border-white/5 shadow-2xl`}
                                     style={{
-                                        backgroundColor: uiUXDesign.color_palette.surface,
+                                        backgroundColor: '#16161a',
                                         color: uiUXDesign.color_palette.text
                                     }}
                                 >
-                                    <h4 className="font-bold text-sm mb-1" style={{ color: uiUXDesign.color_palette.text }}>Interactive Card</h4>
-                                    <p className="text-xs opacity-70" style={{ color: uiUXDesign.color_palette.text }}>This is how cards will appear in your MVP.</p>
+                                    <h4 className="font-extrabold text-sm mb-1 tracking-tight" style={{ color: 'white' }}>Interactive Card</h4>
+                                    <p className="text-xs opacity-70 leading-relaxed" style={{ color: 'rgba(255,255,255,0.6)' }}>This is how cards will appear in your MVP.</p>
                                 </div>
                             </div>
                         </div>
 
-                        <div className="mt-8 pt-6 border-t border-border-dark/50">
+                        <div className="mt-8 pt-6 border-t border-white/5">
                             <div className="flex items-center gap-2 mb-4">
-                                <ShieldCheck className="size-4 text-green-500" />
-                                <p className="text-xs font-bold text-green-400 uppercase tracking-widest">Builder Enforcement Active</p>
+                                <ShieldCheck className="size-4 text-accent-cyan" />
+                                <p className="text-[10px] font-black text-accent-cyan uppercase tracking-widest">Builder Enforcement Active</p>
                             </div>
-                            <p className="text-[11px] text-slate-500 font-mono leading-relaxed bg-black/30 p-4 rounded-lg border border-border-dark">
+                            <p className="text-[11px] text-slate-500 font-mono leading-relaxed bg-[#0a0a0c] p-4 rounded-lg border border-white/5 inner-glow">
                                 &lt;!-- Design tokens are shared with the MVP Builder Agent. --&gt;<br />
                                 theme_colors: {JSON.stringify(uiUXDesign.color_palette).substring(0, 100)}...
                             </p>
@@ -302,12 +296,12 @@ export default function UIUXMasterView({ uiUXDesign, productArchitecture, isUIUX
             </div>
 
             {/* Success Status Indicator */}
-            <div className="flex flex-col items-center justify-center pt-8 border-t border-border-dark mt-4 animate-in fade-in zoom-in-95 duration-500">
-                 <div className="size-10 rounded-full bg-white flex items-center justify-center mb-3 shadow-[0_0_20px_rgba(255,255,255,0.2)]">
-                    <Sparkles className="size-6 text-black" />
+            <div className="flex flex-col items-center justify-center pt-8 border-t border-white/5 mt-4 animate-in fade-in zoom-in-95 duration-500">
+                 <div className="size-12 rounded-full bg-white flex items-center justify-center mb-4 shadow-[0_0_25px_rgba(255,255,255,0.3)] inner-glow border border-white/20">
+                    <Sparkles className="size-7 text-black" />
                  </div>
-                 <p className="text-white font-black tracking-tight text-center">Design System Curated • Visual Specs Locked</p>
-                 <p className="text-[10px] text-slate-500 uppercase tracking-[0.2em] mt-1 text-center">
+                 <p className="text-white text-lg font-black tracking-tight text-center uppercase">Design System Curated • Visual Specs Locked</p>
+                 <p className="text-[10px] text-slate-500 uppercase tracking-[0.3em] font-black mt-2 text-center">
                     Select MVP Builder in Sidebar to proceed
                  </p>
             </div>

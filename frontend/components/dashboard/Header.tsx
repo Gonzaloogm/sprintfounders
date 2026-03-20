@@ -58,18 +58,18 @@ export default function Header({
     };
 
     return (
-        <header className="flex items-center justify-between whitespace-nowrap border-b border-solid border-border-dark bg-surface-dark px-6 py-3 shrink-0 z-20">
+        <header className="flex items-center justify-between whitespace-nowrap border-b border-white/5 bg-[#0a0a0c]/60 backdrop-blur-xl px-6 py-4 shrink-0 z-20 inner-glow">
             <div className="flex items-center gap-8">
                 {/* Back to Dashboard + Logo + Project Name */}
                 <div className="flex items-center gap-3 text-white">
-                    <div className="size-8 flex items-center justify-center rounded bg-gradient-to-br from-primary to-accent-purple">
+                    <div className="size-8 flex items-center justify-center rounded-lg bg-gradient-to-br from-primary-brand to-indigo-600 shadow-lg shadow-primary-brand/20">
                         <span className="material-symbols-outlined text-white text-[20px]">
                             rocket_launch
                         </span>
                     </div>
-                    <h2 className="text-white text-lg font-bold leading-tight tracking-[-0.015em] flex items-center min-w-0">
+                    <h2 className="text-white text-lg font-extrabold leading-tight tracking-tight flex items-center min-w-0">
                         SprintFounders{" "}
-                        <span className="text-slate-500 mx-2 shrink-0">|</span>{" "}
+                        <span className="text-slate-600 mx-3 shrink-0">|</span>{" "}
                         {isEditing ? (
                             <input
                                 type="text"
@@ -116,37 +116,37 @@ export default function Header({
                 </div>
 
                 {/* Navigation — Dashboard text button + workspace tabs */}
-                <nav className={`hidden lg:flex items-center gap-1 bg-background-dark/50 p-1 rounded-lg border border-border-dark ${isBusy ? 'pointer-events-none opacity-50 cursor-not-allowed select-none transition-opacity' : ''}`}>
+                <nav className={`hidden lg:flex items-center gap-1 bg-black/40 p-1 rounded-xl border border-white/5 inner-glow ${isBusy ? 'pointer-events-none opacity-50 cursor-not-allowed select-none transition-opacity' : ''}`}>
                     <Link
                         href="/dashboard"
-                        className="px-3 py-1.5 rounded-md text-sm font-medium border border-border-dark text-slate-300 hover:text-white hover:bg-white/5 transition-colors mr-1"
+                        className="px-3 py-1.5 rounded-lg text-sm font-black border border-white/5 text-slate-400 hover:text-white hover:bg-white/5 transition-all mr-1 uppercase tracking-widest text-[10px]"
                     >
                         Dashboard
                     </Link>
-                    <div className="w-px h-4 bg-border-dark mx-1" />
+                    <div className="w-px h-3 bg-white/10 mx-1" />
                     <button
                         onClick={() => onChangeTab && onChangeTab('sprint_board')}
-                        className={`px-3 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'sprint_board'
-                            ? 'text-white bg-primary/20 shadow-[0_0_10px_rgba(19,91,236,0.2)] border border-primary/30'
-                            : 'text-slate-400 hover:text-white hover:bg-white/5 border border-transparent'
+                        className={`px-3 py-1.5 rounded-lg text-[10px] font-black transition-all uppercase tracking-widest ${activeTab === 'sprint_board'
+                            ? 'text-white bg-primary-brand/20 shadow-[0_0_15px_rgba(99,102,241,0.2)] border border-primary-brand/30 inner-glow'
+                            : 'text-slate-500 hover:text-white hover:bg-white/5 border border-transparent'
                             }`}
                     >
                         Sprint Board
                     </button>
                     <button
                         onClick={() => onChangeTab && onChangeTab('archives')}
-                        className={`px-3 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'archives'
-                            ? 'text-white bg-primary/20 shadow-[0_0_10px_rgba(19,91,236,0.2)] border border-primary/30'
-                            : 'text-slate-400 hover:text-white hover:bg-white/5 border border-transparent'
+                        className={`px-3 py-1.5 rounded-lg text-[10px] font-black transition-all uppercase tracking-widest ${activeTab === 'archives'
+                            ? 'text-white bg-primary-brand/20 shadow-[0_0_15px_rgba(99,102,241,0.2)] border border-primary-brand/30 inner-glow'
+                            : 'text-slate-500 hover:text-white hover:bg-white/5 border border-transparent'
                             }`}
                     >
                         Archives
                     </button>
                     <button
                         onClick={() => onChangeTab && onChangeTab('settings')}
-                        className={`px-3 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'settings'
-                            ? 'text-white bg-primary/20 shadow-[0_0_10px_rgba(19,91,236,0.2)] border border-primary/30'
-                            : 'text-slate-400 hover:text-white hover:bg-white/5 border border-transparent'
+                        className={`px-3 py-1.5 rounded-lg text-[10px] font-black transition-all uppercase tracking-widest ${activeTab === 'settings'
+                            ? 'text-white bg-primary-brand/20 shadow-[0_0_15px_rgba(99,102,241,0.2)] border border-primary-brand/30 inner-glow'
+                            : 'text-slate-500 hover:text-white hover:bg-white/5 border border-transparent'
                             }`}
                     >
                         Settings
@@ -157,7 +157,7 @@ export default function Header({
             {/* Right Section */}
             <div className="flex flex-1 justify-end gap-3 items-center">
                 {/* Global Actions */}
-                <div className="flex items-center gap-1 mr-2 bg-background-dark/30 p-1 rounded-lg border border-border-dark/50">
+                <div className="flex items-center gap-1 mr-2 bg-[#16161a]/60 p-1 rounded-xl border border-white/5 backdrop-blur-sm inner-glow">
                     <button
                         onClick={onCopy}
                         className="p-1.5 text-slate-400 hover:text-white hover:bg-white/5 rounded-md transition-all active:scale-95"
@@ -176,7 +176,7 @@ export default function Header({
                     <div className="w-px h-3 bg-border-dark mx-1" />
                     <button
                         onClick={onToggleRightPanel}
-                        className={`p-1.5 transition-all rounded-md active:scale-95 ${isRightPanelOpen ? 'text-primary bg-primary/10' : 'text-slate-400 hover:text-white hover:bg-white/5'}`}
+                        className={`p-1.5 transition-all rounded-md active:scale-95 ${isRightPanelOpen ? 'text-primary-brand bg-primary-brand/10' : 'text-slate-400 hover:text-white hover:bg-white/5'}`}
                         title={isRightPanelOpen ? "Close Side Panel" : "Open Side Panel"}
                     >
                         {isRightPanelOpen ? <PanelRightOpen className="size-4" /> : <PanelRight className="size-4" />}
@@ -187,7 +187,7 @@ export default function Header({
                 <button
                     onClick={handleCreateSprint}
                     disabled={isCreating}
-                    className="hidden sm:flex items-center justify-center gap-2 rounded-lg h-9 px-4 bg-surface-dark border border-border-dark hover:bg-white/5 text-slate-300 hover:text-white text-sm font-bold shadow-none transition-all disabled:opacity-50"
+                    className="hidden sm:flex items-center justify-center gap-2 rounded-xl h-10 px-5 bg-primary-brand/20 border border-primary-brand/40 hover:bg-primary-brand text-white text-[10px] font-black shadow-xl transition-all disabled:opacity-50 uppercase tracking-[0.2em] inner-glow"
                 >
                     {isCreating ? (
                         <span className="material-symbols-outlined text-[18px] animate-spin">sync</span>
