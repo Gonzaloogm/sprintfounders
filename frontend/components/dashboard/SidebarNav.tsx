@@ -79,7 +79,7 @@ export default function SidebarNav({
     }, [isIdeaLocked, hasProductArchitecture, hasUIUXDesign, activeAgentName]);
 
     return (
-        <aside className="w-[64px] bg-[#0a0a0c]/60 border-r border-white/5 backdrop-blur-xl flex flex-col items-center py-6 z-40 h-full shrink-0 inner-glow">
+        <aside className="w-[64px] bg-[#030303]/80 border-r border-white/[0.05] backdrop-blur-xl flex flex-col items-center py-6 z-40 h-full shrink-0">
             <div className="flex flex-col gap-5 w-full items-center">
                 {AGENTS.map((agent) => {
                     const gate = getGateStatus(agent.id, agent.name);
@@ -88,10 +88,10 @@ export default function SidebarNav({
 
                     return (
                         <div key={agent.id} className="relative group">
-                            {/* Tooltip */}
-                            <div className="absolute left-full ml-2 px-2 py-1 bg-surface-dark/90 text-slate-200 text-[10px] font-bold rounded border border-white/10 backdrop-blur-md whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50 shadow-2xl">
+                            {/* Obsidian Tooltip */}
+                            <div className="absolute left-full ml-2 px-3 py-1.5 bg-[#030303]/90 text-slate-200 text-[10px] font-black uppercase tracking-widest rounded-lg border border-white/[0.05] backdrop-blur-xl whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50 shadow-2xl">
                                 {isLocked 
-                                    ? `${agent.name} — ${gate.message}`
+                                    ? <span className="flex items-center gap-2 text-slate-500">{agent.name} <Lock className="size-2.5" /> <span className="text-[8px] opacity-70">({gate.message})</span></span>
                                     : agent.name
                                 }
                             </div>
@@ -111,10 +111,10 @@ export default function SidebarNav({
                                     }}
                                     disabled={isLocked || isBusy}
                                     className={cn(
-                                        "size-10 rounded-xl flex items-center justify-center transition-all duration-300 relative inner-glow",
+                                        "size-10 rounded-xl flex items-center justify-center transition-all duration-300 relative",
                                         isActive 
-                                            ? "bg-primary-brand/20 text-primary-brand shadow-[0_0_20px_rgba(99,102,241,0.3)] border border-primary-brand/30" 
-                                            : "text-slate-500 hover:text-slate-300 hover:bg-white/5 hover:border-white/10 border border-transparent",
+                                            ? "bg-[#0070f3]/10 text-[#0070f3] shadow-[0_0_20px_rgba(0,112,243,0.3)] border border-[#0070f3]/30" 
+                                            : "text-slate-500 hover:text-white hover:bg-white/[0.03] hover:border-white/10 border border-transparent",
                                         isLocked && "opacity-20 pointer-events-none"
                                     )}
                                 >
@@ -122,7 +122,7 @@ export default function SidebarNav({
                                     
                                     {/* Lock icon: ONLY show if locked AND not active */}
                                     {isLocked && !isActive && (
-                                        <div className="absolute -top-1 -right-1 bg-black/60 backdrop-blur-sm rounded-full p-0.5 border border-white/10 shadow-sm inner-glow">
+                                        <div className="absolute -top-1 -right-1 bg-[#030303]/80 backdrop-blur-sm rounded-full p-0.5 border border-white/10 shadow-sm">
                                             <Lock className="size-2 text-slate-500" />
                                         </div>
                                     )}

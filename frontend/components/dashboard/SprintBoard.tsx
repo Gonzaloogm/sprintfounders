@@ -2,7 +2,7 @@
 
 import React, { useState, forwardRef, useImperativeHandle } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { AlertTriangle, ShieldCheck, TrendingUp, CheckCircle } from "lucide-react";
+import { AlertTriangle, ShieldCheck, TrendingUp, CheckCircle, ChevronRight } from "lucide-react";
 import CFOView from "./CFOView";
 import VCView from "./VCView";
 import ArchitectureView from "./ArchitectureView";
@@ -102,7 +102,10 @@ function ViabilityGate({
             : { border: "border-red-500/50", bg: "bg-red-500/10", text: "text-red-400", bar: "bg-red-500", badge: "bg-red-500/20 text-red-400 border-red-500/30", glow: "shadow-[0_0_20px_rgba(239,68,68,0.2)]" };
 
     return (
-        <Card className={`bg-surface-dark ${colorClasses.border} text-white ${colorClasses.glow} transition-all duration-500 animate-in fade-in slide-in-from-bottom-4 md:col-span-2`}>
+        <Card className={cn(
+            "obsidian-card text-white transition-all duration-500 animate-in fade-in slide-in-from-bottom-4 md:col-span-2",
+            colorClasses.border
+        )}>
             <CardHeader>
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
@@ -128,62 +131,65 @@ function ViabilityGate({
             <CardContent className="space-y-5">
                 {/* Score Bar */}
                 <div>
-                    <div className="flex justify-between text-xs mb-2">
-                        <span className="text-slate-400">Viability Score</span>
-                        <span className={`font-mono font-bold ${colorClasses.text}`}>{viabilityScore}/100</span>
+                    <div className="flex justify-between text-[10px] mb-3 font-black uppercase tracking-[0.2em] font-data">
+                        <span className="text-white/30">Viability Index</span>
+                        <span className={cn("font-black", colorClasses.text)}>{viabilityScore}/100</span>
                     </div>
-                    <div className="w-full h-2.5 bg-background-dark rounded-full overflow-hidden">
+                    <div className="w-full h-1.5 bg-white/[0.02] rounded-full overflow-hidden border border-white/5 p-[1px]">
                         <div
-                            className={`h-full ${colorClasses.bar} rounded-full transition-all duration-1000 ease-out`}
-                            style={{ width: `${viabilityScore}%` }}
+                            className={cn("h-full rounded-full transition-all duration-1000 ease-out", colorClasses.bar)}
+                            style={{ 
+                                width: `${viabilityScore}%`,
+                                boxShadow: `0 0 15px currentColor`
+                            }}
                         />
                     </div>
                 </div>
 
                 {/* Sub-Scores Grid */}
                 {(painScore !== undefined || saturationScore !== undefined) && (
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-2">
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-2">
                         {painScore !== undefined && (
-                            <div className="bg-background-dark p-2.5 rounded-lg border border-border-dark flex flex-col justify-center">
-                                <div className="flex justify-between items-end mb-1">
-                                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Pain</span>
-                                    <span className="text-xs font-mono text-slate-300">{painScore}/25</span>
+                            <div className="bg-white/[0.01] p-3.5 rounded-2xl border border-white/5 flex flex-col justify-center">
+                                <div className="flex justify-between items-end mb-2">
+                                    <span className="text-[9px] font-black text-white/30 uppercase tracking-[0.2em] font-data">Pain</span>
+                                    <span className="text-[10px] font-black text-white/60 font-data">{painScore}/25</span>
                                 </div>
-                                <div className="w-full h-1.5 bg-surface-dark rounded-full overflow-hidden">
-                                    <div className="h-full bg-slate-400 rounded-full" style={{ width: `${(painScore / 25) * 100}%` }} />
+                                <div className="w-full h-1 bg-white/[0.02] rounded-full overflow-hidden">
+                                    <div className="h-full bg-white/10 rounded-full" style={{ width: `${(painScore / 25) * 100}%` }} />
                                 </div>
                             </div>
                         )}
                         {saturationScore !== undefined && (
-                            <div className="bg-background-dark p-2.5 rounded-lg border border-border-dark flex flex-col justify-center">
-                                <div className="flex justify-between items-end mb-1">
-                                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Niche</span>
-                                    <span className="text-xs font-mono text-slate-300">{saturationScore}/25</span>
+                            <div className="bg-white/[0.01] p-3.5 rounded-2xl border border-white/5 flex flex-col justify-center">
+                                <div className="flex justify-between items-end mb-2">
+                                    <span className="text-[9px] font-black text-white/30 uppercase tracking-[0.2em] font-data">Niche</span>
+                                    <span className="text-[10px] font-black text-white/60 font-data">{saturationScore}/25</span>
                                 </div>
-                                <div className="w-full h-1.5 bg-surface-dark rounded-full overflow-hidden">
-                                    <div className="h-full bg-slate-400 rounded-full" style={{ width: `${(saturationScore / 25) * 100}%` }} />
+                                <div className="w-full h-1 bg-white/[0.02] rounded-full overflow-hidden">
+                                    <div className="h-full bg-white/10 rounded-full" style={{ width: `${(saturationScore / 25) * 100}%` }} />
                                 </div>
                             </div>
                         )}
                         {technicalScore !== undefined && (
-                            <div className="bg-background-dark p-2.5 rounded-lg border border-border-dark flex flex-col justify-center">
-                                <div className="flex justify-between items-end mb-1">
-                                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Tech</span>
-                                    <span className="text-xs font-mono text-slate-300">{technicalScore}/25</span>
+                            <div className="bg-white/[0.01] p-3.5 rounded-2xl border border-white/5 flex flex-col justify-center">
+                                <div className="flex justify-between items-end mb-2">
+                                    <span className="text-[9px] font-black text-white/30 uppercase tracking-[0.2em] font-data">Tech</span>
+                                    <span className="text-[10px] font-black text-white/60 font-data">{technicalScore}/25</span>
                                 </div>
-                                <div className="w-full h-1.5 bg-surface-dark rounded-full overflow-hidden">
-                                    <div className="h-full bg-slate-400 rounded-full" style={{ width: `${(technicalScore / 25) * 100}%` }} />
+                                <div className="w-full h-1 bg-white/[0.02] rounded-full overflow-hidden">
+                                    <div className="h-full bg-white/10 rounded-full" style={{ width: `${(technicalScore / 25) * 100}%` }} />
                                 </div>
                             </div>
                         )}
                         {monetizationScore !== undefined && (
-                            <div className="bg-background-dark p-2.5 rounded-lg border border-border-dark flex flex-col justify-center">
-                                <div className="flex justify-between items-end mb-1">
-                                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Revenue</span>
-                                    <span className="text-xs font-mono text-slate-300">{monetizationScore}/25</span>
+                            <div className="bg-white/[0.01] p-3.5 rounded-2xl border border-white/5 flex flex-col justify-center">
+                                <div className="flex justify-between items-end mb-2">
+                                    <span className="text-[9px] font-black text-white/30 uppercase tracking-[0.2em] font-data">Rev</span>
+                                    <span className="text-[10px] font-black text-white/60 font-data">{monetizationScore}/25</span>
                                 </div>
-                                <div className="w-full h-1.5 bg-surface-dark rounded-full overflow-hidden">
-                                    <div className="h-full bg-slate-400 rounded-full" style={{ width: `${(monetizationScore / 25) * 100}%` }} />
+                                <div className="w-full h-1 bg-white/[0.02] rounded-full overflow-hidden">
+                                    <div className="h-full bg-white/10 rounded-full" style={{ width: `${(monetizationScore / 25) * 100}%` }} />
                                 </div>
                             </div>
                         )}
@@ -194,37 +200,37 @@ function ViabilityGate({
                 <ExpandableText text={viabilityNotes} clamp={3} className="italic border-l-2 border-slate-700 pl-3" />
 
                 {/* Auto-Pivot CTA (Available for all levels) */}
-                <div className="pt-2 border-t border-border-dark/50">
+                <div className="pt-4 border-t border-white/5">
                     {refinedIdea ? (
-                        <div className="bg-background-dark border border-border-dark rounded-xl p-4 space-y-4 animate-in fade-in slide-in-from-top-4">
-                            <div className="flex items-center gap-2 border-b border-border-dark pb-2 mb-2">
-                                <span className="material-symbols-outlined text-accent-purple text-[20px]">auto_awesome</span>
-                                <h4 className="text-white font-bold text-sm">AI Strategic Pivot</h4>
+                        <div className="obsidian-card border-white/10 rounded-xl p-5 space-y-4 animate-in fade-in slide-in-from-top-4">
+                            <div className="flex items-center gap-2 border-b border-white/5 pb-3 mb-2">
+                                <span className="material-symbols-outlined text-[#7928ca] text-[20px] shadow-[0_0_10px_rgba(121,40,202,0.3)]">auto_awesome</span>
+                                <h4 className="text-white font-black text-xs uppercase tracking-widest font-display">AI Strategic Pivot</h4>
                             </div>
-                            <div className="space-y-3">
+                            <div className="space-y-4">
                                 <div>
-                                    <span className="text-xs font-bold text-slate-500 uppercase tracking-wide">Improved Idea</span>
-                                    <p className="text-sm text-white mt-1 leading-relaxed bg-surface-dark p-3 rounded-lg border border-border-dark">
+                                    <span className="text-[9px] font-black text-white/30 uppercase tracking-[0.2em] font-data">Improved Idea</span>
+                                    <p className="text-sm text-white mt-1.5 leading-relaxed bg-[#030303]/40 p-4 rounded-xl border border-white/5 font-sans">
                                         {refinedIdea.improved_idea}
                                     </p>
                                 </div>
                                 <div>
-                                    <span className="text-xs font-bold text-slate-500 uppercase tracking-wide">Pivot Rationale</span>
-                                    <p className="text-sm text-slate-300 mt-1 italic leading-relaxed border-l-2 border-accent-purple pl-3">
+                                    <span className="text-[9px] font-black text-white/30 uppercase tracking-[0.2em] font-data">Pivot Rationale</span>
+                                    <p className="text-sm text-white/70 mt-1.5 italic leading-relaxed border-l-2 border-[#7928ca] pl-4 font-sans">
                                         {refinedIdea.pivot_rationale}
                                     </p>
                                 </div>
                             </div>
-                            <div className="flex gap-3 pt-2">
+                            <div className="flex gap-3 pt-3">
                                 <button
                                     onClick={onRejectPivot}
-                                    className="flex-1 px-4 py-2 border border-slate-700 text-slate-400 hover:text-white hover:bg-slate-800 font-semibold rounded-xl transition-colors text-sm"
+                                    className="flex-1 h-10 border border-white/10 text-white/40 hover:text-white hover:bg-white/[0.05] font-black rounded-lg transition-all text-[10px] uppercase tracking-widest font-data"
                                 >
                                     Reject Pivot
                                 </button>
                                 <button
                                     onClick={() => onAcceptPivot(refinedIdea.improved_idea)}
-                                    className="flex-1 px-4 py-2 bg-accent-purple hover:bg-accent-purple/90 text-white font-bold rounded-xl shadow-lg shadow-accent-purple/20 transition-all text-sm flex items-center justify-center gap-2"
+                                    className="flex-1 h-10 bg-[#7928ca]/10 border border-[#7928ca]/30 hover:bg-[#7928ca] text-[#7928ca] hover:text-white font-black rounded-lg shadow-lg hover:shadow-[#7928ca]/40 transition-all text-[10px] flex items-center justify-center gap-2 uppercase tracking-widest font-data"
                                 >
                                     Accept & Re-Analyze
                                 </button>
@@ -242,7 +248,7 @@ function ViabilityGate({
                                 }
                             }}
                             disabled={isCFOing || isRefining}
-                            className="w-full px-4 py-3 bg-surface-dark border border-accent-purple/50 text-accent-purple hover:bg-accent-purple/10 font-bold rounded-xl transition-all shadow-[0_0_15px_rgba(168,85,247,0.1)] hover:shadow-[0_0_20px_rgba(168,85,247,0.2)] disabled:opacity-50 flex items-center justify-center gap-2 text-sm"
+                            className="w-full h-12 bg-white/[0.02] border border-[#7928ca]/30 text-[#7928ca] hover:bg-[#7928ca] hover:text-white font-black rounded-xl transition-all shadow-[0_0_15px_rgba(121,40,202,0.1)] hover:shadow-[0_0_20px_rgba(121,40,202,0.3)] disabled:opacity-50 flex items-center justify-center gap-3 text-[10px] uppercase tracking-[0.2em] font-data group"
                         >
                             {isRefining ? (
                                 <>
@@ -251,6 +257,7 @@ function ViabilityGate({
                                 </>
                             ) : (
                                 <>
+                                    <span className="material-symbols-outlined text-[18px] group-hover:scale-125 transition-transform">auto_fix_high</span>
                                     Auto-Pivot Idea with AI
                                 </>
                             )}
@@ -260,11 +267,14 @@ function ViabilityGate({
 
                 {/* Primary Proceed CTA / Warnings */}
                 {(isLow || isMod) ? (
-                    <div className="space-y-4 pt-2">
-                        <div className={`flex items-start gap-2 p-3 border rounded-lg ${isLow ? 'bg-red-500/5 border-red-500/20' : 'bg-amber-500/5 border-amber-500/20'}`}>
-                            <AlertTriangle className={`size-4 mt-0.5 shrink-0 ${isLow ? 'text-red-400' : 'text-amber-400'}`} />
-                            <p className={`text-xs ${isLow ? 'text-red-300' : 'text-amber-300'}`}>
-                                <span className="font-bold">{isLow ? 'Warning:' : 'Notice:'}</span> {isLow ? 'This idea scored below the viability threshold. Consider refining your value proposition, narrowing the target market, or identifying a stronger technical moat before proceeding.' : 'This idea has moderate viability. Consider pivoting to a stronger moat or niche to improve your chances.'}
+                    <div className="space-y-4 pt-4">
+                        <div className={cn(
+                            "flex items-start gap-4 p-4 border rounded-xl bg-white/[0.01]",
+                            isLow ? "border-red-500/20" : "border-amber-500/20"
+                        )}>
+                            <AlertTriangle className={cn("size-4 mt-1 shrink-0", isLow ? "text-red-400" : "text-amber-400")} />
+                            <p className={cn("text-[10px] leading-relaxed font-sans", isLow ? "text-red-300/80" : "text-amber-300/80")}>
+                                <span className="font-black uppercase tracking-widest block mb-1">{isLow ? 'Critical Warning' : 'Precautionary Notice'}</span> {isLow ? 'This idea scored below the viability threshold. Consider refining your value proposition, narrowing the target market, or identifying a stronger technical moat before proceeding.' : 'This idea has moderate viability. Consider pivoting to a stronger moat or niche to improve your chances.'}
                             </p>
                         </div>
 
@@ -272,20 +282,24 @@ function ViabilityGate({
                             <button
                                 onClick={onProceed}
                                 disabled={isCFOing || isRefining}
-                                className={`flex-1 px-4 py-3 border ${isLow ? 'border-red-500/30 text-red-400 hover:bg-red-500/10' : 'border-slate-700 text-slate-400 hover:text-white hover:bg-slate-800'} font-semibold rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed text-sm`}
+                                className={cn(
+                                    "flex-1 h-12 border font-black rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed text-[10px] uppercase tracking-widest font-data",
+                                    isLow ? "border-red-500/30 text-red-400 hover:bg-red-500 hover:text-white" : "border-white/10 text-white/40 hover:text-white hover:bg-white/[0.05]"
+                                )}
                             >
                                 {isCFOing ? (
                                     <span className="flex items-center justify-center gap-2">
                                         <span className="material-symbols-outlined text-[16px] animate-spin">sync</span>
-                                        Generating Finance Model...
+                                        Generating Finance...
                                     </span>
-                                ) : (isLow ? "Proceed Anyway (Override)" : "Proceed Anyway")}
+                                ) : (isLow ? "Override & Proceed" : "Proceed Anyway")}
                             </button>
                             <button
                                 onClick={() => textareaRef?.current?.focus()}
-                                className="flex-1 px-4 py-3 bg-surface-dark border border-border-dark text-slate-400 hover:text-white hover:border-slate-500 font-medium rounded-xl text-sm justify-center items-center flex transition-all active:scale-[0.98] group"
+                                className="flex-1 h-12 bg-white/[0.02] border border-white/10 text-white/40 hover:text-white hover:border-[#0070f3] font-black rounded-xl text-[10px] uppercase tracking-widest font-data flex items-center justify-center gap-2 transition-all active:scale-95 group"
                             >
-                                <span className="group-hover:scale-110 transition-transform mr-1">💡</span> Refine idea below
+                                <span className="material-symbols-outlined text-lg group-hover:scale-125 transition-transform text-[#0070f3]">tips_and_updates</span>
+                                Refine Concept
                             </button>
                         </div>
                     </div>
@@ -293,18 +307,17 @@ function ViabilityGate({
                     <button
                         onClick={onProceed}
                         disabled={isCFOing}
-                        className="w-full px-6 py-4 bg-primary-brand hover:bg-indigo-500 text-white font-black rounded-xl transition-all active:scale-[0.98] shadow-lg shadow-primary-brand/20 flex items-center justify-center gap-3 group relative overflow-hidden"
+                        className="w-full h-14 bg-[#0070f3]/10 border border-[#0070f3]/40 hover:bg-[#0070f3] text-[#0070f3] hover:text-white font-black rounded-xl transition-all active:scale-[0.98] shadow-lg hover:shadow-[#0070f3]/30 flex items-center justify-center gap-4 group relative overflow-hidden uppercase tracking-[0.3em] text-[10px] font-data"
                     >
-                        <div className="absolute inset-0 bg-white/10 origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-500 ease-out z-0"></div>
                         {isCFOing ? (
                             <>
-                                <span className="material-symbols-outlined text-xl relative z-10 animate-spin">sync</span>
-                                <span className="relative z-10">Generating Finance Model...</span>
+                                <span className="material-symbols-outlined text-xl animate-spin">sync</span>
+                                <span>Developing Financial Strategy...</span>
                             </>
                         ) : (
                             <>
-                                <span className="material-symbols-outlined text-xl relative z-10 transition-transform group-hover:rotate-12">payments</span>
-                                <span className="relative z-10">PROCEED TO CFO</span>
+                                <span className="material-symbols-outlined text-xl group-hover:translate-x-1 transition-transform">monetization_on</span>
+                                <span>Authorize CFO Analysis</span>
                             </>
                         )}
                     </button>
@@ -599,14 +612,18 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
     const hasViability = marketResearch && marketResearch.icp && marketResearch.viability_score !== undefined;
 
     return (
-        <main className="flex-1 flex flex-col bg-transparent relative min-h-0">
-            <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none" />
+        <main className="flex-1 flex flex-col bg-[#030303] relative min-h-0">
+            <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.01)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.01)_1px,transparent_1px)] bg-[size:60px_60px] pointer-events-none opacity-20" />
 
-            {/* Global Agent Header: Pinned Title (Simplified) */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-white/5 bg-[#16161a]/40 backdrop-blur-xl z-20 shrink-0">
+            {/* Global Agent Header: Pinned Title (Obsidian) */}
+            <div className="flex items-center justify-between px-6 py-4 border-b border-white/[0.05] bg-[#030303]/40 backdrop-blur-xl z-20 shrink-0">
                 <div className="flex flex-col">
-                    <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest leading-none mb-1">Active Concept Phase</span>
-                    <h2 className="text-white text-lg font-extrabold tracking-tight">{activeAgentName}</h2>
+                    <span className="text-[10px] font-black text-white/30 uppercase tracking-[0.2em] leading-none mb-1.5 font-data">Active Concept Phase</span>
+                    <h2 className="text-white text-lg font-extrabold tracking-tight font-display uppercase">{activeAgentName}</h2>
+                </div>
+                <div className="flex items-center gap-2">
+                    <div className="size-1.5 rounded-full bg-[#0070f3] shadow-[0_0_10px_#0070f3]" />
+                    <span className="text-[9px] font-black text-white/50 uppercase tracking-widest font-data">Live System Analysis</span>
                 </div>
             </div>
 
@@ -615,7 +632,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
 
                 {isInitialLoading || isFullReanalyzing ? (
                     <div className="flex-1 flex flex-col items-center justify-center opacity-70 animate-in fade-in zoom-in-95 duration-500">
-                        <div className="size-16 rounded-2xl bg-surface-dark border border-border-dark flex items-center justify-center mb-4 shadow-xl">
+                        <div className="size-16 rounded-2xl bg-white/[0.02] border border-white/5 flex items-center justify-center mb-4 shadow-2xl backdrop-blur-xl inner-glow">
                             <span className="material-symbols-outlined text-[32px] text-accent-purple animate-spin">sync</span>
                         </div>
                         <h3 className="text-white text-lg font-bold mb-2">
@@ -629,7 +646,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                     </div>
                 ) : (!marketResearch || !marketResearch.icp) ? (
                     <div className="flex-1 flex flex-col items-center justify-center opacity-70 animate-in fade-in zoom-in-95 duration-500">
-                        <div className="size-16 rounded-2xl bg-surface-dark border border-border-dark flex items-center justify-center mb-4 shadow-xl">
+                        <div className="size-16 rounded-2xl bg-white/[0.02] border border-white/5 flex items-center justify-center mb-4 shadow-2xl backdrop-blur-xl inner-glow">
                             <span className="material-symbols-outlined text-[32px] text-slate-400 animate-pulse">forum</span>
                         </div>
                         <h3 className="text-white text-lg font-bold mb-2">Awaiting Sprint Initiation</h3>
@@ -640,22 +657,22 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                 ) : activeAgentName === "Market Research" ? (
                     <>
                         {/* THE PERSISTENT VIABILITY CARD (CONTEXTUAL) */}
-                        <div className="flex justify-end mb-4">
-                            <div className="glass-card border border-white/10 rounded-2xl px-5 py-3 shadow-[0_0_30px_rgba(0,0,0,0.5)] flex items-center gap-6 animate-in fade-in slide-in-from-top-2 duration-700 inner-glow">
+                        <div className="flex justify-end mb-6">
+                            <div className="obsidian-card rounded-2xl px-6 py-4 flex items-center gap-8 animate-in fade-in slide-in-from-top-2 duration-700">
                                 <div className="flex flex-col">
-                                    <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest mb-1.5">Concept Viability</span>
-                                    <div className="flex items-baseline gap-1.5">
-                                        <span className="text-2xl font-black text-white tracking-tighter">{marketResearch.viability_score}</span>
-                                        <span className="text-[10px] font-bold text-slate-600">/100</span>
+                                    <span className="text-[9px] font-black text-white/30 uppercase tracking-[0.2em] mb-2 font-data">Concept Viability</span>
+                                    <div className="flex items-baseline gap-2">
+                                        <span className="text-3xl font-black text-white tracking-tighter font-data">{marketResearch.viability_score}</span>
+                                        <span className="text-[10px] font-bold text-white/20 font-data">/100</span>
                                     </div>
                                 </div>
-                                <div className="h-8 w-px bg-white/10" />
+                                <div className="h-10 w-px bg-white/5" />
                                 <div className="flex flex-col items-end">
-                                    <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest mb-1.5">Market Status</span>
+                                    <span className="text-[9px] font-black text-white/30 uppercase tracking-[0.2em] mb-2 font-data">Market Status</span>
                                     <span className={cn(
-                                        "text-[10px] font-black uppercase tracking-widest px-2 py-1 rounded-lg border",
-                                        marketResearch.viability_level === "High" ? "bg-green-500/10 text-green-400 border-green-500/20" :
-                                        marketResearch.viability_level === "Moderate" ? "bg-amber-500/10 text-amber-400 border-amber-500/20" : 
+                                        "text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-lg border font-data",
+                                        marketResearch.viability_level === "High" ? "bg-[#0070f3]/10 text-[#0070f3] border-[#0070f3]/20 shadow-[0_0_15px_rgba(0,112,243,0.1)]" :
+                                        marketResearch.viability_level === "Moderate" ? "bg-[#7928ca]/10 text-[#7928ca] border-[#7928ca]/20" : 
                                         "bg-red-500/10 text-red-400 border-red-500/20"
                                     )}>
                                         {marketResearch.viability_level || 'ANALYZING'}
@@ -667,7 +684,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
                             {/* ICP Card */}
-                            <Card className="bg-surface-dark border-border-dark text-white shadow-xl hover:border-primary/50 transition-colors">
+                            <Card className="obsidian-card hover:border-[#0070f3]/30 transition-all duration-500 group">
                                 <CardHeader>
                                     <div className="flex items-center gap-2 mb-2">
                                         <div className="size-8 rounded bg-primary/20 flex items-center justify-center text-primary">
@@ -697,17 +714,17 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                             </Card>
 
                             {/* Market Size Card */}
-                            <Card className="bg-surface-dark border-border-dark text-white shadow-xl hover:border-accent-cyan/50 transition-colors">
+                            <Card className="obsidian-card hover:border-[#0070f3]/30 transition-all duration-500 group">
                                 <CardHeader>
                                     <div className="flex items-center gap-2 mb-2">
-                                        <div className="size-8 rounded bg-accent-cyan/20 flex items-center justify-center text-accent-cyan">
+                                        <div className="size-8 rounded bg-[#0070f3]/10 flex items-center justify-center text-[#0070f3] border border-[#0070f3]/20">
                                             <span className="material-symbols-outlined text-[20px]">monitoring</span>
                                         </div>
-                                        <CardTitle className="text-lg">Market Size Estimation</CardTitle>
+                                        <CardTitle className="text-lg font-display uppercase tracking-tight">Market Size Estimation</CardTitle>
                                     </div>
                                 </CardHeader>
                                 <CardContent>
-                                    <p className="text-sm text-slate-300 line-clamp-3 mb-4">
+                                    <p className="text-sm text-white/70 line-clamp-3 mb-4 font-sans">
                                         {marketResearch.market_size_estimation?.summary ?? marketResearch.market_size_estimation}
                                     </p>
                                     {marketResearch.market_size_estimation && (
@@ -718,7 +735,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                                                 technicalData: { context: "TAM/SAM/SOM Breakdown" },
                                                 icon: <span className="material-symbols-outlined">monitoring</span>
                                             })}
-                                            className="text-xs font-bold text-accent-cyan hover:text-cyan-400 transition-colors flex items-center gap-1"
+                                            className="text-[10px] font-black text-[#0070f3] hover:text-[#0070f3]/80 transition-colors flex items-center gap-1 uppercase tracking-widest font-data"
                                         >
                                             Read Full Analysis <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
                                         </button>
@@ -727,21 +744,21 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                             </Card>
 
                             {/* Competitors Card */}
-                            <Card className="bg-surface-dark border-border-dark text-white shadow-xl hover:border-accent-purple/50 transition-colors md:col-span-2">
+                            <Card className="obsidian-card hover:border-[#7928ca]/30 transition-all duration-500 group md:col-span-2">
                                 <CardHeader>
                                     <div className="flex items-center gap-2 mb-2">
-                                        <div className="size-8 rounded bg-accent-purple/20 flex items-center justify-center text-accent-purple">
+                                        <div className="size-8 rounded bg-[#7928ca]/10 flex items-center justify-center text-[#7928ca] border border-[#7928ca]/20">
                                             <span className="material-symbols-outlined text-[20px]">swords</span>
                                         </div>
-                                        <CardTitle className="text-lg">Competitor Analysis</CardTitle>
+                                        <CardTitle className="text-lg font-display uppercase tracking-tight">Competitor Analysis</CardTitle>
                                     </div>
                                 </CardHeader>
                                 <CardContent>
                                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                         {marketResearch?.competitors?.map((comp: any, idx: number) => (
-                                            <div key={idx} className="bg-background-dark p-4 rounded-lg border border-border-dark">
-                                                <h4 className="font-bold text-white mb-2">{comp.name}</h4>
-                                                <p className="text-xs text-slate-400"><span className="text-red-400 font-semibold">Weakness:</span> {comp.weakness}</p>
+                                            <div key={idx} className="obsidian-card p-4 rounded-xl border border-white/5 bg-white/[0.01]">
+                                                <h4 className="font-extrabold text-white text-sm mb-2 font-display uppercase tracking-tight">{comp.name}</h4>
+                                                <p className="text-[10px] text-white/50 font-data"><span className="text-red-400/80 font-black uppercase tracking-widest mr-1">Weakness:</span> {comp.weakness}</p>
                                             </div>
                                         ))}
                                     </div>
@@ -749,103 +766,136 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                             </Card>
 
                             {/* Strategic Differentiators Card */}
-                            <Card className="bg-surface-dark border-border-dark text-white shadow-xl hover:border-green-500/50 transition-colors md:col-span-2">
+                            <Card className="obsidian-card hover:border-emerald-500/30 transition-all duration-500 group md:col-span-2">
                                 <CardHeader>
                                     <div className="flex items-center gap-2 mb-2">
-                                        <div className="size-8 rounded bg-green-500/20 flex items-center justify-center text-green-500">
+                                        <div className="size-8 rounded bg-emerald-500/10 flex items-center justify-center text-emerald-500 border border-emerald-500/20">
                                             <span className="material-symbols-outlined text-[20px]">lightbulb</span>
                                         </div>
-                                        <CardTitle className="text-lg">Strategic Differentiators</CardTitle>
+                                        <CardTitle className="text-lg font-display uppercase tracking-tight">Strategic Differentiators</CardTitle>
                                     </div>
                                 </CardHeader>
                                 <CardContent>
-                                    <ul className="list-disc pl-5 space-y-2">
+                                    <ul className="space-y-3">
                                         {marketResearch?.strategic_differentiators?.map((diff: string, idx: number) => (
-                                            <li key={idx} className="text-sm text-slate-300">{diff}</li>
+                                            <li key={idx} className="text-sm text-white/70 flex items-start gap-3 group/item font-sans">
+                                                <div className="size-1.5 rounded-full bg-emerald-500 mt-2 shrink-0 group-hover/item:scale-125 transition-transform" />
+                                                {diff}
+                                            </li>
                                         ))}
                                     </ul>
                                 </CardContent>
                             </Card>
 
-                            {/* Technical Barriers Card [NEW] */}
-                            <Card className="bg-surface-dark border-border-dark text-white shadow-xl hover:border-amber-500/50 transition-colors">
+                            {/* Market Analysis Card */}
+                            <Card className="obsidian-card border-blue-500/10 hover:border-blue-500/30 transition-all duration-500 group relative overflow-hidden">
+                                <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/5 blur-[80px] -mr-16 -mt-16 group-hover:bg-blue-500/10 transition-all" />
                                 <CardHeader>
-                                    <div className="flex items-center gap-2 mb-2">
-                                        <div className="size-8 rounded bg-amber-500/20 flex items-center justify-center text-amber-500">
-                                            <span className="material-symbols-outlined text-[20px]">engineering</span>
+                                    <div className="flex items-center gap-3 mb-2">
+                                        <div className="size-8 rounded bg-blue-500/10 flex items-center justify-center text-blue-500 border border-blue-500/20">
+                                            <span className="material-symbols-outlined text-[20px]">analytics</span>
                                         </div>
-                                        <CardTitle className="text-lg">Technical Barriers</CardTitle>
+                                        <CardTitle className="text-lg font-display uppercase tracking-tight text-blue-400">Market Analysis</CardTitle>
                                     </div>
                                 </CardHeader>
                                 <CardContent>
-                                    <p className="text-sm text-slate-300 line-clamp-3 mb-4">{marketResearch.technical_barriers || "No critical technical barriers identified."}</p>
+                                    <p className="text-sm text-white/50 line-clamp-3 mb-6 font-sans border-l border-blue-500/30 pl-4 py-1">{marketResearch.market_analysis}</p>
+                                    <button 
+                                        onClick={() => setSelectedAnalysis({ 
+                                            title: "Comprehensive Market Analysis", 
+                                            content: marketResearch.market_analysis, 
+                                            technicalData: { context: "TAM/SAM/SOM & Market Vectors" },
+                                            icon: <span className="material-symbols-outlined text-blue-500">analytics</span>
+                                        })}
+                                        className="text-[10px] font-black text-blue-400 hover:text-blue-300 transition-colors flex items-center gap-2 uppercase tracking-[0.2em] font-data group/btn"
+                                    >
+                                        Inspect Data <ChevronRight className="size-3 group-hover/btn:translate-x-1 transition-transform" />
+                                    </button>
+                                </CardContent>
+                            </Card>
+
+                            {/* Technical Barriers Card */}
+                            <Card className="obsidian-card border-amber-500/10 hover:border-amber-500/30 transition-all duration-500 group relative overflow-hidden">
+                                <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/5 blur-[80px] -mr-16 -mt-16 group-hover:bg-amber-500/10 transition-all" />
+                                <CardHeader>
+                                    <div className="flex items-center gap-3 mb-2">
+                                        <div className="size-8 rounded bg-amber-500/10 flex items-center justify-center text-amber-500 border border-amber-500/20">
+                                            <span className="material-symbols-outlined text-[20px]">engineering</span>
+                                        </div>
+                                        <CardTitle className="text-lg font-display uppercase tracking-tight text-amber-400">Technical Barriers</CardTitle>
+                                    </div>
+                                </CardHeader>
+                                <CardContent>
+                                    <p className="text-sm text-white/50 line-clamp-3 mb-6 font-sans border-l border-amber-500/30 pl-4 py-1">{marketResearch.technical_barriers || "System processing technical vectors..."}</p>
                                     {marketResearch.technical_barriers && (
                                         <button 
                                             onClick={() => setSelectedAnalysis({ 
                                                 title: "Technical Barriers Analysis", 
                                                 content: marketResearch.technical_barriers, 
                                                 technicalData: { context: "Engineering Hurdles & Backend Complexity" },
-                                                icon: <span className="material-symbols-outlined">engineering</span>
+                                                icon: <span className="material-symbols-outlined text-amber-500">engineering</span>
                                             })}
-                                            className="text-xs font-bold text-amber-500 hover:text-amber-400 transition-colors flex items-center gap-1"
+                                            className="text-[10px] font-black text-amber-400 hover:text-amber-300 transition-colors flex items-center gap-2 uppercase tracking-[0.2em] font-data group/btn"
                                         >
-                                            Read Full Audit <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
+                                            Inspect Barriers <ChevronRight className="size-3 group-hover/btn:translate-x-1 transition-transform" />
                                         </button>
                                     )}
                                 </CardContent>
                             </Card>
 
-                            {/* Regulatory Landscape Card [NEW] */}
-                            <Card className="bg-surface-dark border-border-dark text-white shadow-xl hover:border-sky-500/50 transition-colors">
+                            {/* Regulatory Landscape Card */}
+                            <Card className="obsidian-card border-cyan-500/10 hover:border-cyan-500/30 transition-all duration-500 group relative overflow-hidden">
+                                <div className="absolute top-0 right-0 w-32 h-32 bg-cyan-500/5 blur-[80px] -mr-16 -mt-16 group-hover:bg-cyan-500/10 transition-all" />
                                 <CardHeader>
-                                    <div className="flex items-center gap-2 mb-2">
-                                        <div className="size-8 rounded bg-sky-500/20 flex items-center justify-center text-sky-500">
+                                    <div className="flex items-center gap-3 mb-2">
+                                        <div className="size-8 rounded bg-cyan-500/10 flex items-center justify-center text-cyan-500 border border-cyan-500/20">
                                             <span className="material-symbols-outlined text-[20px]">gavel</span>
                                         </div>
-                                        <CardTitle className="text-lg">Regulatory Landscape</CardTitle>
+                                        <CardTitle className="text-lg font-display uppercase tracking-tight text-cyan-400">Regulatory Framework</CardTitle>
                                     </div>
                                 </CardHeader>
                                 <CardContent>
-                                    <p className="text-sm text-slate-300 line-clamp-3 mb-4">{marketResearch.regulatory_landscape || "No significant regulatory hurdles found."}</p>
+                                    <p className="text-sm text-white/50 line-clamp-3 mb-6 font-sans border-l border-cyan-500/30 pl-4 py-1">{marketResearch.regulatory_landscape || "No significant regulatory hurdles found."}</p>
                                     {marketResearch.regulatory_landscape && (
                                         <button 
                                             onClick={() => setSelectedAnalysis({ 
                                                 title: "Regulatory Compliance Audit", 
                                                 content: marketResearch.regulatory_landscape, 
                                                 technicalData: { context: "Legal & Regulatory Framework" },
-                                                icon: <span className="material-symbols-outlined">gavel</span>
+                                                icon: <span className="material-symbols-outlined text-cyan-500">gavel</span>
                                             })}
-                                            className="text-xs font-bold text-sky-500 hover:text-sky-400 transition-colors flex items-center gap-1"
+                                            className="text-[10px] font-black text-cyan-400 hover:text-cyan-300 transition-colors flex items-center gap-2 uppercase tracking-[0.2em] font-data group/btn"
                                         >
-                                            Read Legal Analysis <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
+                                            Inspect Compliance <ChevronRight className="size-3 group-hover/btn:translate-x-1 transition-transform" />
                                         </button>
                                     )}
                                 </CardContent>
                             </Card>
 
-                            {/* Global Trends Card [NEW] */}
-                            <Card className="bg-surface-dark border-border-dark text-white shadow-xl hover:border-indigo-500/50 transition-colors md:col-span-2">
+                            {/* Global Trends Card */}
+                            <Card className="obsidian-card border-indigo-500/10 hover:border-indigo-500/30 transition-all duration-500 group relative overflow-hidden md:col-span-2">
+                                <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/5 blur-[80px] -mr-16 -mt-16 group-hover:bg-indigo-500/10 transition-all" />
                                 <CardHeader>
-                                    <div className="flex items-center gap-2 mb-2">
-                                        <div className="size-8 rounded bg-indigo-500/20 flex items-center justify-center text-indigo-500">
+                                    <div className="flex items-center gap-3 mb-2">
+                                        <div className="size-8 rounded bg-indigo-500/10 flex items-center justify-center text-indigo-500 border border-indigo-500/20">
                                             <span className="material-symbols-outlined text-[20px]">trending_up</span>
                                         </div>
-                                        <CardTitle className="text-lg">Global Trends & Macro Shifts</CardTitle>
+                                        <CardTitle className="text-lg font-display uppercase tracking-tight text-indigo-400">Global Trends & Macro Shifts</CardTitle>
                                     </div>
                                 </CardHeader>
                                 <CardContent>
-                                    <p className="text-sm text-slate-300 line-clamp-2 mb-4">{marketResearch.global_trends || "Market stability projected for current cycle."}</p>
+                                    <p className="text-sm text-white/50 line-clamp-2 mb-6 font-sans border-l border-indigo-500/30 pl-4 py-1">{marketResearch.global_trends || "Market stability projected for current cycle."}</p>
                                     {marketResearch.global_trends && (
                                         <button 
                                             onClick={() => setSelectedAnalysis({ 
                                                 title: "Global Market Trends", 
                                                 content: marketResearch.global_trends, 
                                                 technicalData: { context: "Macroeconomic & Sector Shifts" },
-                                                icon: <span className="material-symbols-outlined">trending_up</span>
+                                                icon: <span className="material-symbols-outlined text-indigo-500">trending_up</span>
                                             })}
-                                            className="text-xs font-bold text-indigo-500 hover:text-indigo-400 transition-colors flex items-center gap-1"
+                                            className="text-[10px] font-black text-indigo-400 hover:text-indigo-300 transition-colors flex items-center gap-2 uppercase tracking-[0.2em] font-data group/btn"
                                         >
-                                            View Trend Matrix <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
+                                            View Trend Matrix <ChevronRight className="size-3 group-hover/btn:translate-x-1 transition-transform" />
                                         </button>
                                     )}
                                 </CardContent>
@@ -1020,7 +1070,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                             <button
                                 onClick={handleSend}
                                 disabled={!messageDraft.trim() || !isDebating}
-                                className="p-2 bg-primary-brand/10 hover:bg-primary-brand text-indigo-400 hover:text-white rounded-lg border border-white/5 shadow-lg hover:shadow-primary-brand/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed group"
+                                className="p-2 bg-white/[0.03] hover:bg-white/[0.1] text-white/50 hover:text-white rounded-lg border border-white/5 shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed group"
                                 title="Send context"
                             >
                                 <span className="material-symbols-outlined text-[20px]">send</span>
@@ -1029,7 +1079,33 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                     </div>
                 </div>
             ) : null}
-        </main >
+
+            {/* OBSIDIAN STATUS BAR (MINIMAL & HIGH-CONTRAST) */}
+            <footer className="h-8 bg-[#030303] border-t border-white/[0.05] flex items-center justify-between px-6 z-30 shrink-0">
+                <div className="flex items-center gap-6">
+                    <div className="flex items-center gap-2">
+                        <div className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                        <span className="text-[8px] font-black text-white/40 uppercase tracking-[0.2em] font-data">System Nominal</span>
+                    </div>
+                    <div className="w-px h-3 bg-white/5" />
+                    <div className="flex items-center gap-2">
+                        <span className="text-[8px] font-black text-white/40 uppercase tracking-[0.2em] font-data">Workspace ID:</span>
+                        <span className="text-[8px] font-bold text-white/60 font-data">{workspaceId}</span>
+                    </div>
+                </div>
+                <div className="flex items-center gap-6">
+                    <div className="flex items-center gap-2">
+                        <span className="text-[8px] font-black text-white/40 uppercase tracking-[0.2em] font-data">Active Agent:</span>
+                        <span className="text-[8px] font-bold text-[#0070f3] font-data uppercase">{activeAgentName}</span>
+                    </div>
+                    <div className="w-px h-3 bg-white/5" />
+                    <div className="flex items-center gap-2">
+                        <span className="text-[8px] font-black text-white/40 uppercase tracking-[0.2em] font-data">Lat:</span>
+                        <span className="text-[8px] font-bold text-white/60 font-data">14ms</span>
+                    </div>
+                </div>
+            </footer>
+        </main>
     );
 });
 

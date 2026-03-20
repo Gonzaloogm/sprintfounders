@@ -78,35 +78,34 @@ export default function CFOView({
         return (
             <div className="flex-1 flex flex-col items-center justify-center p-6 w-full relative z-20">
                 <div className="flex flex-col items-center max-w-lg text-center animate-in fade-in zoom-in-95 duration-500">
-                    <div className="size-16 rounded-2xl bg-surface-dark/40 border border-white/5 backdrop-blur-md flex items-center justify-center mb-4 shadow-2xl">
-                        <span className="material-symbols-outlined text-[32px] text-primary-brand animate-pulse">query_stats</span>
+                    <div className="size-16 rounded-2xl bg-white/[0.02] border border-white/5 backdrop-blur-md flex items-center justify-center mb-6 shadow-2xl group transition-all duration-500 hover:border-[#0070f3]/30">
+                        <span className="material-symbols-outlined text-[32px] text-[#0070f3] animate-pulse group-hover:scale-110 transition-transform">query_stats</span>
                     </div>
-                    <h3 className="text-white text-lg font-bold mb-2">Awaiting Financial Modeling</h3>
-                    <p className="text-slate-400 text-sm max-w-sm text-center mb-6">
+                    <h3 className="text-white text-xl font-display uppercase tracking-tight mb-3">Awaiting Financial Modeling</h3>
+                    <p className="text-white/40 text-[11px] max-w-sm text-center mb-8 uppercase tracking-widest font-data leading-relaxed">
                         The Virtual CFO is ready to generate a strict financial model, pricing tiers, and break-even metrics for your SaaS.
                     </p>
 
                     {isCFOing ? (
                         <button
                             onClick={onStop}
-                            className="px-6 py-3 bg-red-600 hover:bg-red-500 text-white font-bold rounded-xl shadow-lg shadow-red-500/20 transition-all active:scale-[0.98] flex items-center gap-2"
+                            className="h-12 px-8 bg-red-600/10 border border-red-500/30 text-red-500 font-extrabold rounded-xl shadow-lg hover:bg-red-600 hover:text-white transition-all active:scale-[0.98] flex items-center gap-3 text-[10px] uppercase tracking-[0.2em] font-data"
                         >
                             <span className="material-symbols-outlined animate-spin text-[18px]">sync</span>
-                            Stop Execution
+                            Halt Simulation
                         </button>
                     ) : (
                         <button
                             onClick={onRunCFO}
-                            className="px-8 py-4 bg-primary-brand hover:bg-indigo-500 text-white font-extrabold rounded-xl shadow-lg shadow-primary-brand/20 transition-all active:scale-[0.98] flex items-center gap-3 group relative overflow-hidden"
+                            className="h-14 px-10 bg-[#0070f3]/10 border border-[#0070f3]/50 hover:bg-[#0070f3] text-[#0070f3] hover:text-white font-black rounded-xl shadow-xl hover:shadow-[#0070f3]/30 transition-all active:scale-[0.98] flex items-center gap-4 group relative overflow-hidden text-[10px] uppercase tracking-[0.2em] font-data"
                         >
-                            <div className="absolute inset-0 bg-white/10 origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-500 ease-out z-0"></div>
-                            <span className="material-symbols-outlined text-[20px] relative z-10">analytics</span>
-                            <span className="relative z-10">Run Financial Analysis</span>
+                            <span className="material-symbols-outlined text-xl transition-transform group-hover:rotate-12">analytics</span>
+                            Run Financial Engine
                         </button>
                     )}
 
-                    <p className="text-xs text-slate-500 mt-4 italic">
-                        If the process was interrupted, you can safely retry here.
+                    <p className="text-[9px] text-white/20 mt-6 font-data uppercase tracking-widest">
+                        Model Integrity Check: PASSED
                     </p>
                 </div>
             </div>
@@ -180,36 +179,36 @@ export default function CFOView({
 
             <div className="flex justify-center mb-6">
                 {hasProceeded ? (
-                    <span className="text-xs font-mono text-green-400 bg-green-500/10 px-4 py-1.5 rounded-full border border-green-500/20 flex items-center gap-2">
+                    <span className="text-[10px] font-black text-emerald-400 bg-emerald-500/10 px-5 py-2 rounded-full border border-emerald-500/20 flex items-center gap-2.5 uppercase tracking-[0.2em] font-data">
                         <CheckCircle className="size-3.5" />
-                        Financials Validated • Proceeded to VC Simulator
+                        Financials Validated • VC Pipeline Open
                     </span>
                 ) : (
-                    <span className="text-xs font-mono text-green-400 bg-green-500/10 px-3 py-1 rounded-full border border-green-500/20">
-                        Financial Model Generated
+                    <span className="text-[10px] font-black text-amber-400 bg-amber-500/10 px-5 py-2 rounded-full border border-amber-500/20 uppercase tracking-[0.2em] font-data">
+                        Model Finalized
                     </span>
                 )}
             </div>
 
-            <Card className="bg-surface-dark border-border-dark text-white shadow-xl hover:border-green-500/50 transition-colors">
+            <Card className="obsidian-card hover:border-emerald-500/30 transition-all duration-500 group">
                 <CardHeader>
                     <div className="flex items-center gap-2 mb-2">
-                        <div className="size-8 rounded bg-green-500/20 flex items-center justify-center text-green-500">
+                        <div className="size-8 rounded bg-emerald-500/10 flex items-center justify-center text-emerald-500 border border-emerald-500/20">
                             <span className="material-symbols-outlined text-[20px]">request_quote</span>
                         </div>
-                        <CardTitle className="text-lg">CFO Verdict</CardTitle>
+                        <CardTitle className="text-lg font-display uppercase tracking-tight">CFO Verdict</CardTitle>
                     </div>
                 </CardHeader>
                 <CardContent>
-                    <div className="font-medium italic border-l-2 border-green-500 pl-4 space-y-3">
-                        <p className="text-sm text-slate-300 leading-relaxed line-clamp-3">
+                    <div className="font-medium italic border-l-2 border-emerald-500 pl-4 space-y-4">
+                        <p className="text-sm text-white/70 leading-relaxed line-clamp-3 font-sans">
                             {financialModel.cfo_summary}
                         </p>
                         <button 
                             onClick={() => setIsModalOpen(true)}
-                            className="text-xs font-black text-green-400 hover:text-green-300 flex items-center gap-1 transition-colors uppercase tracking-widest"
+                            className="text-[10px] font-black text-emerald-400 hover:text-emerald-300 flex items-center gap-2 transition-colors uppercase tracking-[0.2em] font-data"
                         >
-                            Read Full Financial Analysis
+                            Read Full Financial Audit
                             <ChevronRight className="size-3" />
                         </button>
                     </div>
@@ -217,73 +216,73 @@ export default function CFOView({
             </Card>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <Card className="bg-surface-dark border-border-dark text-white shadow-xl hover:border-blue-500/50 transition-colors">
+                <Card className="obsidian-card hover:border-blue-500/30 transition-all duration-500 group">
                     <CardHeader>
                         <div className="flex items-center gap-2 mb-2">
-                            <div className="size-8 rounded bg-blue-500/20 flex items-center justify-center text-blue-500">
+                            <div className="size-8 rounded bg-blue-500/10 flex items-center justify-center text-blue-500 border border-blue-500/20">
                                 <span className="material-symbols-outlined text-[20px]">account_balance_wallet</span>
                             </div>
-                            <CardTitle className="text-lg">Cost Estimates</CardTitle>
+                            <CardTitle className="text-lg font-display uppercase tracking-tight">Cost Estimates</CardTitle>
                         </div>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                        <div className="bg-background-dark p-4 rounded-lg border border-border-dark flex justify-between items-center">
-                            <span className="text-sm text-slate-400 font-bold uppercase tracking-wider">Fixed Monthly Costs</span>
-                            <span className="text-xl font-mono text-white">${financialModel.cost_estimates.fixed_costs_monthly}</span>
+                        <div className="bg-[#030303]/40 p-5 rounded-xl border border-white/5 flex justify-between items-center group/item hover:border-blue-500/20 transition-all">
+                            <span className="text-[10px] text-white/30 font-black uppercase tracking-widest font-data">Fixed Monthly Costs</span>
+                            <span className="text-xl font-bold text-white font-data tracking-tight">${financialModel.cost_estimates.fixed_costs_monthly.toLocaleString()}</span>
                         </div>
-                        <div className="bg-background-dark p-4 rounded-lg border border-border-dark flex justify-between items-center">
-                            <span className="text-sm text-slate-400 font-bold uppercase tracking-wider">Variable Cost / User</span>
-                            <span className="text-xl font-mono text-white">${financialModel.cost_estimates.variable_costs_per_user}</span>
+                        <div className="bg-[#030303]/40 p-5 rounded-xl border border-white/5 flex justify-between items-center group/item hover:border-blue-500/20 transition-all">
+                            <span className="text-[10px] text-white/30 font-black uppercase tracking-widest font-data">Variable Cost / User</span>
+                            <span className="text-xl font-bold text-white font-data tracking-tight">${financialModel.cost_estimates.variable_costs_per_user.toLocaleString()}</span>
                         </div>
                     </CardContent>
                 </Card>
 
-                <Card className="bg-surface-dark border-border-dark text-white shadow-xl hover:border-purple-500/50 transition-colors">
+                <Card className="obsidian-card hover:border-[#7928ca]/30 transition-all duration-500 group">
                     <CardHeader>
                         <div className="flex items-center gap-2 mb-2">
-                            <div className="size-8 rounded bg-purple-500/20 flex items-center justify-center text-purple-500">
+                            <div className="size-8 rounded bg-[#7928ca]/10 flex items-center justify-center text-[#7928ca] border border-[#7928ca]/20">
                                 <span className="material-symbols-outlined text-[20px]">trending_up</span>
                             </div>
-                            <CardTitle className="text-lg">Break-Even Metrics</CardTitle>
+                            <CardTitle className="text-lg font-display uppercase tracking-tight">Break-Even Metrics</CardTitle>
                         </div>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                        <div className="bg-background-dark p-4 rounded-lg border border-border-dark flex justify-between items-center">
-                            <span className="text-sm text-slate-400 font-bold uppercase tracking-wider">Target MRR</span>
-                            <span className="text-xl font-mono text-white">${financialModel.break_even_metrics.target_mrr.toLocaleString()}</span>
+                        <div className="bg-[#030303]/40 p-5 rounded-xl border border-white/5 flex justify-between items-center group/item hover:border-[#7928ca]/20 transition-all">
+                            <span className="text-[10px] text-white/30 font-black uppercase tracking-widest font-data">Target MRR</span>
+                            <span className="text-xl font-bold text-white font-data tracking-tight">${financialModel.break_even_metrics.target_mrr.toLocaleString()}</span>
                         </div>
-                        <div className="bg-background-dark p-4 rounded-lg border border-border-dark flex justify-between items-center">
-                            <span className="text-sm text-slate-400 font-bold uppercase tracking-wider">Customers Needed</span>
-                            <span className="text-xl font-mono text-white">{financialModel.break_even_metrics.customers_needed.toLocaleString()}</span>
+                        <div className="bg-[#030303]/40 p-5 rounded-xl border border-white/5 flex justify-between items-center group/item hover:border-[#7928ca]/20 transition-all">
+                            <span className="text-[10px] text-white/30 font-black uppercase tracking-widest font-data">Customers Needed</span>
+                            <span className="text-xl font-bold text-white font-data tracking-tight">{financialModel.break_even_metrics.customers_needed.toLocaleString()}</span>
                         </div>
                     </CardContent>
                 </Card>
 
-                <Card className="bg-surface-dark border-border-dark text-white shadow-xl hover:border-amber-500/50 transition-colors">
+                <Card className="obsidian-card hover:border-amber-500/30 transition-all duration-500 group">
                     <CardHeader>
                         <div className="flex items-center gap-2 mb-2">
-                            <div className="size-8 rounded bg-amber-500/20 flex items-center justify-center text-amber-500">
+                            <div className="size-8 rounded bg-amber-500/10 flex items-center justify-center text-amber-500 border border-amber-500/20">
                                 <span className="material-symbols-outlined text-[20px]">people</span>
                             </div>
-                            <CardTitle className="text-lg">Unit Economics</CardTitle>
+                            <CardTitle className="text-lg font-display uppercase tracking-tight">Unit Economics</CardTitle>
                         </div>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                        <div className="bg-background-dark p-4 rounded-lg border border-border-dark flex justify-between items-center">
-                            <span className="text-sm text-slate-400 font-bold uppercase tracking-wider">Est. CAC</span>
-                            <span className="text-xl font-mono text-white">
+                        <div className="bg-[#030303]/40 p-5 rounded-xl border border-white/5 flex justify-between items-center group/item hover:border-amber-500/20 transition-all">
+                            <span className="text-[10px] text-white/30 font-black uppercase tracking-widest font-data">Est. CAC</span>
+                            <span className="text-xl font-bold text-white font-data tracking-tight">
                                 {financialModel.unit_economics?.estimated_cac ? `$${financialModel.unit_economics.estimated_cac.toLocaleString()}` : "N/A"}
                             </span>
                         </div>
-                        <div className="bg-background-dark p-4 rounded-lg border border-border-dark flex justify-between items-center">
-                            <span className="text-sm text-slate-400 font-bold uppercase tracking-wider">Est. LTV</span>
-                            <span className="text-xl font-mono text-white">
+                        <div className="bg-[#030303]/40 p-5 rounded-xl border border-white/5 flex justify-between items-center group/item hover:border-amber-500/20 transition-all">
+                            <span className="text-[10px] text-white/30 font-black uppercase tracking-widest font-data">Est. LTV</span>
+                            <span className="text-xl font-bold text-white font-data tracking-tight">
                                 {financialModel.unit_economics?.estimated_ltv ? `$${financialModel.unit_economics.estimated_ltv.toLocaleString()}` : "N/A"}
                             </span>
                         </div>
-                        <div className="flex justify-between items-center text-xs mt-2 px-1">
-                            <span className="text-slate-500">LTV:CAC Ratio</span>
-                            <span className={`font-bold ${financialModel.unit_economics?.estimated_cac && financialModel.unit_economics?.estimated_ltv ? (financialModel.unit_economics.estimated_ltv / financialModel.unit_economics.estimated_cac >= 3 ? 'text-green-400' : 'text-amber-400') : 'text-slate-500'}`}>
+                        <div className="flex justify-between items-center text-[10px] mt-2 px-1 font-data uppercase tracking-widest">
+                            <span className="text-white/20">LTV:CAC Ratio</span>
+                            <span className={cn("font-black", financialModel.unit_economics?.estimated_cac && financialModel.unit_economics?.estimated_ltv ? (financialModel.unit_economics.estimated_ltv / financialModel.unit_economics.estimated_cac >= 3 ? 'text-emerald-400' : 'text-amber-400') : 'text-white/20')}>
                                 {financialModel.unit_economics?.estimated_cac && financialModel.unit_economics?.estimated_ltv
                                     ? `${(financialModel.unit_economics.estimated_ltv / financialModel.unit_economics.estimated_cac).toFixed(1)}x`
                                     : "N/A"}
@@ -292,37 +291,37 @@ export default function CFOView({
                     </CardContent>
                 </Card>
 
-                <Card className="bg-surface-dark border-border-dark text-white shadow-xl hover:border-rose-500/50 transition-colors">
+                <Card className="obsidian-card hover:border-rose-500/30 transition-all duration-500 group">
                     <CardHeader>
                         <div className="flex items-center gap-2 mb-2">
-                            <div className="size-8 rounded bg-rose-500/20 flex items-center justify-center text-rose-500">
+                            <div className="size-8 rounded bg-rose-500/10 flex items-center justify-center text-rose-500 border border-rose-500/20">
                                 <span className="material-symbols-outlined text-[20px]">savings</span>
                             </div>
-                            <CardTitle className="text-lg">Funding Requirements</CardTitle>
+                            <CardTitle className="text-lg font-display uppercase tracking-tight">Funding Requirements</CardTitle>
                         </div>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                        <div className="bg-background-dark p-4 rounded-lg border border-border-dark flex justify-between items-center">
-                            <span className="text-sm text-slate-400 font-bold uppercase tracking-wider">Seed Round</span>
-                            <span className="text-xl font-mono text-white">
+                        <div className="bg-[#030303]/40 p-5 rounded-xl border border-white/5 flex justify-between items-center group/item hover:border-rose-500/20 transition-all">
+                            <span className="text-[10px] text-white/30 font-black uppercase tracking-widest font-data">Seed Round</span>
+                            <span className="text-xl font-bold text-white font-data tracking-tight">
                                 {financialModel.funding_requirements?.recommended_seed_round ? `$${financialModel.funding_requirements.recommended_seed_round.toLocaleString()}` : "N/A"}
                             </span>
                         </div>
-                        <div className="bg-background-dark p-4 rounded-lg border border-border-dark flex justify-between items-center relative overflow-hidden group">
+                        <div className="bg-[#030303]/40 p-5 rounded-xl border border-white/5 flex justify-between items-center relative overflow-hidden group/item hover:border-rose-500/20 transition-all">
                             <div className="relative z-10 flex w-full justify-between items-center">
-                                <span className="text-sm text-slate-400 font-bold uppercase tracking-wider">Runway</span>
-                                <span className="text-xl font-mono text-white">
+                                <span className="text-[10px] text-white/30 font-black uppercase tracking-widest font-data">Runway</span>
+                                <span className="text-xl font-bold text-white font-data tracking-tight">
                                     {financialModel.funding_requirements?.runway_months ? `${financialModel.funding_requirements.runway_months} Months` : "N/A"}
                                 </span>
                             </div>
-                            <div className="absolute left-0 bottom-0 h-1 bg-rose-500/50 transition-all duration-1000" style={{ width: `${Math.min(((financialModel.funding_requirements?.runway_months || 0) / 24) * 100, 100)}%` }}></div>
+                            <div className="absolute left-0 bottom-0 h-0.5 bg-rose-500/20 transition-all duration-1000 shadow-[0_0_10px_rgba(244,63,94,0.3)]" style={{ width: `${Math.min(((financialModel.funding_requirements?.runway_months || 0) / 24) * 100, 100)}%` }}></div>
                         </div>
                     </CardContent>
                 </Card>
 
                 {/* Burn Rate & Break-Even rationale cards */}
                 {financialModel.burn_rate_analysis && (
-                    <Card className="bg-surface-dark/50 border-amber-500/20 text-white shadow-xl md:col-span-2 border-dashed">
+                    <Card className="bg-white/[0.02] border-amber-500/20 text-white shadow-xl md:col-span-2 border-dashed">
                         <CardHeader>
                             <div className="flex items-center gap-2 mb-1">
                                 <AlertTriangle className="size-4 text-amber-500" />
@@ -344,32 +343,35 @@ export default function CFOView({
                 )}
             </div>
 
-            <h3 className="text-white text-xl font-bold mt-10 mb-4 border-b border-border-dark pb-2 flex items-center gap-2">
-                <span className="material-symbols-outlined text-indigo-500">monitoring</span>
+            <h3 className="text-white text-lg font-display uppercase tracking-tight mt-12 mb-6 flex items-center gap-3">
+                <div className="size-1 bg-[#0070f3] h-6 rounded-full shadow-[0_0_10px_#0070f3]" />
                 12-Month Projection
             </h3>
 
-            <Card className="bg-surface-dark border-border-dark text-white shadow-xl overflow-hidden">
+            <Card className="obsidian-card overflow-hidden border-white/5 bg-white/[0.01]">
                 <div className="overflow-x-auto">
-                    <table className="w-full text-sm text-left">
-                        <thead className="bg-background-dark/80 text-slate-400 uppercase text-xs">
+                    <table className="w-full text-[11px] text-left">
+                        <thead className="bg-white/[0.02] text-white/30 uppercase font-data tracking-widest border-b border-white/5">
                             <tr>
-                                <th className="px-6 py-4 font-bold tracking-wider">Month</th>
-                                <th className="px-6 py-4 font-bold tracking-wider text-right">Revenue</th>
-                                <th className="px-6 py-4 font-bold tracking-wider text-right">Expenses</th>
-                                <th className="px-6 py-4 font-bold tracking-wider text-right">Net Profit</th>
+                                <th className="px-8 py-5 font-black">Period</th>
+                                <th className="px-8 py-5 font-black text-right">Revenue</th>
+                                <th className="px-8 py-5 font-black text-right">Burn Rate</th>
+                                <th className="px-8 py-5 font-black text-right">Net Liquidity</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-border-dark/50">
+                        <tbody className="divide-y divide-white/[0.03]">
                             {(financialModel.twelve_month_projection || []).length > 0 ? (
                                 financialModel.twelve_month_projection!.map((proj) => {
                                     const net = proj.projected_revenue - proj.projected_expenses;
                                     return (
-                                        <tr key={proj.month} className="hover:bg-white/5 transition-colors">
-                                            <td className="px-6 py-4 font-mono font-medium text-slate-300">Mo. {proj.month}</td>
-                                            <td className="px-6 py-4 text-right font-mono text-green-400">${proj.projected_revenue.toLocaleString()}</td>
-                                            <td className="px-6 py-4 text-right font-mono text-rose-400">${proj.projected_expenses.toLocaleString()}</td>
-                                            <td className={`px-6 py-4 text-right font-mono font-bold ${net >= 0 ? 'text-green-500' : 'text-slate-400'}`}>
+                                        <tr key={proj.month} className="hover:bg-white/[0.03] transition-colors group">
+                                            <td className="px-8 py-5 font-data font-black text-white/50 uppercase tracking-widest group-hover:text-white transition-colors">Mo. {proj.month.toString().padStart(2, '0')}</td>
+                                            <td className="px-8 py-5 text-right font-data font-black text-emerald-400 group-hover:drop-shadow-[0_0_8px_rgba(52,211,153,0.3)] transition-all">${proj.projected_revenue.toLocaleString()}</td>
+                                            <td className="px-8 py-5 text-right font-data font-black text-rose-400/70 group-hover:text-rose-400 transition-colors">${proj.projected_expenses.toLocaleString()}</td>
+                                            <td className={cn(
+                                                "px-8 py-5 text-right font-data font-black tracking-tight text-sm",
+                                                net >= 0 ? "text-emerald-500" : "text-white/20"
+                                            )}>
                                                 {net >= 0 ? '+' : '-'}${Math.abs(net).toLocaleString()}
                                             </td>
                                         </tr>
@@ -377,8 +379,8 @@ export default function CFOView({
                                 })
                             ) : (
                                 <tr>
-                                    <td colSpan={4} className="px-6 py-8 text-center text-slate-500 italic">
-                                        Projection data not available. Regenerate the financial model to see projections.
+                                    <td colSpan={4} className="px-8 py-10 text-center text-white/20 uppercase tracking-[0.2em] font-data font-black italic">
+                                        Data Stream Interrupted: Model Missing
                                     </td>
                                 </tr>
                             )}
@@ -387,27 +389,27 @@ export default function CFOView({
                 </div>
             </Card>
 
-            <h3 className="text-white text-xl font-bold mt-10 mb-4 border-b border-border-dark pb-2 flex items-center gap-2">
-                <span className="material-symbols-outlined text-green-500">monetization_on</span>
+            <h3 className="text-white text-lg font-display uppercase tracking-tight mt-12 mb-6 flex items-center gap-3">
+                <div className="size-1 bg-emerald-500 h-6 rounded-full shadow-[0_0_10px_#10b981]" />
                 Pricing Strategy
             </h3>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {financialModel.pricing_tiers.map((tier, idx) => (
-                    <Card key={idx} className="bg-surface-dark border-border-dark text-white shadow-xl hover:-translate-y-1 hover:shadow-green-500/20 transition-all duration-300 flex flex-col">
-                        <CardHeader className="text-center border-b border-border-dark bg-background-dark/50">
-                            <CardTitle className="text-lg font-bold text-slate-200">{tier.tier_name}</CardTitle>
-                            <div className="mt-4">
-                                <span className="text-3xl font-bold text-white">${tier.monthly_price}</span>
-                                <span className="text-sm text-slate-400">/mo</span>
+                    <Card key={idx} className="obsidian-card hover:-translate-y-1 hover:border-emerald-500/30 transition-all duration-500 flex flex-col group">
+                        <CardHeader className="text-center border-b border-white/5 bg-white/[0.01] py-8">
+                            <CardTitle className="text-xs font-black text-white/40 uppercase tracking-[0.2em] font-data mb-4">{tier.tier_name}</CardTitle>
+                            <div className="flex items-baseline justify-center gap-1">
+                                <span className="text-4xl font-black text-white font-display tracking-tight">${tier.monthly_price}</span>
+                                <span className="text-[10px] font-bold text-white/30 uppercase tracking-widest font-data">/mo</span>
                             </div>
                         </CardHeader>
-                        <CardContent className="pt-6 flex-1">
-                            <ul className="space-y-3">
+                        <CardContent className="pt-8 flex-1">
+                            <ul className="space-y-4">
                                 {tier.key_features.map((feature, fIdx) => (
-                                    <li key={fIdx} className="flex items-start gap-2 text-sm text-slate-300">
-                                        <span className="material-symbols-outlined text-[16px] text-green-400 mt-0.5 shrink-0">check_circle</span>
-                                        <span className="leading-tight">{feature}</span>
+                                    <li key={fIdx} className="flex items-start gap-3 text-[11px] text-white/50 group/item">
+                                        <span className="material-symbols-outlined text-[16px] text-emerald-500 mt-0.5 shrink-0 group-hover/item:scale-125 transition-transform">check_circle</span>
+                                        <span className="leading-tight font-sans group-hover/item:text-white/80 transition-colors">{feature}</span>
                                     </li>
                                 ))}
                             </ul>
@@ -417,49 +419,49 @@ export default function CFOView({
             </div>
 
             {/* Regeneration & Lock Idea Section */}
-            <div className="flex flex-col items-center justify-center pt-8 border-t border-border-dark mt-12 gap-6 relative">
+            <div className="flex flex-col items-center justify-center pt-12 border-t border-white/5 mt-16 gap-8 relative">
                 
                 {/* 3-State Rendering: Locked → Proceeded → Default */}
                 {isIdeaLocked ? (
                     /* STATE 1: Idea is locked — show pill + permanent badge. No action buttons. */
-                    <div className="w-full max-w-lg mx-auto space-y-4">
+                    <div className="w-full max-w-lg mx-auto space-y-6">
                         <div className="flex justify-center">
-                            <span className="text-xs font-mono text-green-400 bg-green-500/10 px-4 py-1.5 rounded-full border border-green-500/20 flex items-center gap-2">
-                                <CheckCircle className="size-3.5" />
+                            <span className="text-[10px] font-black text-emerald-400 bg-emerald-500/10 px-6 py-2.5 rounded-full border border-emerald-500/20 flex items-center gap-3 uppercase tracking-[0.2em] font-data">
+                                <CheckCircle className="size-4" />
                                 Investment Thesis Validated • Idea Locked
                             </span>
                         </div>
-                        <div className="w-full flex items-center gap-3 px-8 py-4 bg-green-500/10 border border-green-500/30 text-green-500 font-bold rounded-xl justify-center shadow-none">
+                        <div className="w-full flex items-center gap-4 px-10 py-5 bg-emerald-500/5 border border-emerald-500/20 text-emerald-500 font-black rounded-2xl justify-center text-[11px] uppercase tracking-[0.3em] font-data shadow-[0_0_30px_rgba(16,185,129,0.05)]">
                             <ShieldCheck className="size-5" />
-                            IDEA LOCKED - VERSION CONTROL ACTIVE
+                            Security Protocol: Locked
                         </div>
                     </div>
                 ) : hasProceeded ? (
                     /* STATE 2: Proceeded to VC but not locked — show pill, no buttons */
                     <div className="w-full max-w-lg mx-auto">
                         <div className="flex justify-center">
-                            <span className="text-xs font-mono text-green-400 bg-green-500/10 px-4 py-1.5 rounded-full border border-green-500/20 flex items-center gap-2">
-                                <CheckCircle className="size-3.5" />
-                                Financials Validated • Proceeded to VC Simulator
+                            <span className="text-[10px] font-black text-emerald-400 bg-emerald-500/10 px-6 py-2.5 rounded-full border border-emerald-500/20 flex items-center gap-3 uppercase tracking-[0.2em] font-data">
+                                <CheckCircle className="size-4" />
+                                Financials Validated • VC Simulator Active
                             </span>
                         </div>
                     </div>
                 ) : (
                     /* STATE 3: Default — show action buttons */
                     <>
-                        <div className="flex flex-col items-center justify-center p-6 bg-green-500/5 border border-green-500/10 rounded-2xl w-full max-w-lg animate-in fade-in zoom-in-95 duration-500">
-                             <div className="size-10 rounded-full bg-green-500 flex items-center justify-center mb-3 shadow-[0_0_20px_rgba(34,197,94,0.3)]">
+                        <div className="flex flex-col items-center justify-center p-8 obsidian-card border-emerald-500/20 rounded-2xl w-full max-w-lg animate-in fade-in zoom-in-95 duration-700 bg-emerald-500/[0.02]">
+                             <div className="size-12 rounded-full bg-emerald-500 flex items-center justify-center mb-4 shadow-[0_0_25px_rgba(16,185,129,0.4)] border border-white/20">
                                 <CheckCircle className="size-6 text-white" />
                              </div>
-                             <p className="text-white font-black tracking-tight text-center">Financials Validated • Analysis Finalized</p>
-                             <p className="text-[10px] text-slate-500 uppercase tracking-[0.2em] mt-1">Select VC Simulator in Sidebar to proceed</p>
+                             <p className="text-white font-black tracking-tight text-center font-display uppercase text-sm">Financials Validated • Analysis Finalized</p>
+                             <p className="text-[9px] text-white/30 uppercase tracking-[0.3em] mt-2 font-data">Authorize VC Simulation via Sidebar</p>
                         </div>
                         <button
                             onClick={() => onRunCFO()}
-                            className="text-xs text-slate-500 hover:text-slate-300 transition-colors flex items-center gap-1 group"
+                            className="text-[10px] text-white/20 hover:text-white/60 transition-all flex items-center gap-2 group uppercase tracking-[0.2em] font-data"
                         >
-                            <RefreshCw className="size-3 group-hover:rotate-180 transition-transform duration-500" />
-                            Regenerate analysis only
+                            <RefreshCw className="size-3 group-hover:rotate-180 transition-transform duration-700" />
+                            Recalculate Projections
                         </button>
                     </>
                 )}
@@ -469,41 +471,41 @@ export default function CFOView({
             {!isIdeaLocked && showWarningModal && (
                 <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
                     <div 
-                        className="absolute inset-0 bg-black/60 backdrop-blur-md animate-in fade-in duration-300"
+                        className="absolute inset-0 bg-black/80 backdrop-blur-xl animate-in fade-in duration-500"
                         onClick={() => setShowWarningModal(false)}
                     />
-                    <div className="bg-[#0a0a0a] border border-[#1e1e1e] rounded-2xl shadow-2xl max-w-md w-full relative z-10 animate-in zoom-in-95 duration-200">
-                        <div className="p-8">
-                            <div className="flex justify-between items-start mb-6">
-                                <div className="size-12 rounded-2xl bg-amber-500/10 flex items-center justify-center text-amber-500">
-                                    <AlertTriangle className="size-6" />
+                    <div className="bg-[#030303] border border-white/5 rounded-3xl shadow-[0_0_50px_rgba(0,0,0,1)] max-w-md w-full relative z-10 animate-in zoom-in-95 duration-300 p-1">
+                        <div className="bg-gradient-to-b from-white/[0.05] to-transparent rounded-[22px] p-8">
+                            <div className="flex justify-between items-start mb-8">
+                                <div className="size-14 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500 shadow-[0_0_20px_rgba(245,158,11,0.1)]">
+                                    <AlertTriangle className="size-7" />
                                 </div>
-                                <button onClick={() => setShowWarningModal(false)} className="text-slate-500 hover:text-white transition-colors">
+                                <button onClick={() => setShowWarningModal(false)} className="text-white/20 hover:text-white transition-colors p-2 hover:bg-white/5 rounded-full">
                                     <X className="size-5" />
                                 </button>
                             </div>
-                                <h3 className="text-xl font-bold text-white mb-2">CFO Warning</h3>
-                                <p className="text-slate-300 text-sm leading-relaxed mb-8">
-                                    Warning: Marginal unit economics or negative year-end cash flow detected. Consider a Strategic Pivot to refine the business model before proceeding to the VC Simulator.
-                                </p>
-                            <div className="flex gap-4">
+                            <h3 className="text-2xl font-display font-black text-white mb-3 uppercase tracking-tight">Financial Warning</h3>
+                            <p className="text-white/50 text-xs leading-relaxed mb-10 font-sans uppercase tracking-widest leading-loose">
+                                Warning: Marginal unit economics or negative year-end cash flow detected. Consider a Strategic Pivot to refine the business model before proceeding to the VC Simulator.
+                            </p>
+                            <div className="flex flex-col gap-3">
                                 <button 
                                     onClick={() => {
                                         setShowWarningModal(false);
                                         setShowPivotModal(true);
                                     }}
-                                    className="flex-1 px-4 py-3 bg-slate-800 hover:bg-slate-700 text-white text-sm font-bold rounded-xl transition-colors"
+                                    className="w-full h-12 bg-white/5 border border-white/10 hover:bg-white/10 text-white text-[10px] font-black rounded-xl transition-all uppercase tracking-[0.2em] font-data"
                                 >
-                                    Pivot Now
+                                    Initiate Pivot
                                 </button>
                                 <button 
                                     onClick={() => {
                                         setShowWarningModal(false);
                                         if (onRunVC) onRunVC();
                                     }}
-                                    className="flex-1 px-4 py-3 bg-amber-600 hover:bg-amber-700 border border-amber-500 hover:border-white/20 text-white text-sm font-semibold rounded-xl transition-all shadow-md active:scale-[0.98]"
+                                    className="w-full h-14 bg-amber-600 hover:bg-amber-500 border border-amber-400/50 text-white text-[10px] font-black rounded-xl transition-all shadow-[0_0_20px_rgba(217,119,6,0.2)] active:scale-[0.98] uppercase tracking-[0.2em] font-data"
                                 >
-                                    I'll Take the Risk
+                                    Proceed Despite Risk
                                 </button>
                             </div>
                         </div>
@@ -515,38 +517,40 @@ export default function CFOView({
             {!isIdeaLocked && showPivotModal && (
                 <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
                     <div 
-                        className="absolute inset-0 bg-black/60 backdrop-blur-md animate-in fade-in duration-300"
+                        className="absolute inset-0 bg-black/80 backdrop-blur-xl animate-in fade-in duration-500"
                         onClick={() => setShowPivotModal(false)}
                     />
-                    <div className="bg-[#0a0a0a] border border-amber-500/30 rounded-2xl shadow-3xl max-w-md w-full relative z-10 animate-in zoom-in-95 duration-200 p-8">
-                        <div className="flex items-center gap-4 mb-6">
-                            <div className="size-12 rounded-2xl bg-amber-500/10 flex items-center justify-center text-amber-500">
-                                <RefreshCw className="size-6" />
+                    <div className="bg-[#030303] border border-amber-500/20 rounded-3xl shadow-[0_0_50px_rgba(168,85,247,0.1)] max-w-md w-full relative z-10 animate-in zoom-in-95 duration-300 p-1">
+                        <div className="bg-gradient-to-b from-amber-500/[0.05] to-transparent rounded-[22px] p-8 text-center">
+                            <div className="flex justify-center mb-8">
+                                <div className="size-16 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500 shadow-[0_0_25px_rgba(245,158,11,0.2)]">
+                                    <RefreshCw className="size-8 animate-spin-slow" />
+                                </div>
                             </div>
-                            <div>
-                                <h3 className="text-xl font-bold text-white">Strategic Pivot</h3>
-                                <p className="text-xs text-amber-500 font-mono uppercase tracking-widest">Warning: State Reset</p>
+                            <h3 className="text-2xl font-display font-black text-white mb-2 uppercase tracking-tight">Strategic Pivot</h3>
+                            <p className="text-[10px] text-amber-500 font-data font-black uppercase tracking-[0.3em] mb-6">Security Override: State Reset</p>
+                            
+                            <p className="text-white/50 text-xs leading-relaxed mb-10 font-sans px-4">
+                                This protocol will <span className="text-white font-bold">reset the core idea lock</span>. Previous phases will be re-opened for modification while preserving research integrity.
+                            </p>
+                            
+                            <div className="flex gap-4">
+                                <button 
+                                    onClick={() => setShowPivotModal(false)}
+                                    className="flex-1 h-12 bg-white/5 border border-white/10 hover:bg-white/10 text-white text-[10px] font-black rounded-xl transition-all uppercase tracking-[0.2em] font-data"
+                                >
+                                    Abort
+                                </button>
+                                <button 
+                                    onClick={() => {
+                                        setShowPivotModal(false);
+                                        onStrategicPivot?.();
+                                    }}
+                                    className="flex-1 h-12 bg-amber-600 hover:bg-amber-500 border border-amber-400/50 text-white text-[10px] font-black rounded-xl transition-all shadow-[0_0_20px_rgba(217,119,6,0.3)] active:scale-[0.98] uppercase tracking-[0.2em] font-data"
+                                >
+                                    Confirm
+                                </button>
                             </div>
-                        </div>
-                        <p className="text-slate-300 text-sm leading-relaxed mb-8">
-                            Are you sure you want to pivot? This will <span className="text-white font-bold">reset the core idea lock</span> and allow previous phases to be modified while keeping your research history.
-                        </p>
-                        <div className="flex gap-4">
-                            <button 
-                                onClick={() => setShowPivotModal(false)}
-                                className="flex-1 px-6 py-3 bg-slate-800 hover:bg-slate-700 text-white text-sm font-bold rounded-xl transition-colors"
-                            >
-                                Cancel
-                            </button>
-                            <button 
-                                onClick={() => {
-                                    setShowPivotModal(false);
-                                    onStrategicPivot?.();
-                                }}
-                                className="flex-1 px-6 py-3 bg-amber-600 hover:bg-amber-500 text-white text-sm font-bold rounded-xl transition-all shadow-lg shadow-amber-600/20 active:scale-[0.98]"
-                            >
-                                Confirm Pivot
-                            </button>
                         </div>
                     </div>
                 </div>

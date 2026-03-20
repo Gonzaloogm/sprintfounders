@@ -47,7 +47,7 @@ export default function DashboardOverview({ workspace }: DashboardOverviewProps)
             <div className="max-w-6xl mx-auto space-y-8">
 
                 {/* Executive Header */}
-                <div className="bg-surface-dark/40 border border-white/5 backdrop-blur-md rounded-2xl p-10 shadow-2xl relative overflow-hidden group">
+                <div className="obsidian-card p-10 shadow-2xl relative overflow-hidden group">
                     <div className="absolute top-0 right-0 p-8 opacity-5 group-hover:opacity-10 transition-opacity">
                         <Activity className="size-48" />
                     </div>
@@ -101,7 +101,7 @@ export default function DashboardOverview({ workspace }: DashboardOverviewProps)
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-6 auto-rows-[240px]">
 
                     {/* Target ICP (Bento Large) */}
-                    <div className="md:col-span-12 lg:col-span-4 bg-surface-dark/40 border border-white/5 backdrop-blur-md rounded-2xl p-8 flex flex-col justify-between hover:border-primary-brand/40 transition-all duration-500 group relative overflow-hidden">
+                    <div className="md:col-span-12 lg:col-span-4 obsidian-card p-8 flex flex-col justify-between hover:border-primary-brand/40 transition-all duration-500 group relative overflow-hidden">
                         <div className="absolute top-0 right-0 p-4 opacity-[0.03] group-hover:opacity-[0.07] transition-opacity">
                             <Target className="size-24" />
                         </div>
@@ -126,7 +126,7 @@ export default function DashboardOverview({ workspace }: DashboardOverviewProps)
                     </div>
 
                     {/* Market Opportunity (Bento Wide) */}
-                    <div className="md:col-span-12 lg:col-span-5 bg-surface-dark/40 border border-white/5 backdrop-blur-md rounded-2xl p-8 flex flex-col justify-between hover:border-accent-cyan/40 transition-all duration-500 group relative overflow-hidden">
+                    <div className="md:col-span-12 lg:col-span-5 obsidian-card p-8 flex flex-col justify-between hover:border-accent-cyan/40 transition-all duration-500 group relative overflow-hidden">
                         <div className="absolute top-0 right-0 p-4 opacity-[0.03] group-hover:opacity-[0.07] transition-opacity">
                             <BarChart3 className="size-24" />
                         </div>
@@ -159,7 +159,7 @@ export default function DashboardOverview({ workspace }: DashboardOverviewProps)
                     </div>
 
                     {/* Competitive Stack (Bento Small) */}
-                    <div className="md:col-span-12 lg:col-span-3 bg-surface-dark/40 border border-white/5 backdrop-blur-md rounded-2xl p-8 flex flex-col hover:border-accent-purple/40 transition-all duration-500 group relative overflow-hidden">
+                    <div className="md:col-span-12 lg:col-span-3 obsidian-card p-8 flex flex-col hover:border-accent-purple/40 transition-all duration-500 group relative overflow-hidden">
                         <div className="flex items-center gap-3 mb-6 relative z-10">
                             <div className="p-2.5 bg-accent-purple/10 rounded-xl text-accent-purple border border-accent-purple/20">
                                 <ShieldCheck className="size-5" />
@@ -182,7 +182,7 @@ export default function DashboardOverview({ workspace }: DashboardOverviewProps)
                 </div>
 
                 {/* Venture Development Roadmap (Executive Rail) */}
-                <div className="bg-surface-dark/40 border border-white/5 backdrop-blur-md rounded-2xl p-10 relative overflow-hidden">
+                <div className="obsidian-card p-10 relative overflow-hidden">
                     <div className="flex items-center gap-3 mb-12 relative z-10">
                         <div className="size-2 bg-primary rounded-full animate-pulse" />
                         <h3 className="text-white font-black text-lg uppercase tracking-tight">Venture Development Roadmap</h3>
@@ -225,7 +225,7 @@ export default function DashboardOverview({ workspace }: DashboardOverviewProps)
                                         )}
 
                                         {/* State-Driven Tooltip */}
-                                        <div className="absolute -top-12 opacity-0 group-hover:opacity-100 transition-opacity bg-surface-dark/90 border border-white/10 text-white text-[10px] py-1 px-3 rounded shadow-2xl backdrop-blur-md whitespace-nowrap z-50 pointer-events-none">
+                                        <div className="absolute -top-12 opacity-0 group-hover:opacity-100 transition-opacity bg-black/95 border border-white/10 text-white text-[10px] py-1 px-3 rounded shadow-2xl backdrop-blur-md whitespace-nowrap z-50 pointer-events-none">
                                             {isCompleted ? `${phase.name} is completed.` : isActive ? `${phase.name} is unlocked and ready.` : `${phase.name} is locked.`}
                                         </div>
 
