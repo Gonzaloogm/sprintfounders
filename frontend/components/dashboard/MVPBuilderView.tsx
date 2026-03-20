@@ -58,7 +58,7 @@ export default function MVPBuilderView({
     if (progress < 100 && !hasResults) {
         return (
             <div className="w-full max-w-4xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                <Card className="glass-card border-white/5 text-white shadow-xl overflow-hidden relative group">
+                <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl border-white/5 text-white shadow-xl overflow-hidden relative group">
                     <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-amber-500/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                     <CardHeader className="pb-4">
                         <div className="flex items-center gap-3">
@@ -125,7 +125,7 @@ export default function MVPBuilderView({
                 </span>
             </div>
 
-            <Card className="glass-card border-white/5 text-white shadow-xl overflow-hidden relative group">
+            <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl border-white/5 text-white shadow-xl overflow-hidden relative group">
                 <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-amber-500/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                 <CardHeader className="pb-4">
                     <div className="flex items-center gap-3">

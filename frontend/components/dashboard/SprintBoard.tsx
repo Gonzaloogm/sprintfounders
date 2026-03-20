@@ -103,7 +103,7 @@ function ViabilityGate({
 
     return (
         <Card className={cn(
-            "obsidian-card text-white transition-all duration-500 animate-in fade-in slide-in-from-bottom-4 md:col-span-2",
+            "bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl text-white transition-all duration-500 animate-in fade-in slide-in-from-bottom-4 md:col-span-2",
             colorClasses.border
         )}>
             <CardHeader>
@@ -202,7 +202,7 @@ function ViabilityGate({
                 {/* Auto-Pivot CTA (Available for all levels) */}
                 <div className="pt-4 border-t border-white/5">
                     {refinedIdea ? (
-                        <div className="obsidian-card border-white/10 rounded-xl p-5 space-y-4 animate-in fade-in slide-in-from-top-4">
+                        <div className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl border-white/10 rounded-xl p-5 space-y-4 animate-in fade-in slide-in-from-top-4">
                             <div className="flex items-center gap-2 border-b border-white/5 pb-3 mb-2">
                                 <span className="material-symbols-outlined text-[#7928ca] text-[20px] shadow-[0_0_10px_rgba(121,40,202,0.3)]">auto_awesome</span>
                                 <h4 className="text-white font-black text-xs uppercase tracking-widest font-display">AI Strategic Pivot</h4>
@@ -658,7 +658,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                     <>
                         {/* THE PERSISTENT VIABILITY CARD (CONTEXTUAL) */}
                         <div className="flex justify-end mb-6">
-                            <div className="obsidian-card rounded-2xl px-6 py-4 flex items-center gap-8 animate-in fade-in slide-in-from-top-2 duration-700">
+                            <div className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl rounded-2xl px-6 py-4 flex items-center gap-8 animate-in fade-in slide-in-from-top-2 duration-700">
                                 <div className="flex flex-col">
                                     <span className="text-[9px] font-black text-white/30 uppercase tracking-[0.2em] mb-2 font-data">Concept Viability</span>
                                     <div className="flex items-baseline gap-2">
@@ -684,7 +684,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
                             {/* ICP Card */}
-                            <Card className="obsidian-card hover:border-[#0070f3]/30 transition-all duration-500 group">
+                            <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl hover:border-[#0070f3]/30 transition-all duration-500 group">
                                 <CardHeader>
                                     <div className="flex items-center gap-2 mb-2">
                                         <div className="size-8 rounded bg-primary/20 flex items-center justify-center text-primary">
@@ -714,7 +714,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                             </Card>
 
                             {/* Market Size Card */}
-                            <Card className="obsidian-card hover:border-[#0070f3]/30 transition-all duration-500 group">
+                            <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl hover:border-[#0070f3]/30 transition-all duration-500 group">
                                 <CardHeader>
                                     <div className="flex items-center gap-2 mb-2">
                                         <div className="size-8 rounded bg-[#0070f3]/10 flex items-center justify-center text-[#0070f3] border border-[#0070f3]/20">
@@ -744,7 +744,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                             </Card>
 
                             {/* Competitors Card */}
-                            <Card className="obsidian-card hover:border-[#7928ca]/30 transition-all duration-500 group md:col-span-2">
+                            <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl hover:border-[#7928ca]/30 transition-all duration-500 group md:col-span-2">
                                 <CardHeader>
                                     <div className="flex items-center gap-2 mb-2">
                                         <div className="size-8 rounded bg-[#7928ca]/10 flex items-center justify-center text-[#7928ca] border border-[#7928ca]/20">
@@ -756,7 +756,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                                 <CardContent>
                                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                         {marketResearch?.competitors?.map((comp: any, idx: number) => (
-                                            <div key={idx} className="obsidian-card p-4 rounded-xl border border-white/5 bg-white/[0.01]">
+                                            <div key={idx} className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl p-4 rounded-xl border border-white/5 bg-white/[0.01]">
                                                 <h4 className="font-extrabold text-white text-sm mb-2 font-display uppercase tracking-tight">{comp.name}</h4>
                                                 <p className="text-[10px] text-white/50 font-data"><span className="text-red-400/80 font-black uppercase tracking-widest mr-1">Weakness:</span> {comp.weakness}</p>
                                             </div>
@@ -766,7 +766,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                             </Card>
 
                             {/* Strategic Differentiators Card */}
-                            <Card className="obsidian-card hover:border-emerald-500/30 transition-all duration-500 group md:col-span-2">
+                            <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl hover:border-emerald-500/30 transition-all duration-500 group md:col-span-2">
                                 <CardHeader>
                                     <div className="flex items-center gap-2 mb-2">
                                         <div className="size-8 rounded bg-emerald-500/10 flex items-center justify-center text-emerald-500 border border-emerald-500/20">
@@ -788,7 +788,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                             </Card>
 
                             {/* Market Analysis Card */}
-                            <Card className="obsidian-card border-blue-500/10 hover:border-blue-500/30 transition-all duration-500 group relative overflow-hidden">
+                            <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl border-blue-500/10 hover:border-blue-500/30 transition-all duration-500 group relative overflow-hidden">
                                 <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/5 blur-[80px] -mr-16 -mt-16 group-hover:bg-blue-500/10 transition-all" />
                                 <CardHeader>
                                     <div className="flex items-center gap-3 mb-2">
@@ -815,7 +815,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                             </Card>
 
                             {/* Technical Barriers Card */}
-                            <Card className="obsidian-card border-amber-500/10 hover:border-amber-500/30 transition-all duration-500 group relative overflow-hidden">
+                            <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl border-amber-500/10 hover:border-amber-500/30 transition-all duration-500 group relative overflow-hidden">
                                 <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/5 blur-[80px] -mr-16 -mt-16 group-hover:bg-amber-500/10 transition-all" />
                                 <CardHeader>
                                     <div className="flex items-center gap-3 mb-2">
@@ -844,7 +844,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                             </Card>
 
                             {/* Regulatory Landscape Card */}
-                            <Card className="obsidian-card border-cyan-500/10 hover:border-cyan-500/30 transition-all duration-500 group relative overflow-hidden">
+                            <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl border-cyan-500/10 hover:border-cyan-500/30 transition-all duration-500 group relative overflow-hidden">
                                 <div className="absolute top-0 right-0 w-32 h-32 bg-cyan-500/5 blur-[80px] -mr-16 -mt-16 group-hover:bg-cyan-500/10 transition-all" />
                                 <CardHeader>
                                     <div className="flex items-center gap-3 mb-2">
@@ -873,7 +873,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                             </Card>
 
                             {/* Global Trends Card */}
-                            <Card className="obsidian-card border-indigo-500/10 hover:border-indigo-500/30 transition-all duration-500 group relative overflow-hidden md:col-span-2">
+                            <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl border-indigo-500/10 hover:border-indigo-500/30 transition-all duration-500 group relative overflow-hidden md:col-span-2">
                                 <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/5 blur-[80px] -mr-16 -mt-16 group-hover:bg-indigo-500/10 transition-all" />
                                 <CardHeader>
                                     <div className="flex items-center gap-3 mb-2">

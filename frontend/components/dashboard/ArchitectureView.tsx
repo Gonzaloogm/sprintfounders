@@ -117,7 +117,7 @@ export default function ArchitectureView({
                 <div className="space-y-6 flex flex-col">
                     
                     {/* Core Stack Selection */}
-                    <Card className="glass-card border-white/5 text-white shadow-xl relative overflow-hidden inner-glow">
+                    <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl border-white/5 text-white shadow-xl relative overflow-hidden inner-glow">
                         <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
                             <Layers className="size-20" />
                         </div>
@@ -141,7 +141,7 @@ export default function ArchitectureView({
                     </Card>
 
                     {/* Data Flow / MVP Scope */}
-                    <Card className="glass-card border-white/5 text-white shadow-xl relative overflow-hidden flex-1 inner-glow">
+                    <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl border-white/5 text-white shadow-xl relative overflow-hidden flex-1 inner-glow">
                         <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
                             <Network className="size-20" />
                         </div>
@@ -175,7 +175,7 @@ export default function ArchitectureView({
                     </Card>
 
                     {/* Infrastructure & Roadmap */}
-                    <Card className="glass-card border-white/5 text-white shadow-xl relative overflow-hidden inner-glow">
+                    <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl border-white/5 text-white shadow-xl relative overflow-hidden inner-glow">
                         <CardHeader>
                             <div className="flex items-center gap-2 mb-2">
                                 <div className="size-8 rounded bg-emerald-500/20 flex items-center justify-center text-emerald-500 inner-glow">
@@ -205,7 +205,7 @@ export default function ArchitectureView({
 
                 {/* RIGHT COLUMN: Interactive Schema Viewer */}
                 <div className="space-y-6 flex flex-col h-full">
-                    <Card className="glass-card border-white/5 text-white shadow-xl flex-1 flex flex-col min-h-[500px] inner-glow">
+                    <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl border-white/5 text-white shadow-xl flex-1 flex flex-col min-h-[500px] inner-glow">
                         <CardHeader className="border-b border-white/5 bg-white/5">
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-2">

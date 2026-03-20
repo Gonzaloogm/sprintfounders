@@ -57,7 +57,7 @@ export default function VCView({
     if (!hasMarketResearch) {
         return (
             <div className="w-full space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                <Card className="obsidian-card overflow-hidden relative group border-rose-500/[0.05]">
+                <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl overflow-hidden relative group border-rose-500/[0.05]">
                     <div className="absolute top-0 left-0 w-full h-0.5 bg-gradient-to-r from-transparent via-rose-500/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                     <CardHeader className="pb-6">
                         <div className="flex items-center gap-4">
@@ -255,7 +255,7 @@ export default function VCView({
             <div className="grid grid-cols-1 gap-6">
 
                 {/* VC Score */}
-                <Card className="obsidian-card bg-white/[0.01] hover:border-emerald-500/20 transition-all duration-700">
+                <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl bg-white/[0.01] hover:border-emerald-500/20 transition-all duration-700">
                     <CardContent className="p-10 flex flex-col items-center justify-center text-center">
                         <h4 className="text-[10px] font-black text-white/30 uppercase tracking-[0.3em] font-data mb-4">Funding Probability</h4>
                         <div className={cn(
@@ -268,7 +268,7 @@ export default function VCView({
                 </Card>
 
                 {/* The Bear Case (Ruthless) */}
-                <Card className="obsidian-card border-rose-500/10 hover:border-rose-500/30 transition-all duration-500 group relative overflow-hidden">
+                <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl border-rose-500/10 hover:border-rose-500/30 transition-all duration-500 group relative overflow-hidden">
                     <div className="absolute top-0 right-0 w-32 h-32 bg-rose-500/5 blur-[80px] -mr-16 -mt-16 group-hover:bg-rose-500/10 transition-all" />
                     <CardHeader>
                         <div className="flex items-center gap-3 mb-2">
@@ -300,7 +300,7 @@ export default function VCView({
                 </Card>
 
                 {/* The Bull Case */}
-                <Card className="obsidian-card border-emerald-500/10 hover:border-emerald-500/30 transition-all duration-500 group relative overflow-hidden">
+                <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl border-emerald-500/10 hover:border-emerald-500/30 transition-all duration-500 group relative overflow-hidden">
                     <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/5 blur-[80px] -mr-16 -mt-16 group-hover:bg-emerald-500/10 transition-all" />
                     <CardHeader>
                         <div className="flex items-center gap-3 mb-2">
@@ -332,7 +332,7 @@ export default function VCView({
                 </Card>
                 {/* Exit Strategy */}
                 {vcAnalysis?.exit_strategy_scenarios && (
-                    <Card className="obsidian-card border-purple-500/10 hover:border-purple-500/30 transition-all duration-500 group relative overflow-hidden">
+                    <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl border-purple-500/10 hover:border-purple-500/30 transition-all duration-500 group relative overflow-hidden">
                         <div className="absolute top-0 right-0 w-32 h-32 bg-purple-500/5 blur-[80px] -mr-16 -mt-16 group-hover:bg-purple-500/10 transition-all" />
                         <CardHeader>
                             <div className="flex items-center gap-3 mb-2">
@@ -365,7 +365,7 @@ export default function VCView({
                 )}
                  {/* Syndication Potential */}
                 {vcAnalysis?.syndication_potential && (
-                    <Card className="obsidian-card border-cyan-500/10 hover:border-cyan-500/30 transition-all duration-500 group relative overflow-hidden">
+                    <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl border-cyan-500/10 hover:border-cyan-500/30 transition-all duration-500 group relative overflow-hidden">
                         <div className="absolute top-0 right-0 w-32 h-32 bg-cyan-500/5 blur-[80px] -mr-16 -mt-16 group-hover:bg-cyan-500/10 transition-all" />
                         <CardHeader>
                             <div className="flex items-center gap-3 mb-2">
@@ -399,7 +399,7 @@ export default function VCView({
 
                 {/* Due Diligence Risks */}
                 {vcAnalysis?.due_diligence_risks && (
-                    <Card className="obsidian-card border-pink-500/10 hover:border-pink-500/30 transition-all duration-500 group relative overflow-hidden">
+                    <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl border-pink-500/10 hover:border-pink-500/30 transition-all duration-500 group relative overflow-hidden">
                         <div className="absolute top-0 right-0 w-32 h-32 bg-pink-500/5 blur-[80px] -mr-16 -mt-16 group-hover:bg-pink-500/10 transition-all" />
                         <CardHeader>
                             <div className="flex items-center gap-3 mb-2">
@@ -432,7 +432,7 @@ export default function VCView({
                 )}
 
                 {/* Critical Questions */}
-                <Card className="obsidian-card border-orange-500/10 hover:border-orange-500/30 transition-all duration-500 group relative overflow-hidden">
+                <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl border-orange-500/10 hover:border-orange-500/30 transition-all duration-500 group relative overflow-hidden">
                     <CardHeader>
                         <div className="flex items-center gap-3 mb-2">
                             <div className="size-8 rounded bg-orange-500/10 flex items-center justify-center text-orange-500 border border-orange-500/20">

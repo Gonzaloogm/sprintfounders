@@ -6,10 +6,12 @@ import { Palette, Type, Layout, Terminal, Sparkles, RefreshCw, LockKeyhole } fro
 
 interface UIUXDesign {
     theme_name: string;
+    concept: string;
     color_palette: Record<string, string>;
     typography: Record<string, string>;
-    component_style: Record<string, string>;
-    layout_rules: string;
+    component_specs: Record<string, string>;
+    tailwind_tokens: Record<string, any>;
+    layout_rules: any;
 }
 
 interface UIUXMasterViewProps {
@@ -42,7 +44,7 @@ export default function UIUXMasterView({ uiUXDesign, productArchitecture, isUIUX
     if (progress < 100) {
         return (
             <div className="w-full max-w-4xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                <Card className="glass-card border-white/5 backdrop-blur-md text-white shadow-2xl overflow-hidden relative group inner-glow">
+                <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl border-white/5 backdrop-blur-md text-white shadow-2xl overflow-hidden relative group inner-glow">
                     <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-primary-brand/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                     <CardHeader className="pb-4">
                         <div className="flex items-center gap-3">
@@ -99,7 +101,7 @@ export default function UIUXMasterView({ uiUXDesign, productArchitecture, isUIUX
     if (!uiUXDesign) {
         return (
             <div className="max-w-4xl mx-auto w-full py-12">
-                <Card className="glass-card border-white/5 text-white shadow-2xl relative overflow-hidden inner-glow">
+                <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl border-white/5 text-white shadow-2xl relative overflow-hidden inner-glow">
                     <div className="absolute top-0 right-0 p-8 opacity-5">
                         <Palette className="size-32" />
                     </div>
@@ -161,7 +163,9 @@ export default function UIUXMasterView({ uiUXDesign, productArchitecture, isUIUX
                         <h2 className="text-white text-3xl font-black tracking-tighter capitalize">{uiUXDesign.theme_name}</h2>
                     </div>
                     <p className="text-slate-400 text-sm italic pr-4 border-l-2 border-primary-brand/40 pl-3 leading-relaxed">
-                        {uiUXDesign.layout_rules}
+                        {typeof uiUXDesign.layout_rules === 'string' 
+                          ? uiUXDesign.layout_rules 
+                          : uiUXDesign.layout_rules?.description || JSON.stringify(uiUXDesign.layout_rules)}
                     </p>
                 </div>
                 <button
@@ -176,7 +180,7 @@ export default function UIUXMasterView({ uiUXDesign, productArchitecture, isUIUX
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {/* Color Palette */}
-                <Card className="glass-card border-white/5 md:col-span-2 overflow-hidden group inner-glow shadow-2xl">
+                <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl border-white/5 md:col-span-2 overflow-hidden group inner-glow shadow-2xl">
                     <CardHeader className="border-b border-white/5 bg-white/5">
                         <div className="flex items-center gap-2">
                             <Palette className="size-4 text-primary-brand" />
@@ -202,7 +206,7 @@ export default function UIUXMasterView({ uiUXDesign, productArchitecture, isUIUX
                 </Card>
 
                 {/* Typography */}
-                <Card className="glass-card border-white/5 inner-glow shadow-2xl">
+                <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl border-white/5 inner-glow shadow-2xl">
                     <CardHeader className="border-b border-white/5 bg-white/5">
                         <div className="flex items-center gap-2">
                             <Type className="size-4 text-primary-brand" />
@@ -226,7 +230,7 @@ export default function UIUXMasterView({ uiUXDesign, productArchitecture, isUIUX
                 </Card>
 
                 {/* Component Previews */}
-                <Card className="glass-card border-white/5 md:col-span-3 inner-glow shadow-2xl">
+                <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl border-white/5 md:col-span-3 inner-glow shadow-2xl">
                     <CardHeader className="border-b border-white/5 bg-white/5">
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
@@ -241,13 +245,13 @@ export default function UIUXMasterView({ uiUXDesign, productArchitecture, isUIUX
                             <div className="space-y-6">
                                 <div>
                                     <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-3">Primary Action</p>
-                                    <button className={`${uiUXDesign.component_style.primary_button_classes} inner-glow shadow-xl`}>
+                                    <button className={`${uiUXDesign.component_specs?.primary_button || uiUXDesign.component_specs?.primary_button_classes} inner-glow shadow-xl`}>
                                         Primary Button
                                     </button>
                                 </div>
                                 <div>
                                     <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-3">Secondary Action</p>
-                                    <button className={`${uiUXDesign.component_style.secondary_button_classes} inner-glow shadow-lg`}>
+                                    <button className={`${uiUXDesign.component_specs?.secondary_button || uiUXDesign.component_specs?.secondary_button_classes} inner-glow shadow-lg`}>
                                         Secondary Button
                                     </button>
                                 </div>
@@ -257,7 +261,7 @@ export default function UIUXMasterView({ uiUXDesign, productArchitecture, isUIUX
                                     <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-3">Form Inputs</p>
                                     <input
                                         type="text"
-                                        className={`${uiUXDesign.component_style.input_classes} inner-glow`}
+                                        className={`${uiUXDesign.component_specs?.input || uiUXDesign.component_specs?.input_classes} inner-glow`}
                                         placeholder="Example input field..."
                                         readOnly
                                         style={{
@@ -269,7 +273,7 @@ export default function UIUXMasterView({ uiUXDesign, productArchitecture, isUIUX
                                     />
                                 </div>
                                 <div
-                                    className={`${uiUXDesign.component_style.card_classes} inner-glow border border-white/5 shadow-2xl`}
+                                    className={`${uiUXDesign.component_specs?.card || uiUXDesign.component_specs?.card_classes} inner-glow border border-white/5 shadow-2xl`}
                                     style={{
                                         backgroundColor: '#16161a',
                                         color: uiUXDesign.color_palette.text

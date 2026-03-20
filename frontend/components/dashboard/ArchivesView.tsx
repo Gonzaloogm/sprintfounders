@@ -176,7 +176,7 @@ export const ArchivesView = ({
                                             </div>
 
                                             {/* Main Iteration Card */}
-                                            <div className="obsidian-card border-white/5 rounded-2xl p-8 shadow-2xl relative overflow-hidden group-hover/iteration:border-white/10 transition-all">
+                                            <div className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl border-white/5 rounded-2xl p-8 shadow-2xl relative overflow-hidden group-hover/iteration:border-white/10 transition-all">
                                                 <div className="space-y-8">
                                                     {/* The Vision */}
                                                     <div className="space-y-4">
@@ -307,7 +307,7 @@ export const ArchivesView = ({
                                                 </div>
 
                                                 {/* Translucent Card */}
-                                                <div className="obsidian-card border-white/5 rounded-2xl p-6 shadow-2xl relative overflow-hidden group-hover/pulse:border-emerald-500/20 transition-all">
+                                                <div className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl border-white/5 rounded-2xl p-6 shadow-2xl relative overflow-hidden group-hover/pulse:border-emerald-500/20 transition-all">
                                                     <div className="absolute top-0 right-0 p-6 opacity-5">
                                                         <Terminal className="size-20" />
                                                     </div>

@@ -190,7 +190,7 @@ export default function CFOView({
                 )}
             </div>
 
-            <Card className="obsidian-card hover:border-emerald-500/30 transition-all duration-500 group">
+            <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl hover:border-emerald-500/30 transition-all duration-500 group">
                 <CardHeader>
                     <div className="flex items-center gap-2 mb-2">
                         <div className="size-8 rounded bg-emerald-500/10 flex items-center justify-center text-emerald-500 border border-emerald-500/20">
@@ -216,7 +216,7 @@ export default function CFOView({
             </Card>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <Card className="obsidian-card hover:border-blue-500/30 transition-all duration-500 group">
+                <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl hover:border-blue-500/30 transition-all duration-500 group">
                     <CardHeader>
                         <div className="flex items-center gap-2 mb-2">
                             <div className="size-8 rounded bg-blue-500/10 flex items-center justify-center text-blue-500 border border-blue-500/20">
@@ -237,7 +237,7 @@ export default function CFOView({
                     </CardContent>
                 </Card>
 
-                <Card className="obsidian-card hover:border-[#7928ca]/30 transition-all duration-500 group">
+                <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl hover:border-[#7928ca]/30 transition-all duration-500 group">
                     <CardHeader>
                         <div className="flex items-center gap-2 mb-2">
                             <div className="size-8 rounded bg-[#7928ca]/10 flex items-center justify-center text-[#7928ca] border border-[#7928ca]/20">
@@ -258,7 +258,7 @@ export default function CFOView({
                     </CardContent>
                 </Card>
 
-                <Card className="obsidian-card hover:border-amber-500/30 transition-all duration-500 group">
+                <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl hover:border-amber-500/30 transition-all duration-500 group">
                     <CardHeader>
                         <div className="flex items-center gap-2 mb-2">
                             <div className="size-8 rounded bg-amber-500/10 flex items-center justify-center text-amber-500 border border-amber-500/20">
@@ -291,7 +291,7 @@ export default function CFOView({
                     </CardContent>
                 </Card>
 
-                <Card className="obsidian-card hover:border-rose-500/30 transition-all duration-500 group">
+                <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl hover:border-rose-500/30 transition-all duration-500 group">
                     <CardHeader>
                         <div className="flex items-center gap-2 mb-2">
                             <div className="size-8 rounded bg-rose-500/10 flex items-center justify-center text-rose-500 border border-rose-500/20">
@@ -348,7 +348,7 @@ export default function CFOView({
                 12-Month Projection
             </h3>
 
-            <Card className="obsidian-card overflow-hidden border-white/5 bg-white/[0.01]">
+            <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl overflow-hidden border-white/5 bg-white/[0.01]">
                 <div className="overflow-x-auto">
                     <table className="w-full text-[11px] text-left">
                         <thead className="bg-white/[0.02] text-white/30 uppercase font-data tracking-widest border-b border-white/5">
@@ -396,7 +396,7 @@ export default function CFOView({
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {financialModel.pricing_tiers.map((tier, idx) => (
-                    <Card key={idx} className="obsidian-card hover:-translate-y-1 hover:border-emerald-500/30 transition-all duration-500 flex flex-col group">
+                    <Card key={idx} className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl hover:-translate-y-1 hover:border-emerald-500/30 transition-all duration-500 flex flex-col group">
                         <CardHeader className="text-center border-b border-white/5 bg-white/[0.01] py-8">
                             <CardTitle className="text-xs font-black text-white/40 uppercase tracking-[0.2em] font-data mb-4">{tier.tier_name}</CardTitle>
                             <div className="flex items-baseline justify-center gap-1">
@@ -449,7 +449,7 @@ export default function CFOView({
                 ) : (
                     /* STATE 3: Default — show action buttons */
                     <>
-                        <div className="flex flex-col items-center justify-center p-8 obsidian-card border-emerald-500/20 rounded-2xl w-full max-w-lg animate-in fade-in zoom-in-95 duration-700 bg-emerald-500/[0.02]">
+                        <div className="flex flex-col items-center justify-center p-8 bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl border-emerald-500/20 rounded-2xl w-full max-w-lg animate-in fade-in zoom-in-95 duration-700 bg-emerald-500/[0.02]">
                              <div className="size-12 rounded-full bg-emerald-500 flex items-center justify-center mb-4 shadow-[0_0_25px_rgba(16,185,129,0.4)] border border-white/20">
                                 <CheckCircle className="size-6 text-white" />
                              </div>
