@@ -602,37 +602,13 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
         <main className="flex-1 flex flex-col bg-transparent relative min-h-0">
             <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none" />
 
-            {/* Global Agent Header: Pinned Metrics */}
-            {hasViability && (
-                <div className="flex items-center justify-between px-6 py-4 border-b border-white/5 bg-[#16161a]/40 backdrop-blur-xl z-20 shrink-0">
-                    <div className="flex flex-col">
-                        <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest leading-none mb-1">Active Concept Phase</span>
-                        <h2 className="text-white text-lg font-extrabold tracking-tight">{activeAgentName}</h2>
-                    </div>
-
-                    {/* Viability Score Card: Permanent & Elegant */}
-                    <div className="bg-[#16161a] border border-white/5 rounded-xl px-4 py-2 shadow-2xl flex items-center gap-4 animate-in fade-in slide-in-from-right-4 duration-700 inner-glow">
-                        <div className="flex flex-col">
-                            <span className="text-[8px] font-black text-slate-500 uppercase tracking-widest leading-none mb-1">Viability Score</span>
-                            <div className="flex items-end gap-1">
-                                <span className="text-lg font-black text-white leading-none tracking-tighter">{marketResearch.viability_score}</span>
-                                <span className="text-[9px] font-bold text-slate-600 mb-0.5">/100</span>
-                            </div>
-                        </div>
-                        <div className="h-6 w-px bg-white/5" />
-                        <div className="flex flex-col">
-                            <span className="text-[8px] font-black text-slate-500 uppercase tracking-widest leading-none mb-1 text-right">Status</span>
-                            <span className={cn(
-                                "text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded",
-                                marketResearch.viability_level === "High" ? "bg-green-500/10 text-green-400" :
-                                marketResearch.viability_level === "Moderate" ? "bg-amber-500/10 text-amber-400" : "bg-red-500/10 text-red-400"
-                            )}>
-                                {marketResearch.viability_level}
-                            </span>
-                        </div>
-                    </div>
+            {/* Global Agent Header: Pinned Title (Simplified) */}
+            <div className="flex items-center justify-between px-6 py-4 border-b border-white/5 bg-[#16161a]/40 backdrop-blur-xl z-20 shrink-0">
+                <div className="flex flex-col">
+                    <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest leading-none mb-1">Active Concept Phase</span>
+                    <h2 className="text-white text-lg font-extrabold tracking-tight">{activeAgentName}</h2>
                 </div>
-            )}
+            </div>
 
             {/* Content Area */}
             <div className={`flex-1 overflow-y-auto px-6 pt-6 ${(marketResearch?.icp || isIdeaLocked) ? 'pb-16' : 'pb-24'} space-y-6 flex flex-col relative w-full custom-scrollbar`}>
@@ -663,6 +639,30 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                     </div>
                 ) : activeAgentName === "Market Research" ? (
                     <>
+                        {/* THE PERSISTENT VIABILITY CARD (CONTEXTUAL) */}
+                        <div className="flex justify-end mb-4">
+                            <div className="glass-card border border-white/10 rounded-2xl px-5 py-3 shadow-[0_0_30px_rgba(0,0,0,0.5)] flex items-center gap-6 animate-in fade-in slide-in-from-top-2 duration-700 inner-glow">
+                                <div className="flex flex-col">
+                                    <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest mb-1.5">Concept Viability</span>
+                                    <div className="flex items-baseline gap-1.5">
+                                        <span className="text-2xl font-black text-white tracking-tighter">{marketResearch.viability_score}</span>
+                                        <span className="text-[10px] font-bold text-slate-600">/100</span>
+                                    </div>
+                                </div>
+                                <div className="h-8 w-px bg-white/10" />
+                                <div className="flex flex-col items-end">
+                                    <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest mb-1.5">Market Status</span>
+                                    <span className={cn(
+                                        "text-[10px] font-black uppercase tracking-widest px-2 py-1 rounded-lg border",
+                                        marketResearch.viability_level === "High" ? "bg-green-500/10 text-green-400 border-green-500/20" :
+                                        marketResearch.viability_level === "Moderate" ? "bg-amber-500/10 text-amber-400 border-amber-500/20" : 
+                                        "bg-red-500/10 text-red-400 border-red-500/20"
+                                    )}>
+                                        {marketResearch.viability_level || 'ANALYZING'}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
                         {/* Market Research Header Removed (Globalized above) */}
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
