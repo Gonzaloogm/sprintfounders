@@ -1,2 +1,2 @@
-from app.models import Machine, TelemetryData
+from models import Machine, TelemetryData
 print("Success")

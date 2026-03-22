@@ -2,7 +2,7 @@ import uuid
 from sqlalchemy import Column, String, Float, DateTime, ForeignKey, Uuid
 from sqlalchemy.orm import relationship
 from datetime import datetime, timezone
-from app.database import Base
+from database import Base
 
 class Machine(Base):
     __tablename__ = "machines"

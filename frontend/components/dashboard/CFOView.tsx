@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import SmartAnalysisModal from "@/components/ui/SmartAnalysisModal";
 import { cn } from "@/lib/utils";
-import { FileText, ChevronRight, Lock, RefreshCw, AlertTriangle, X, ShieldCheck, BarChart3, Info, TrendingUp, CheckCircle } from "lucide-react";
+import { FileText, ChevronRight, Lock, RefreshCw, AlertTriangle, X, ShieldCheck, BarChart3, Info, TrendingUp, CheckCircle, RotateCw, Receipt, Wallet, ArrowUpRight, Users, PiggyBank, CheckCircle2, Zap, Crown, Gem } from "lucide-react";
 
 interface PricingTier {
     tier_name: string;
@@ -58,7 +58,19 @@ interface CFOViewProps {
     onRunVC?: () => void;
     onStrategicPivot?: () => void;
     hasProceeded?: boolean;
+    workspaceId: string;
 }
+
+const defaultFinancialModel: FinancialModel = {
+    cfo_summary: "Awaiting financial analysis. Run the CFO engine to generate revenue models and cost projections.",
+    pricing_tiers: [],
+    cost_estimates: { fixed_costs_monthly: 0, variable_costs_per_user: 0 },
+    break_even_metrics: { target_mrr: 0, customers_needed: 0 },
+    unit_economics: { estimated_cac: 0, estimated_ltv: 0 },
+    funding_requirements: { recommended_seed_round: 0, runway_months: 0 },
+    twelve_month_projection: [],
+    five_year_projection: []
+};
 
 export default function CFOView({ 
     financialModel, 
@@ -73,44 +85,33 @@ export default function CFOView({
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [showWarningModal, setShowWarningModal] = useState(false);
     const [showPivotModal, setShowPivotModal] = useState(false);
+    const [isSimulating, setIsSimulating] = useState(false);
 
-    if (!financialModel) {
-        return (
-            <div className="flex-1 flex flex-col items-center justify-center p-6 w-full relative z-20">
-                <div className="flex flex-col items-center max-w-lg text-center animate-in fade-in zoom-in-95 duration-500">
-                    <div className="size-16 rounded-2xl bg-white/[0.02] border border-white/5 backdrop-blur-md flex items-center justify-center mb-6 shadow-2xl group transition-all duration-500 hover:border-[#0070f3]/30">
-                        <span className="material-symbols-outlined text-[32px] text-[#0070f3] animate-pulse group-hover:scale-110 transition-transform">query_stats</span>
-                    </div>
-                    <h3 className="text-white text-xl font-display uppercase tracking-tight mb-3">Awaiting Financial Modeling</h3>
-                    <p className="text-white/40 text-[11px] max-w-sm text-center mb-8 uppercase tracking-widest font-data leading-relaxed">
-                        The Virtual CFO is ready to generate a strict financial model, pricing tiers, and break-even metrics for your SaaS.
-                    </p>
+    const handleRecalculate = async () => {
+        setIsSimulating(true);
+        try {
+            // 1. Clear current model
+            const patchRes = await fetch(`http://localhost:8000/api/v1/workspaces/${workspaceId}`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ financial_model: null })
+            });
+            
+            if (patchRes.ok) {
+                // 2. Re-trigger simulation
+                await onRunCFO();
+            } else {
+                console.error("Failed to clear financial model");
+            }
+        } catch (error) {
+            console.error("Error during recalculation:", error);
+        } finally {
+            setIsSimulating(false);
+        }
+    };
 
-                    {isCFOing ? (
-                        <button
-                            onClick={onStop}
-                            className="h-12 px-8 bg-red-600/10 border border-red-500/30 text-red-500 font-extrabold rounded-xl shadow-lg hover:bg-red-600 hover:text-white transition-all active:scale-[0.98] flex items-center gap-3 text-[10px] uppercase tracking-[0.2em] font-data"
-                        >
-                            <span className="material-symbols-outlined animate-spin text-[18px]">sync</span>
-                            Halt Simulation
-                        </button>
-                    ) : (
-                        <button
-                            onClick={onRunCFO}
-                            className="h-14 px-10 bg-[#0070f3]/10 border border-[#0070f3]/50 hover:bg-[#0070f3] text-[#0070f3] hover:text-white font-black rounded-xl shadow-xl hover:shadow-[#0070f3]/30 transition-all active:scale-[0.98] flex items-center gap-4 group relative overflow-hidden text-[10px] uppercase tracking-[0.2em] font-data"
-                        >
-                            <span className="material-symbols-outlined text-xl transition-transform group-hover:rotate-12">analytics</span>
-                            Run Financial Engine
-                        </button>
-                    )}
-
-                    <p className="text-[9px] text-white/20 mt-6 font-data uppercase tracking-widest">
-                        Model Integrity Check: PASSED
-                    </p>
-                </div>
-            </div>
-        );
-    }
+    const data = financialModel || defaultFinancialModel;
+    const isDataMissing = !financialModel;
 
     const getCFOFormattedContent = () => {
         if (!financialModel) return "";
@@ -144,12 +145,12 @@ export default function CFOView({
     };
 
     const handleLockAttempt = () => {
-        const projections = financialModel.twelve_month_projection || [];
+        const projections = data.twelve_month_projection || [];
         const lastMonth = projections[projections.length - 1];
         const isProfitableByYearEnd = lastMonth ? (lastMonth.projected_revenue > lastMonth.projected_expenses) : true;
         
-        const ltvCac = (financialModel.unit_economics?.estimated_ltv || 0) / (financialModel.unit_economics?.estimated_cac || 1);
-        const isUnitEconomicViable = financialModel.unit_economics ? ltvCac >= 3 : true;
+        const ltvCac = (data.unit_economics?.estimated_ltv || 0) / (data.unit_economics?.estimated_cac || 1);
+        const isUnitEconomicViable = data.unit_economics ? ltvCac >= 3 : true;
 
         if (!isProfitableByYearEnd || !isUnitEconomicViable) {
             setShowWarningModal(true);
@@ -166,7 +167,7 @@ export default function CFOView({
                 title="SaaS Financial Audit"
                 content={getCFOFormattedContent()}
                 icon={<BarChart3 className="size-6" />}
-                technicalData={financialModel}
+                technicalData={data}
                 subtitle="Chief Financial Officer Perspective"
                 showActions={!isIdeaLocked}
                 primaryActionLabel="PROCEED TO VC SIMULATOR"
@@ -177,15 +178,17 @@ export default function CFOView({
                 isCFO={true}
             />
 
+            {/* Removed the Pending Placeholder to show dashboard immediately */}
+
             <div className="flex justify-center mb-6">
                 {hasProceeded ? (
-                    <span className="text-[10px] font-black text-emerald-400 bg-emerald-500/10 px-5 py-2 rounded-full border border-emerald-500/20 flex items-center gap-2.5 uppercase tracking-[0.2em] font-data">
+                    <span className="text-[10px] font-black text-emerald-400 bg-emerald-500/10 px-5 py-2 rounded-full border border-emerald-500/20 flex items-center gap-2.5 uppercase tracking-[0.2em] font-data font-sans">
                         <CheckCircle className="size-3.5" />
                         Financials Validated • VC Pipeline Open
                     </span>
                 ) : (
-                    <span className="text-[10px] font-black text-amber-400 bg-amber-500/10 px-5 py-2 rounded-full border border-amber-500/20 uppercase tracking-[0.2em] font-data">
-                        Model Finalized
+                    <span className="text-[10px] font-black text-amber-400 bg-amber-500/10 px-5 py-2 rounded-full border border-amber-500/20 uppercase tracking-[0.2em] font-data font-sans">
+                        {isDataMissing ? "Structural Standby" : "Model Finalized"}
                     </span>
                 )}
             </div>
@@ -194,7 +197,7 @@ export default function CFOView({
                 <CardHeader>
                     <div className="flex items-center gap-2 mb-2">
                         <div className="size-8 rounded bg-emerald-500/10 flex items-center justify-center text-emerald-500 border border-emerald-500/20">
-                            <span className="material-symbols-outlined text-[20px]">request_quote</span>
+                            <Receipt className="size-5" />
                         </div>
                         <CardTitle className="text-lg font-display uppercase tracking-tight">CFO Verdict</CardTitle>
                     </div>
@@ -202,15 +205,17 @@ export default function CFOView({
                 <CardContent>
                     <div className="font-medium italic border-l-2 border-emerald-500 pl-4 space-y-4">
                         <p className="text-sm text-white/70 leading-relaxed line-clamp-3 font-sans">
-                            {financialModel.cfo_summary}
+                            {data.cfo_summary}
                         </p>
-                        <button 
-                            onClick={() => setIsModalOpen(true)}
-                            className="text-[10px] font-black text-emerald-400 hover:text-emerald-300 flex items-center gap-2 transition-colors uppercase tracking-[0.2em] font-data"
-                        >
-                            Read Full Financial Audit
-                            <ChevronRight className="size-3" />
-                        </button>
+                        {!isDataMissing && (
+                            <button 
+                                onClick={() => setIsModalOpen(true)}
+                                className="text-[10px] font-black text-emerald-400 hover:text-emerald-300 flex items-center gap-2 transition-colors uppercase tracking-[0.2em] font-data font-sans"
+                            >
+                                Read Full Financial Audit
+                                <ChevronRight className="size-3" />
+                            </button>
+                        )}
                     </div>
                 </CardContent>
             </Card>
@@ -220,19 +225,19 @@ export default function CFOView({
                     <CardHeader>
                         <div className="flex items-center gap-2 mb-2">
                             <div className="size-8 rounded bg-blue-500/10 flex items-center justify-center text-blue-500 border border-blue-500/20">
-                                <span className="material-symbols-outlined text-[20px]">account_balance_wallet</span>
+                                <Wallet className="size-5" />
                             </div>
                             <CardTitle className="text-lg font-display uppercase tracking-tight">Cost Estimates</CardTitle>
                         </div>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                        <div className="bg-[#030303]/40 p-5 rounded-xl border border-white/5 flex justify-between items-center group/item hover:border-blue-500/20 transition-all">
+                        <div className="bg-[#030303]/40 p-5 rounded-xl border border-white/5 flex justify-between items-center group/item hover:border-blue-500/20 transition-all font-sans">
                             <span className="text-[10px] text-white/30 font-black uppercase tracking-widest font-data">Fixed Monthly Costs</span>
-                            <span className="text-xl font-bold text-white font-data tracking-tight">${financialModel.cost_estimates.fixed_costs_monthly.toLocaleString()}</span>
+                            <span className="text-xl font-bold text-white font-data tracking-tight">${data.cost_estimates.fixed_costs_monthly.toLocaleString()}</span>
                         </div>
-                        <div className="bg-[#030303]/40 p-5 rounded-xl border border-white/5 flex justify-between items-center group/item hover:border-blue-500/20 transition-all">
+                        <div className="bg-[#030303]/40 p-5 rounded-xl border border-white/5 flex justify-between items-center group/item hover:border-blue-500/20 transition-all font-sans">
                             <span className="text-[10px] text-white/30 font-black uppercase tracking-widest font-data">Variable Cost / User</span>
-                            <span className="text-xl font-bold text-white font-data tracking-tight">${financialModel.cost_estimates.variable_costs_per_user.toLocaleString()}</span>
+                            <span className="text-xl font-bold text-white font-data tracking-tight">${data.cost_estimates.variable_costs_per_user.toLocaleString()}</span>
                         </div>
                     </CardContent>
                 </Card>
@@ -241,19 +246,19 @@ export default function CFOView({
                     <CardHeader>
                         <div className="flex items-center gap-2 mb-2">
                             <div className="size-8 rounded bg-[#7928ca]/10 flex items-center justify-center text-[#7928ca] border border-[#7928ca]/20">
-                                <span className="material-symbols-outlined text-[20px]">trending_up</span>
+                                <ArrowUpRight className="size-5" />
                             </div>
                             <CardTitle className="text-lg font-display uppercase tracking-tight">Break-Even Metrics</CardTitle>
                         </div>
                     </CardHeader>
-                    <CardContent className="space-y-4">
+                    <CardContent className="space-y-4 font-sans">
                         <div className="bg-[#030303]/40 p-5 rounded-xl border border-white/5 flex justify-between items-center group/item hover:border-[#7928ca]/20 transition-all">
                             <span className="text-[10px] text-white/30 font-black uppercase tracking-widest font-data">Target MRR</span>
-                            <span className="text-xl font-bold text-white font-data tracking-tight">${financialModel.break_even_metrics.target_mrr.toLocaleString()}</span>
+                            <span className="text-xl font-bold text-white font-data tracking-tight">${data.break_even_metrics.target_mrr.toLocaleString()}</span>
                         </div>
                         <div className="bg-[#030303]/40 p-5 rounded-xl border border-white/5 flex justify-between items-center group/item hover:border-[#7928ca]/20 transition-all">
                             <span className="text-[10px] text-white/30 font-black uppercase tracking-widest font-data">Customers Needed</span>
-                            <span className="text-xl font-bold text-white font-data tracking-tight">{financialModel.break_even_metrics.customers_needed.toLocaleString()}</span>
+                            <span className="text-xl font-bold text-white font-data tracking-tight">{data.break_even_metrics.customers_needed.toLocaleString()}</span>
                         </div>
                     </CardContent>
                 </Card>
@@ -262,29 +267,29 @@ export default function CFOView({
                     <CardHeader>
                         <div className="flex items-center gap-2 mb-2">
                             <div className="size-8 rounded bg-amber-500/10 flex items-center justify-center text-amber-500 border border-amber-500/20">
-                                <span className="material-symbols-outlined text-[20px]">people</span>
+                                <Users className="size-5" />
                             </div>
                             <CardTitle className="text-lg font-display uppercase tracking-tight">Unit Economics</CardTitle>
                         </div>
                     </CardHeader>
-                    <CardContent className="space-y-4">
+                    <CardContent className="space-y-4 font-sans">
                         <div className="bg-[#030303]/40 p-5 rounded-xl border border-white/5 flex justify-between items-center group/item hover:border-amber-500/20 transition-all">
                             <span className="text-[10px] text-white/30 font-black uppercase tracking-widest font-data">Est. CAC</span>
                             <span className="text-xl font-bold text-white font-data tracking-tight">
-                                {financialModel.unit_economics?.estimated_cac ? `$${financialModel.unit_economics.estimated_cac.toLocaleString()}` : "N/A"}
+                                {data.unit_economics?.estimated_cac ? `$${data.unit_economics.estimated_cac.toLocaleString()}` : "N/A"}
                             </span>
                         </div>
                         <div className="bg-[#030303]/40 p-5 rounded-xl border border-white/5 flex justify-between items-center group/item hover:border-amber-500/20 transition-all">
                             <span className="text-[10px] text-white/30 font-black uppercase tracking-widest font-data">Est. LTV</span>
                             <span className="text-xl font-bold text-white font-data tracking-tight">
-                                {financialModel.unit_economics?.estimated_ltv ? `$${financialModel.unit_economics.estimated_ltv.toLocaleString()}` : "N/A"}
+                                {data.unit_economics?.estimated_ltv ? `$${data.unit_economics.estimated_ltv.toLocaleString()}` : "N/A"}
                             </span>
                         </div>
                         <div className="flex justify-between items-center text-[10px] mt-2 px-1 font-data uppercase tracking-widest">
                             <span className="text-white/20">LTV:CAC Ratio</span>
-                            <span className={cn("font-black", financialModel.unit_economics?.estimated_cac && financialModel.unit_economics?.estimated_ltv ? (financialModel.unit_economics.estimated_ltv / financialModel.unit_economics.estimated_cac >= 3 ? 'text-emerald-400' : 'text-amber-400') : 'text-white/20')}>
-                                {financialModel.unit_economics?.estimated_cac && financialModel.unit_economics?.estimated_ltv
-                                    ? `${(financialModel.unit_economics.estimated_ltv / financialModel.unit_economics.estimated_cac).toFixed(1)}x`
+                            <span className={cn("font-black", data.unit_economics?.estimated_cac && data.unit_economics?.estimated_ltv ? (data.unit_economics.estimated_ltv / data.unit_economics.estimated_cac >= 3 ? 'text-emerald-400' : 'text-amber-400') : 'text-white/20')}>
+                                {data.unit_economics?.estimated_cac && data.unit_economics?.estimated_ltv
+                                    ? `${(data.unit_economics.estimated_ltv / data.unit_economics.estimated_cac).toFixed(1)}x`
                                     : "N/A"}
                             </span>
                         </div>
@@ -295,46 +300,46 @@ export default function CFOView({
                     <CardHeader>
                         <div className="flex items-center gap-2 mb-2">
                             <div className="size-8 rounded bg-rose-500/10 flex items-center justify-center text-rose-500 border border-rose-500/20">
-                                <span className="material-symbols-outlined text-[20px]">savings</span>
+                                <PiggyBank className="size-5" />
                             </div>
                             <CardTitle className="text-lg font-display uppercase tracking-tight">Funding Requirements</CardTitle>
                         </div>
                     </CardHeader>
-                    <CardContent className="space-y-4">
+                    <CardContent className="space-y-4 font-sans">
                         <div className="bg-[#030303]/40 p-5 rounded-xl border border-white/5 flex justify-between items-center group/item hover:border-rose-500/20 transition-all">
                             <span className="text-[10px] text-white/30 font-black uppercase tracking-widest font-data">Seed Round</span>
                             <span className="text-xl font-bold text-white font-data tracking-tight">
-                                {financialModel.funding_requirements?.recommended_seed_round ? `$${financialModel.funding_requirements.recommended_seed_round.toLocaleString()}` : "N/A"}
+                                {data.funding_requirements?.recommended_seed_round ? `$${data.funding_requirements.recommended_seed_round.toLocaleString()}` : "N/A"}
                             </span>
                         </div>
                         <div className="bg-[#030303]/40 p-5 rounded-xl border border-white/5 flex justify-between items-center relative overflow-hidden group/item hover:border-rose-500/20 transition-all">
                             <div className="relative z-10 flex w-full justify-between items-center">
                                 <span className="text-[10px] text-white/30 font-black uppercase tracking-widest font-data">Runway</span>
                                 <span className="text-xl font-bold text-white font-data tracking-tight">
-                                    {financialModel.funding_requirements?.runway_months ? `${financialModel.funding_requirements.runway_months} Months` : "N/A"}
+                                    {data.funding_requirements?.runway_months ? `${data.funding_requirements.runway_months} Months` : "N/A"}
                                 </span>
                             </div>
-                            <div className="absolute left-0 bottom-0 h-0.5 bg-rose-500/20 transition-all duration-1000 shadow-[0_0_10px_rgba(244,63,94,0.3)]" style={{ width: `${Math.min(((financialModel.funding_requirements?.runway_months || 0) / 24) * 100, 100)}%` }}></div>
+                            <div className="absolute left-0 bottom-0 h-0.5 bg-rose-500/20 transition-all duration-1000 shadow-[0_0_10px_rgba(244,63,94,0.3)]" style={{ width: `${Math.min(((data.funding_requirements?.runway_months || 0) / 24) * 100, 100)}%` }}></div>
                         </div>
                     </CardContent>
                 </Card>
 
                 {/* Burn Rate & Break-Even rationale cards */}
-                {financialModel.burn_rate_analysis && (
+                {data.burn_rate_analysis && !isDataMissing && (
                     <Card className="bg-white/[0.02] border-amber-500/20 text-white shadow-xl md:col-span-2 border-dashed">
                         <CardHeader>
                             <div className="flex items-center gap-2 mb-1">
-                                <AlertTriangle className="size-4 text-amber-500" />
+                                <AlertTriangle className="size-4 text-amber-500 font-sans" />
                                 <CardTitle className="text-sm uppercase tracking-widest font-black text-amber-500/80">Burn Rate & Break-Even Rationale</CardTitle>
                             </div>
                         </CardHeader>
                         <CardContent>
-                            <p className="text-xs text-slate-400 leading-relaxed italic">
-                                {financialModel.burn_rate_analysis.substring(0, 300)}...
+                            <p className="text-xs text-slate-400 leading-relaxed italic font-sans">
+                                {data.burn_rate_analysis.substring(0, 300)}...
                             </p>
                             <button 
                                 onClick={() => setIsModalOpen(true)}
-                                className="mt-3 text-[10px] font-black uppercase text-amber-500 tracking-[0.2em] hover:text-amber-400 flex items-center gap-2"
+                                className="mt-3 text-[10px] font-black uppercase text-amber-500 tracking-[0.2em] hover:text-amber-400 flex items-center gap-2 font-sans"
                             >
                                 Open Full Simulation <ChevronRight className="size-3" />
                             </button>
@@ -352,16 +357,16 @@ export default function CFOView({
                 <div className="overflow-x-auto">
                     <table className="w-full text-[11px] text-left">
                         <thead className="bg-white/[0.02] text-white/30 uppercase font-data tracking-widest border-b border-white/5">
-                            <tr>
+                            <tr className="font-sans">
                                 <th className="px-8 py-5 font-black">Period</th>
                                 <th className="px-8 py-5 font-black text-right">Revenue</th>
                                 <th className="px-8 py-5 font-black text-right">Burn Rate</th>
                                 <th className="px-8 py-5 font-black text-right">Net Liquidity</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-white/[0.03]">
-                            {(financialModel.twelve_month_projection || []).length > 0 ? (
-                                financialModel.twelve_month_projection!.map((proj) => {
+                        <tbody className="divide-y divide-white/[0.03] font-sans">
+                            {(data.twelve_month_projection || []).length > 0 ? (
+                                data.twelve_month_projection!.map((proj) => {
                                     const net = proj.projected_revenue - proj.projected_expenses;
                                     return (
                                         <tr key={proj.month} className="hover:bg-white/[0.03] transition-colors group">
@@ -394,32 +399,50 @@ export default function CFOView({
                 Pricing Strategy
             </h3>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {financialModel.pricing_tiers.map((tier, idx) => (
-                    <Card key={idx} className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl hover:-translate-y-1 hover:border-emerald-500/30 transition-all duration-500 flex flex-col group">
-                        <CardHeader className="text-center border-b border-white/5 bg-white/[0.01] py-8">
-                            <CardTitle className="text-xs font-black text-white/40 uppercase tracking-[0.2em] font-data mb-4">{tier.tier_name}</CardTitle>
-                            <div className="flex items-baseline justify-center gap-1">
-                                <span className="text-4xl font-black text-white font-display tracking-tight">${tier.monthly_price}</span>
-                                <span className="text-[10px] font-bold text-white/30 uppercase tracking-widest font-data">/mo</span>
-                            </div>
-                        </CardHeader>
-                        <CardContent className="pt-8 flex-1">
-                            <ul className="space-y-4">
-                                {tier.key_features.map((feature, fIdx) => (
-                                    <li key={fIdx} className="flex items-start gap-3 text-[11px] text-white/50 group/item">
-                                        <span className="material-symbols-outlined text-[16px] text-emerald-500 mt-0.5 shrink-0 group-hover/item:scale-125 transition-transform">check_circle</span>
-                                        <span className="leading-tight font-sans group-hover/item:text-white/80 transition-colors">{feature}</span>
-                                    </li>
-                                ))}
-                            </ul>
-                        </CardContent>
-                    </Card>
-                ))}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 font-sans">
+                {data.pricing_tiers.length > 0 ? (
+                    data.pricing_tiers.map((tier, idx) => {
+                        const tierIcons = [<Zap key="z" className="size-4" />, <Crown key="c" className="size-4" />, <Gem key="g" className="size-4" />];
+                        const icon = tierIcons[idx % tierIcons.length];
+                        return (
+                            <Card key={idx} className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl hover:-translate-y-1 hover:border-emerald-500/30 transition-all duration-500 flex flex-col group">
+                                <CardHeader className="text-center border-b border-white/5 bg-white/[0.01] py-8">
+                                    <div className="flex justify-center mb-3">
+                                        <div className="size-8 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-500 border border-emerald-500/20">
+                                            {icon}
+                                        </div>
+                                    </div>
+                                    <CardTitle className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] font-data mb-4">{tier.tier_name}</CardTitle>
+                                    <div className="flex items-baseline justify-center gap-1">
+                                        <span className="text-4xl font-black text-white font-display tracking-tight">${tier.monthly_price}</span>
+                                        <span className="text-[10px] font-bold text-white/30 uppercase tracking-widest font-data">/mo</span>
+                                    </div>
+                                </CardHeader>
+                                <CardContent className="pt-8 flex-1">
+                                    <ul className="space-y-4">
+                                        {tier.key_features.map((feature, fIdx) => (
+                                            <li key={fIdx} className="flex items-start gap-3 text-[11px] text-white/50 group/item">
+                                                <CheckCircle2 className="size-4 text-emerald-500 mt-0.5 shrink-0 group-hover/item:scale-125 transition-transform" />
+                                                <span className="leading-tight font-sans group-hover/item:text-white/80 transition-colors">{feature}</span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </CardContent>
+                            </Card>
+                        );
+                    })
+                ) : (
+                    <div className="md:col-span-3 py-10 text-center text-white/10 uppercase tracking-widest text-[10px] font-black border border-dashed border-white/5 rounded-2xl h-64 flex flex-col items-center justify-center gap-4">
+                        <div className="size-10 rounded-xl bg-white/[0.03] border border-white/10 flex items-center justify-center">
+                            <RotateCw className="size-5 text-white/20 animate-pulse" />
+                        </div>
+                        Awaiting Tier Generation
+                    </div>
+                )}
             </div>
 
             {/* Regeneration & Lock Idea Section */}
-            <div className="flex flex-col items-center justify-center pt-12 border-t border-white/5 mt-16 gap-8 relative">
+            <div className="flex flex-col items-center justify-center pt-12 border-t border-white/5 mt-16 gap-8 relative font-sans">
                 
                 {/* 3-State Rendering: Locked → Proceeded → Default */}
                 {isIdeaLocked ? (
@@ -436,7 +459,7 @@ export default function CFOView({
                             Security Protocol: Locked
                         </div>
                     </div>
-                ) : hasProceeded ? (
+                ) : hasProceeded && !isDataMissing ? (
                     /* STATE 2: Proceeded to VC but not locked — show pill, no buttons */
                     <div className="w-full max-w-lg mx-auto">
                         <div className="flex justify-center">
@@ -446,30 +469,34 @@ export default function CFOView({
                             </span>
                         </div>
                     </div>
-                ) : (
+                ) : !isDataMissing ? (
                     /* STATE 3: Default — show action buttons */
                     <>
-                        <div className="flex flex-col items-center justify-center p-8 bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl border-emerald-500/20 rounded-2xl w-full max-w-lg animate-in fade-in zoom-in-95 duration-700 bg-emerald-500/[0.02]">
+                        <div className="flex flex-col items-center justify-center p-8 bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl border-emerald-500/20 w-full max-w-lg animate-in fade-in zoom-in-95 duration-700 bg-emerald-500/[0.02]">
                              <div className="size-12 rounded-full bg-emerald-500 flex items-center justify-center mb-4 shadow-[0_0_25px_rgba(16,185,129,0.4)] border border-white/20">
                                 <CheckCircle className="size-6 text-white" />
                              </div>
                              <p className="text-white font-black tracking-tight text-center font-display uppercase text-sm">Financials Validated • Analysis Finalized</p>
-                             <p className="text-[9px] text-white/30 uppercase tracking-[0.3em] mt-2 font-data">Authorize VC Simulation via Sidebar</p>
+                            <p className="text-[9px] text-white/30 uppercase tracking-[0.3em] mt-2 font-data">Authorize VC Simulation via Sidebar</p>
                         </div>
                         <button
-                            onClick={() => onRunCFO()}
-                            className="text-[10px] text-white/20 hover:text-white/60 transition-all flex items-center gap-2 group uppercase tracking-[0.2em] font-data"
+                            onClick={handleRecalculate}
+                            disabled={isSimulating || isCFOing}
+                            className={cn(
+                                "text-[10px] text-white/20 hover:text-white/60 transition-all flex items-center gap-2 group uppercase tracking-[0.2em] font-data",
+                                (isSimulating || isCFOing) && "opacity-50 cursor-not-allowed"
+                            )}
                         >
-                            <RefreshCw className="size-3 group-hover:rotate-180 transition-transform duration-700" />
-                            Recalculate Projections
+                            <RefreshCw className={cn("size-3 transition-transform duration-700", (isSimulating || isCFOing) ? "animate-spin" : "group-hover:rotate-180")} />
+                            {isSimulating ? "Simulating..." : "Recalculate Projections"}
                         </button>
                     </>
-                )}
+                ) : null}
             </div>
 
             {/* CFO Feasibility Warning Modal — Only in DOM pre-lock */}
             {!isIdeaLocked && showWarningModal && (
-                <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
+                <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 font-sans">
                     <div 
                         className="absolute inset-0 bg-black/80 backdrop-blur-xl animate-in fade-in duration-500"
                         onClick={() => setShowWarningModal(false)}
@@ -515,7 +542,7 @@ export default function CFOView({
 
             {/* Strategic Pivot Confirmation Modal — Only in DOM pre-lock */}
             {!isIdeaLocked && showPivotModal && (
-                <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
+                <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 font-sans">
                     <div 
                         className="absolute inset-0 bg-black/80 backdrop-blur-xl animate-in fade-in duration-500"
                         onClick={() => setShowPivotModal(false)}

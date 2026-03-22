@@ -1684,6 +1684,85 @@ async def restore_workspace_version(
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
+@router.post(
+    "/{workspace_id}/adapt",
+    response_model=WorkspaceResponse,
+    summary="Run the Sandbox Adaptor Agent to refine code for browser visualization",
+)
+async def run_adapt_endpoint(
+    workspace_id: str = Path(...)
+) -> WorkspaceResponse:
+    """
+    DevOps Phase: Adapts production-ready code for browser-based sandbox visualization.
+    """
+    from services.sandbox_adaptor import run_sandbox_adaptor
+
+    try:
+        # 1. Fetch full workspace
+        db_fetch = await db_execute(
+            lambda: supabase.table("workspaces")
+            .select("*")
+            .eq("id", workspace_id)
+            .execute()
+        )
+        if not db_fetch.data:
+            raise HTTPException(status_code=404, detail="Workspace not found")
+
+        workspace = db_fetch.data[0]
+        builder_data = workspace.get("builder_data") or {}
+        files = builder_data.get("files") or {}
+        ui_ux_design = workspace.get("ui_ux_design")
+
+        if not files:
+             # Fallback
+             code = builder_data.get("generated_code")
+             if code:
+                 files = {"main.py": code}
+             else:
+                 raise HTTPException(status_code=400, detail="No code found to adapt.")
+
+        # 2. Run the Adaptor
+        result = await run_sandbox_adaptor(files, ui_ux_design)
+        
+        # 3. Update builder_data with adaptation results
+        new_builder_data = copy.deepcopy(builder_data)
+        new_builder_data["adapted_files"] = result.files
+        new_builder_data["adaptation_logs"] = result.logs
+        new_builder_data["adaptation_status"] = result.status
+
+        await db_execute(
+            lambda: supabase.table("workspaces")
+            .update({
+                "builder_data": new_builder_data,
+                "current_phase": "Visualizer"
+            })
+            .eq("id", workspace_id)
+            .execute()
+        )
+
+        # 4. PUSH MILESTONE SNAPSHOT
+        await push_milestone_snapshot(workspace_id, "Sandbox Adaptation Completed")
+
+        # Log activity
+        await add_activity_log(workspace_id, "Code Adapted", "Refined for browser sandbox visualization")
+
+        # 5. Fetch updated workspace
+        db_response = await db_execute(
+            lambda: supabase.table("workspaces")
+            .select("*")
+            .eq("id", workspace_id)
+            .execute()
+        )
+        return WorkspaceResponse(**db_response.data[0])
+
+    except Exception as exc:
+        if isinstance(exc, HTTPException):
+            raise exc
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
 # ─── POST /{id}/lock — Lock the idea ──────────────────────────────────────────
 
 @router.post(

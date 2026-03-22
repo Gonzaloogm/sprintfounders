@@ -1,22 +1,29 @@
-from sqlalchemy import Column, Integer, String, JSON, Text, DateTime, ForeignKey
-from sqlalchemy.ext.declarative import declarative_base
+from typing import Optional
+from sqlalchemy import String, JSON, Boolean, DateTime
+from sqlalchemy.orm import Mapped, mapped_column, DeclarativeBase
 from datetime import datetime
+import uuid
 
-Base = declarative_base()
+class Base(DeclarativeBase):
+    pass
 
 class Workspace(Base):
-    __tablename__ = 'workspaces'
-
-    id = Column(String, primary_key=True)
-    name = Column(String)
-    raw_idea = Column(Text)
-    market_research = Column(JSON) # Stores ICP, viability, etc.
-    product_architecture = Column(JSON) # Stores roadmap, tech_stack
-    ui_ux_design = Column(JSON) # Missing column added for UI/UX Master
-    financial_model = Column(JSON)
-    vc_analysis = Column(JSON)
-    builder_data = Column(JSON)
-    is_idea_locked = Column(Integer, default=0) # Using Integer (0/1) for SQLite/Supabase compatibility if needed, or Boolean
-    idea_history = Column(JSON, default=[])
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    __tablename__ = "workspaces"
+    
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=lambda: uuid.uuid4().hex)
+    name: Mapped[str] = mapped_column(String(255), default="Unnamed Project")
+    raw_idea: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    is_idea_locked: Mapped[bool] = mapped_column(Boolean, default=False)
+    active_agent: Mapped[str] = mapped_column(String(50), default="Market Research")
+    current_phase: Mapped[str] = mapped_column(String(50), default="RESEARCH")
+    
+    market_research: Mapped[dict] = mapped_column(JSON, nullable=True)
+    financial_model: Mapped[dict] = mapped_column(JSON, nullable=True)
+    vc_analysis: Mapped[dict] = mapped_column(JSON, nullable=True)
+    product_architecture: Mapped[dict] = mapped_column(JSON, nullable=True)
+    ui_ux_design: Mapped[dict] = mapped_column(JSON, nullable=True)
+    builder_data: Mapped[dict] = mapped_column(JSON, nullable=True)
+    idea_history: Mapped[list] = mapped_column(JSON, default=[])
+    
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

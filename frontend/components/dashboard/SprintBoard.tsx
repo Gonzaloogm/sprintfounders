@@ -2,12 +2,13 @@
 
 import React, { useState, forwardRef, useImperativeHandle } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { AlertTriangle, ShieldCheck, TrendingUp, CheckCircle, ChevronRight } from "lucide-react";
+import { AlertTriangle, ShieldCheck, TrendingUp, CheckCircle, ChevronRight, Target, BarChart2, Swords, Lightbulb, LineChart, Hammer, Scale, Send, Square, ArrowRight, MessageSquare, Loader2, Search, DollarSign, Layers, Palette, Code, MonitorPlay, Sparkles, RotateCw, Wand2, Lock } from "lucide-react";
 import CFOView from "./CFOView";
 import VCView from "./VCView";
 import ArchitectureView from "./ArchitectureView";
 import MVPBuilderView from "./MVPBuilderView";
 import UIUXMasterView from "@/components/dashboard/UIUXMasterView";
+import SandboxVisualizerView from "./SandboxVisualizerView";
 import { ExpandableText } from "@/components/ui/ExpandableText";
 import SmartExpandableText from "@/components/ui/SmartExpandableText";
 import SmartAnalysisModal from "@/components/ui/SmartAnalysisModal";
@@ -25,26 +26,28 @@ interface SprintBoardProps {
     builderData?: any;
     ideaHistory?: any[];
     isResearching: boolean;
-    isArchitecting: boolean;
+    isArchitecting?: boolean;
     isUIUXing?: boolean;
-    isCFOing: boolean;
+    isCFOing?: boolean;
     isVCing?: boolean;
     isBuilding?: boolean;
     isIdeaLocked?: boolean;
     activeAgentName: string;
     onChangeAgentName: (name: string) => void;
     onRunResearch: (idea: string) => Promise<void> | void;
-    onRunArchitect: () => void;
+    onRunArchitect?: () => void;
     onRunUIUX?: () => void;
-    onRunCFO: () => void;
+    onRunCFO?: () => void;
     onRunVC?: () => void;
     onRunVCPivot?: () => void;
     onStrategicPivot?: () => void;
     onRunBuild?: () => void;
     onFixBuild?: () => void;
     onRunIteration?: (prompt: string) => void;
+    onRunAdaptation?: () => void;
     onRunNextPhase?: () => void;
-    onLockIdea: () => void;
+    isAdapting?: boolean;
+    onLockIdea?: () => void;
     onFinalizeArchitecture?: () => void;
     onUpdateWorkspace?: (workspace: any) => void;
     onCancelResearch?: () => void;
@@ -53,6 +56,47 @@ interface SprintBoardProps {
 }
 
 
+
+// ─── Phase Navigation Component ─────────────────────────────────────────────
+
+const PHASES = [
+    { id: "market_research", name: "Market Research", label: "Research", icon: Search },
+    { id: "cfo", name: "CFO", label: "Financials", icon: DollarSign },
+    { id: "vc_simulator", name: "VC Simulator", label: "VC Gate", icon: LineChart },
+    { id: "architect", name: "Architect", label: "Architecture", icon: Layers },
+    { id: "ui_ux", name: "UI/UX", label: "UI Design", icon: Palette },
+    { id: "builder", name: "Builder", label: "Builder", icon: Code },
+    { id: "visualizer", name: "Visualizer", label: "Visualizer", icon: MonitorPlay }
+];
+
+function PhaseNavigation({ activeAgentName }: { activeAgentName: string }) {
+    return (
+        <div className="w-full h-8 flex items-center bg-[#030303]/20 backdrop-blur-3xl border-b border-white/[0.05] px-6 sticky top-0 z-30 overflow-x-auto no-scrollbar gap-2 shrink-0">
+            {PHASES.map((phase, idx) => {
+                const isActive = activeAgentName === phase.name;
+                const Icon = phase.icon;
+
+                return (
+                    <React.Fragment key={phase.id}>
+                        <div className={cn(
+                                "flex items-center gap-2 px-3 py-1 transition-all group relative",
+                                isActive ? "text-primary-brand" : "text-white/30"
+                            )}>
+                            <Icon className={cn("size-3", isActive ? "animate-pulse" : "")} />
+                            <span className="text-[9px] font-black uppercase tracking-[0.1em] font-sans">{phase.label}</span>
+                            {isActive && (
+                                <div className="absolute bottom-0 left-0 w-full h-0.5 bg-primary-brand shadow-[0_0_10px_#0070f3]" />
+                            )}
+                        </div>
+                        {idx < PHASES.length - 1 && (
+                            <div className="w-4 h-px bg-white/10 shrink-0" />
+                        )}
+                    </React.Fragment>
+                );
+            })}
+        </div>
+    );
+}
 
 // ─── Viability Traffic Light Component ───────────────────────────────────────
 
@@ -103,7 +147,7 @@ function ViabilityGate({
 
     return (
         <Card className={cn(
-            "bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl text-white transition-all duration-500 animate-in fade-in slide-in-from-bottom-4 md:col-span-2",
+            "obsidian-card text-white transition-all duration-500 animate-in fade-in slide-in-from-bottom-4 md:col-span-2",
             colorClasses.border
         )}>
             <CardHeader>
@@ -202,9 +246,9 @@ function ViabilityGate({
                 {/* Auto-Pivot CTA (Available for all levels) */}
                 <div className="pt-4 border-t border-white/5">
                     {refinedIdea ? (
-                        <div className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl border-white/10 rounded-xl p-5 space-y-4 animate-in fade-in slide-in-from-top-4">
+                        <div className="obsidian-card border-white/10 rounded-xl p-5 space-y-4 animate-in fade-in slide-in-from-top-4">
                             <div className="flex items-center gap-2 border-b border-white/5 pb-3 mb-2">
-                                <span className="material-symbols-outlined text-[#7928ca] text-[20px] shadow-[0_0_10px_rgba(121,40,202,0.3)]">auto_awesome</span>
+                                <Sparkles className="size-5 text-[#7928ca] shadow-[0_0_10px_rgba(121,40,202,0.3)]" />
                                 <h4 className="text-white font-black text-xs uppercase tracking-widest font-display">AI Strategic Pivot</h4>
                             </div>
                             <div className="space-y-4">
@@ -252,12 +296,12 @@ function ViabilityGate({
                         >
                             {isRefining ? (
                                 <>
-                                    <span className="material-symbols-outlined text-[18px] animate-spin">sync</span>
+                                    <RotateCw className="size-4 animate-spin" />
                                     Strategizing Pivot...
                                 </>
                             ) : (
                                 <>
-                                    <span className="material-symbols-outlined text-[18px] group-hover:scale-125 transition-transform">auto_fix_high</span>
+                                    <Wand2 className="size-4 group-hover:scale-125 transition-transform" />
                                     Auto-Pivot Idea with AI
                                 </>
                             )}
@@ -289,7 +333,7 @@ function ViabilityGate({
                             >
                                 {isCFOing ? (
                                     <span className="flex items-center justify-center gap-2">
-                                        <span className="material-symbols-outlined text-[16px] animate-spin">sync</span>
+                                        <RotateCw className="size-4 animate-spin" />
                                         Generating Finance...
                                     </span>
                                 ) : (isLow ? "Override & Proceed" : "Proceed Anyway")}
@@ -298,7 +342,7 @@ function ViabilityGate({
                                 onClick={() => textareaRef?.current?.focus()}
                                 className="flex-1 h-12 bg-white/[0.02] border border-white/10 text-white/40 hover:text-white hover:border-[#0070f3] font-black rounded-xl text-[10px] uppercase tracking-widest font-data flex items-center justify-center gap-2 transition-all active:scale-95 group"
                             >
-                                <span className="material-symbols-outlined text-lg group-hover:scale-125 transition-transform text-[#0070f3]">tips_and_updates</span>
+                                <Lightbulb className="size-5 group-hover:scale-125 transition-transform text-[#0070f3]" />
                                 Refine Concept
                             </button>
                         </div>
@@ -311,12 +355,12 @@ function ViabilityGate({
                     >
                         {isCFOing ? (
                             <>
-                                <span className="material-symbols-outlined text-xl animate-spin">sync</span>
+                                <RotateCw className="size-5 animate-spin" />
                                 <span>Developing Financial Strategy...</span>
                             </>
                         ) : (
                             <>
-                                <span className="material-symbols-outlined text-xl group-hover:translate-x-1 transition-transform">monetization_on</span>
+                                <DollarSign className="size-5 group-hover:translate-x-1 transition-transform" />
                                 <span>Authorize CFO Analysis</span>
                             </>
                         )}
@@ -360,6 +404,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
         onRunBuild,
         onFixBuild,
         onRunIteration,
+        onRunAdaptation,
         onRunNextPhase,
         onLockIdea,
         onFinalizeArchitecture,
@@ -367,6 +412,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
         onCancelResearch,
         onStopCurrentAgent,
         setIsWorkspaceBusy,
+        isAdapting,
     } = props;
     const [messageDraft, setMessageDraft] = useState("");
     const [isDebating] = useState(true);
@@ -615,80 +661,61 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
         <main className="flex-1 flex flex-col bg-[#030303] relative min-h-0">
             <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.01)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.01)_1px,transparent_1px)] bg-[size:60px_60px] pointer-events-none opacity-20" />
 
-            {/* Global Agent Header: Pinned Title (Obsidian) */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-white/[0.05] bg-[#030303]/40 backdrop-blur-xl z-20 shrink-0">
-                <div className="flex flex-col">
-                    <span className="text-[10px] font-black text-white/30 uppercase tracking-[0.2em] leading-none mb-1.5 font-data">Active Concept Phase</span>
-                    <h2 className="text-white text-lg font-extrabold tracking-tight font-display uppercase">{activeAgentName}</h2>
-                </div>
-                <div className="flex items-center gap-2">
-                    <div className="size-1.5 rounded-full bg-[#0070f3] shadow-[0_0_10px_#0070f3]" />
-                    <span className="text-[9px] font-black text-white/50 uppercase tracking-widest font-data">Live System Analysis</span>
+            {/* Slim Phase Navigation Bar */}
+            <PhaseNavigation activeAgentName={activeAgentName} />
+
+            {/* Global Agent Header: Compacted (Obsidian) */}
+            <div className="flex items-center justify-between px-6 py-1.5 border-b border-white/[0.05] bg-[#030303]/40 backdrop-blur-xl z-20 shrink-0">
+                <div className="flex items-center gap-4">
+                    <span className="text-[9px] font-black text-white/20 uppercase tracking-[0.2em] font-data">Uplink:</span>
+                    <div className="flex items-center gap-2">
+                        {(() => {
+                            const phase = PHASES.find(p => p.name === activeAgentName);
+                            const Icon = phase?.icon || Search;
+                            return <Icon className="size-3 text-primary-brand" />;
+                        })()}
+                        <h2 className="text-white text-[11px] font-extrabold tracking-tight font-display uppercase">{activeAgentName}</h2>
+                    </div>
+                    <div className="w-px h-2 bg-white/10 mx-1" />
+                    <div className="flex items-center gap-1.5">
+                        <div className="size-1 rounded-full bg-primary-brand animate-pulse shadow-[0_0_8px_#0070f3]" />
+                        <span className="text-[8px] font-black text-white/30 uppercase tracking-widest font-data">Telemetry Active</span>
+                    </div>
                 </div>
             </div>
 
             {/* Content Area */}
-            <div className={`flex-1 overflow-y-auto px-6 pt-6 ${(marketResearch?.icp || isIdeaLocked) ? 'pb-16' : 'pb-24'} space-y-6 flex flex-col relative w-full custom-scrollbar`}>
+            <div className={`flex-1 px-6 pt-6 ${(marketResearch?.icp || isIdeaLocked) ? 'pb-16' : 'pb-24'} space-y-6 flex flex-col relative w-full max-w-7xl mx-auto container overflow-y-auto custom-scrollbar`}>
 
                 {isInitialLoading || isFullReanalyzing ? (
-                    <div className="flex-1 flex flex-col items-center justify-center opacity-70 animate-in fade-in zoom-in-95 duration-500">
-                        <div className="size-16 rounded-2xl bg-white/[0.02] border border-white/5 flex items-center justify-center mb-4 shadow-2xl backdrop-blur-xl inner-glow">
-                            <span className="material-symbols-outlined text-[32px] text-accent-purple animate-spin">sync</span>
+                    <div className="flex-1 flex flex-col items-center justify-center animate-in fade-in duration-500">
+                        <div className="size-12 rounded-xl bg-white/[0.03] border border-white/10 flex items-center justify-center mb-4 shadow-2xl backdrop-blur-xl">
+                           <Loader2 className="size-6 text-primary-brand animate-spin" />
                         </div>
-                        <h3 className="text-white text-lg font-bold mb-2">
-                            {isFullReanalyzing ? "Re-Analyzing Market Viability..." : "Analyzing Market Viability..."}
-                        </h3>
-                        <p className="text-slate-400 text-sm max-w-sm text-center">
-                            {isFullReanalyzing
-                                ? "Re-evaluating competitors, estimating market size, and calculating a new viability score for your pivot."
-                                : "Analyzing competitors, estimating market size, and calculating viability score."}
-                        </p>
+                        <span className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] animate-pulse">
+                            {isFullReanalyzing ? "System Re-calculating..." : "Synchronizing Phase..."}
+                        </span>
                     </div>
-                ) : (!marketResearch || !marketResearch.icp) ? (
-                    <div className="flex-1 flex flex-col items-center justify-center opacity-70 animate-in fade-in zoom-in-95 duration-500">
-                        <div className="size-16 rounded-2xl bg-white/[0.02] border border-white/5 flex items-center justify-center mb-4 shadow-2xl backdrop-blur-xl inner-glow">
-                            <span className="material-symbols-outlined text-[32px] text-slate-400 animate-pulse">forum</span>
+                ) : (!marketResearch || !marketResearch.icp) && activeAgentName !== "Builder" && activeAgentName !== "Visualizer" ? (
+                    <div className="flex-1 flex flex-col items-center justify-center animate-in fade-in duration-500">
+                        <div className="size-12 rounded-xl bg-white/[0.03] border border-white/10 flex items-center justify-center mb-4 shadow-2xl backdrop-blur-xl">
+                           <MessageSquare className="size-6 text-white/20" />
                         </div>
-                        <h3 className="text-white text-lg font-bold mb-2">Awaiting Sprint Initiation</h3>
-                        <p className="text-slate-400 text-sm max-w-sm text-center">
-                            Submit your startup idea below. The Market Research agent will analyze it and present a viability assessment for your review.
-                        </p>
+                        <span className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em]">
+                            Awaiting System Uplink
+                        </span>
                     </div>
                 ) : activeAgentName === "Market Research" ? (
                     <>
-                        {/* THE PERSISTENT VIABILITY CARD (CONTEXTUAL) */}
-                        <div className="flex justify-end mb-6">
-                            <div className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl rounded-2xl px-6 py-4 flex items-center gap-8 animate-in fade-in slide-in-from-top-2 duration-700">
-                                <div className="flex flex-col">
-                                    <span className="text-[9px] font-black text-white/30 uppercase tracking-[0.2em] mb-2 font-data">Concept Viability</span>
-                                    <div className="flex items-baseline gap-2">
-                                        <span className="text-3xl font-black text-white tracking-tighter font-data">{marketResearch.viability_score}</span>
-                                        <span className="text-[10px] font-bold text-white/20 font-data">/100</span>
-                                    </div>
-                                </div>
-                                <div className="h-10 w-px bg-white/5" />
-                                <div className="flex flex-col items-end">
-                                    <span className="text-[9px] font-black text-white/30 uppercase tracking-[0.2em] mb-2 font-data">Market Status</span>
-                                    <span className={cn(
-                                        "text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-lg border font-data",
-                                        marketResearch.viability_level === "High" ? "bg-[#0070f3]/10 text-[#0070f3] border-[#0070f3]/20 shadow-[0_0_15px_rgba(0,112,243,0.1)]" :
-                                        marketResearch.viability_level === "Moderate" ? "bg-[#7928ca]/10 text-[#7928ca] border-[#7928ca]/20" : 
-                                        "bg-red-500/10 text-red-400 border-red-500/20"
-                                    )}>
-                                        {marketResearch.viability_level || 'ANALYZING'}
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
                         {/* Market Research Header Removed (Globalized above) */}
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full p-6 container mx-auto">
                             {/* ICP Card */}
-                            <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl hover:border-[#0070f3]/30 transition-all duration-500 group">
+                            <Card className="obsidian-card hover:border-[#0070f3]/30 transition-all duration-500 group">
                                 <CardHeader>
                                     <div className="flex items-center gap-2 mb-2">
                                         <div className="size-8 rounded bg-primary/20 flex items-center justify-center text-primary">
-                                            <span className="material-symbols-outlined text-[20px]">target</span>
+                                            <Target className="w-5 h-5" />
                                         </div>
                                         <CardTitle className="text-lg">Ideal Customer Profile</CardTitle>
                                     </div>
@@ -703,22 +730,22 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                                                 title: "Ideal Customer Profile", 
                                                 content: marketResearch.icp?.full_details ?? marketResearch.icp, 
                                                 technicalData: { context: "Target Audience Insights" },
-                                                icon: <span className="material-symbols-outlined">target</span>
+                                                icon: <Target className="w-5 h-5" />
                                             })}
                                             className="text-xs font-bold text-primary hover:text-blue-400 transition-colors flex items-center gap-1"
                                         >
-                                            Read Full Analysis <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
+                                            Read Full Analysis <ArrowRight className="w-3.5 h-3.5" />
                                         </button>
                                     )}
                                 </CardContent>
                             </Card>
 
                             {/* Market Size Card */}
-                            <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl hover:border-[#0070f3]/30 transition-all duration-500 group">
+                            <Card className="obsidian-card hover:border-[#0070f3]/30 transition-all duration-500 group">
                                 <CardHeader>
                                     <div className="flex items-center gap-2 mb-2">
                                         <div className="size-8 rounded bg-[#0070f3]/10 flex items-center justify-center text-[#0070f3] border border-[#0070f3]/20">
-                                            <span className="material-symbols-outlined text-[20px]">monitoring</span>
+                                            <BarChart2 className="w-5 h-5" />
                                         </div>
                                         <CardTitle className="text-lg font-display uppercase tracking-tight">Market Size Estimation</CardTitle>
                                     </div>
@@ -733,22 +760,22 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                                                 title: "Market Size Estimation", 
                                                 content: marketResearch.market_size_estimation?.full_details ?? marketResearch.market_size_estimation, 
                                                 technicalData: { context: "TAM/SAM/SOM Breakdown" },
-                                                icon: <span className="material-symbols-outlined">monitoring</span>
+                                                icon: <BarChart2 className="w-5 h-5" />
                                             })}
                                             className="text-[10px] font-black text-[#0070f3] hover:text-[#0070f3]/80 transition-colors flex items-center gap-1 uppercase tracking-widest font-data"
                                         >
-                                            Read Full Analysis <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
+                                            Read Full Analysis <ArrowRight className="w-3.5 h-3.5" />
                                         </button>
                                     )}
                                 </CardContent>
                             </Card>
 
                             {/* Competitors Card */}
-                            <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl hover:border-[#7928ca]/30 transition-all duration-500 group md:col-span-2">
+                            <Card className="obsidian-card hover:border-[#7928ca]/30 transition-all duration-500 group md:col-span-2">
                                 <CardHeader>
                                     <div className="flex items-center gap-2 mb-2">
                                         <div className="size-8 rounded bg-[#7928ca]/10 flex items-center justify-center text-[#7928ca] border border-[#7928ca]/20">
-                                            <span className="material-symbols-outlined text-[20px]">swords</span>
+                                            <Swords className="w-5 h-5" />
                                         </div>
                                         <CardTitle className="text-lg font-display uppercase tracking-tight">Competitor Analysis</CardTitle>
                                     </div>
@@ -756,7 +783,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                                 <CardContent>
                                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                         {marketResearch?.competitors?.map((comp: any, idx: number) => (
-                                            <div key={idx} className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl p-4 rounded-xl border border-white/5 bg-white/[0.01]">
+                                            <div key={idx} className="obsidian-card p-4 rounded-xl border border-white/5 bg-white/[0.01]">
                                                 <h4 className="font-extrabold text-white text-sm mb-2 font-display uppercase tracking-tight">{comp.name}</h4>
                                                 <p className="text-[10px] text-white/50 font-data"><span className="text-red-400/80 font-black uppercase tracking-widest mr-1">Weakness:</span> {comp.weakness}</p>
                                             </div>
@@ -766,11 +793,11 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                             </Card>
 
                             {/* Strategic Differentiators Card */}
-                            <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl hover:border-emerald-500/30 transition-all duration-500 group md:col-span-2">
+                            <Card className="obsidian-card hover:border-emerald-500/30 transition-all duration-500 group md:col-span-2">
                                 <CardHeader>
                                     <div className="flex items-center gap-2 mb-2">
                                         <div className="size-8 rounded bg-emerald-500/10 flex items-center justify-center text-emerald-500 border border-emerald-500/20">
-                                            <span className="material-symbols-outlined text-[20px]">lightbulb</span>
+                                            <Lightbulb className="w-5 h-5" />
                                         </div>
                                         <CardTitle className="text-lg font-display uppercase tracking-tight">Strategic Differentiators</CardTitle>
                                     </div>
@@ -788,12 +815,12 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                             </Card>
 
                             {/* Market Analysis Card */}
-                            <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl border-blue-500/10 hover:border-blue-500/30 transition-all duration-500 group relative overflow-hidden">
+                            <Card className="obsidian-card border-blue-500/10 hover:border-blue-500/30 transition-all duration-500 group relative overflow-hidden">
                                 <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/5 blur-[80px] -mr-16 -mt-16 group-hover:bg-blue-500/10 transition-all" />
                                 <CardHeader>
                                     <div className="flex items-center gap-3 mb-2">
                                         <div className="size-8 rounded bg-blue-500/10 flex items-center justify-center text-blue-500 border border-blue-500/20">
-                                            <span className="material-symbols-outlined text-[20px]">analytics</span>
+                                            <LineChart className="w-5 h-5" />
                                         </div>
                                         <CardTitle className="text-lg font-display uppercase tracking-tight text-blue-400">Market Analysis</CardTitle>
                                     </div>
@@ -804,8 +831,8 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                                         onClick={() => setSelectedAnalysis({ 
                                             title: "Comprehensive Market Analysis", 
                                             content: marketResearch.market_analysis, 
-                                            technicalData: { context: "TAM/SAM/SOM & Market Vectors" },
-                                            icon: <span className="material-symbols-outlined text-blue-500">analytics</span>
+                                            technicalData: { context: "Market Trends & Trajectory" },
+                                            icon: <LineChart className="w-5 h-5 text-blue-500" />
                                         })}
                                         className="text-[10px] font-black text-blue-400 hover:text-blue-300 transition-colors flex items-center gap-2 uppercase tracking-[0.2em] font-data group/btn"
                                     >
@@ -815,12 +842,12 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                             </Card>
 
                             {/* Technical Barriers Card */}
-                            <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl border-amber-500/10 hover:border-amber-500/30 transition-all duration-500 group relative overflow-hidden">
+                            <Card className="obsidian-card border-amber-500/10 hover:border-amber-500/30 transition-all duration-500 group relative overflow-hidden">
                                 <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/5 blur-[80px] -mr-16 -mt-16 group-hover:bg-amber-500/10 transition-all" />
                                 <CardHeader>
                                     <div className="flex items-center gap-3 mb-2">
                                         <div className="size-8 rounded bg-amber-500/10 flex items-center justify-center text-amber-500 border border-amber-500/20">
-                                            <span className="material-symbols-outlined text-[20px]">engineering</span>
+                                            <Hammer className="w-5 h-5" />
                                         </div>
                                         <CardTitle className="text-lg font-display uppercase tracking-tight text-amber-400">Technical Barriers</CardTitle>
                                     </div>
@@ -832,8 +859,8 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                                             onClick={() => setSelectedAnalysis({ 
                                                 title: "Technical Barriers Analysis", 
                                                 content: marketResearch.technical_barriers, 
-                                                technicalData: { context: "Engineering Hurdles & Backend Complexity" },
-                                                icon: <span className="material-symbols-outlined text-amber-500">engineering</span>
+                                                technicalData: { context: "Feasibility Assessment" },
+                                                icon: <Hammer className="w-5 h-5 text-amber-500" />
                                             })}
                                             className="text-[10px] font-black text-amber-400 hover:text-amber-300 transition-colors flex items-center gap-2 uppercase tracking-[0.2em] font-data group/btn"
                                         >
@@ -844,12 +871,12 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                             </Card>
 
                             {/* Regulatory Landscape Card */}
-                            <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl border-cyan-500/10 hover:border-cyan-500/30 transition-all duration-500 group relative overflow-hidden">
+                            <Card className="obsidian-card border-cyan-500/10 hover:border-cyan-500/30 transition-all duration-500 group relative overflow-hidden">
                                 <div className="absolute top-0 right-0 w-32 h-32 bg-cyan-500/5 blur-[80px] -mr-16 -mt-16 group-hover:bg-cyan-500/10 transition-all" />
                                 <CardHeader>
                                     <div className="flex items-center gap-3 mb-2">
                                         <div className="size-8 rounded bg-cyan-500/10 flex items-center justify-center text-cyan-500 border border-cyan-500/20">
-                                            <span className="material-symbols-outlined text-[20px]">gavel</span>
+                                            <Scale className="w-5 h-5" />
                                         </div>
                                         <CardTitle className="text-lg font-display uppercase tracking-tight text-cyan-400">Regulatory Framework</CardTitle>
                                     </div>
@@ -861,8 +888,8 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                                             onClick={() => setSelectedAnalysis({ 
                                                 title: "Regulatory Compliance Audit", 
                                                 content: marketResearch.regulatory_landscape, 
-                                                technicalData: { context: "Legal & Regulatory Framework" },
-                                                icon: <span className="material-symbols-outlined text-cyan-500">gavel</span>
+                                                technicalData: { context: "Regulatory Outlook" },
+                                                icon: <Scale className="w-5 h-5 text-cyan-500" />
                                             })}
                                             className="text-[10px] font-black text-cyan-400 hover:text-cyan-300 transition-colors flex items-center gap-2 uppercase tracking-[0.2em] font-data group/btn"
                                         >
@@ -873,12 +900,12 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                             </Card>
 
                             {/* Global Trends Card */}
-                            <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl border-indigo-500/10 hover:border-indigo-500/30 transition-all duration-500 group relative overflow-hidden md:col-span-2">
+                            <Card className="obsidian-card border-indigo-500/10 hover:border-indigo-500/30 transition-all duration-500 group relative overflow-hidden md:col-span-2">
                                 <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/5 blur-[80px] -mr-16 -mt-16 group-hover:bg-indigo-500/10 transition-all" />
                                 <CardHeader>
                                     <div className="flex items-center gap-3 mb-2">
                                         <div className="size-8 rounded bg-indigo-500/10 flex items-center justify-center text-indigo-500 border border-indigo-500/20">
-                                            <span className="material-symbols-outlined text-[20px]">trending_up</span>
+                                            <TrendingUp className="w-5 h-5" />
                                         </div>
                                         <CardTitle className="text-lg font-display uppercase tracking-tight text-indigo-400">Global Trends & Macro Shifts</CardTitle>
                                     </div>
@@ -890,8 +917,8 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                                             onClick={() => setSelectedAnalysis({ 
                                                 title: "Global Market Trends", 
                                                 content: marketResearch.global_trends, 
-                                                technicalData: { context: "Macroeconomic & Sector Shifts" },
-                                                icon: <span className="material-symbols-outlined text-indigo-500">trending_up</span>
+                                                technicalData: { context: "Core Business Model" },
+                                                icon: <TrendingUp className="w-5 h-5 text-indigo-500" />
                                             })}
                                             className="text-[10px] font-black text-indigo-400 hover:text-indigo-300 transition-colors flex items-center gap-2 uppercase tracking-[0.2em] font-data group/btn"
                                         >
@@ -911,8 +938,8 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                                     saturationScore={marketResearch.saturation_score}
                                     technicalScore={marketResearch.technical_score}
                                     monetizationScore={marketResearch.monetization_score}
-                                    isCFOing={isCFOing}
-                                    onProceed={onRunCFO}
+                                    isCFOing={isCFOing || false}
+                                    onProceed={onRunCFO || (() => {})}
                                     onAutoPivot={handleAutoPivot}
                                     isRefining={isRefining}
                                     refinedIdea={refinedIdea}
@@ -937,8 +964,8 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                 ) : activeAgentName === "Architect" ? (
                     <ArchitectureView
                         productArchitecture={productArchitecture}
-                        isArchitecting={isArchitecting}
-                        onRunArchitect={onRunArchitect}
+                        isArchitecting={isArchitecting || false}
+                        onRunArchitect={onRunArchitect || (() => {})}
                         onStop={onStopCurrentAgent || (() => { })}
                         onSelectAgent={onChangeAgentName}
                         onFinalizeBlueprint={onFinalizeArchitecture}
@@ -946,13 +973,14 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                 ) : activeAgentName === "CFO" ? (
                     <CFOView
                         financialModel={financialModel}
-                        isCFOing={isCFOing}
+                        isCFOing={isCFOing || false}
                         isIdeaLocked={isIdeaLocked}
                         hasProceeded={!!vcAnalysis}
-                        onRunCFO={onRunCFO}
+                        onRunCFO={onRunCFO || (() => {})}
                         onRunVC={onRunVC}
                         onStrategicPivot={onStrategicPivot}
                         onStop={onStopCurrentAgent || (() => { })}
+                        workspaceId={workspaceId}
                     />
                 ) : activeAgentName === "VC Simulator" ? (
                     <VCView
@@ -965,7 +993,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                         onRunVCPivot={onRunVCPivot}
                         onStrategicPivot={onStrategicPivot}
                         onStop={onStopCurrentAgent || (() => { })}
-                        onLockIdea={onLockIdea}
+                        onLockIdea={onLockIdea || (() => {})}
                         hasProceeded={!!productArchitecture}
                     />
                 ) : activeAgentName === "UI/UX" ? (
@@ -977,19 +1005,34 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                         onStop={onStopCurrentAgent || (() => { })}
                         onSelectAgent={onChangeAgentName}
                     />
-                ) : activeAgentName === "Builder" ? (
-                    <MVPBuilderView
-                        workspaceId={workspaceId}
-                        builderData={builderData}
-                        roadmap={productArchitecture?.roadmap}
-                        uiUXDesign={uiUXDesign}
-                        isBuilding={isBuilding || false}
-                        onRunBuild={onRunBuild || (() => { })}
-                        onFixBuild={onFixBuild || (() => { })}
-                        onRunIteration={onRunIteration || (() => { })}
-                        onRunNextPhase={onRunNextPhase || (() => { })}
-                        onStop={onStopCurrentAgent || (() => { })}
-                    />
+                ) : null}
+
+                {/* Persistent Builder/Visualizer container */}
+                {(builderData || activeAgentName === "Builder" || activeAgentName === "Visualizer") ? (
+                    <div className={(activeAgentName === "Builder" || activeAgentName === "Visualizer") ? "flex-1 flex flex-col min-h-0 relative animate-in fade-in duration-500" : "hidden"}>
+                        <div className={activeAgentName === "Builder" ? "flex-1 flex flex-col" : "hidden"}>
+                            <MVPBuilderView
+                                workspaceId={workspaceId}
+                                builderData={builderData}
+                                roadmap={productArchitecture?.roadmap}
+                                uiUXDesign={uiUXDesign}
+                                isBuilding={isBuilding || false}
+                                onRunBuild={onRunBuild || (() => { })}
+                                onFixBuild={onFixBuild || (() => { })}
+                                onRunIteration={onRunIteration || (() => { })}
+                                onRunNextPhase={onRunNextPhase || (() => { })}
+                                onStop={onStopCurrentAgent || (() => { })}
+                            />
+                        </div>
+                        <div className={activeAgentName === "Visualizer" ? "flex-1 flex flex-col" : "hidden"}>
+                            <SandboxVisualizerView
+                                workspaceId={workspaceId}
+                                builderData={builderData}
+                                isAdapting={isAdapting}
+                                onRunAdaptation={onRunAdaptation || (() => { })}
+                            />
+                        </div>
+                    </div>
                 ) : null}
 
                 {/* Universal Insight Modal Portal */}
@@ -1004,7 +1047,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                     showActions={!isIdeaLocked && !!activeAgentName}
                     onLockIdea={() => {
                         setSelectedAnalysis(null);
-                        onLockIdea();
+                        onLockIdea?.();
                     }}
                     onStrategicPivot={() => {
                         setSelectedAnalysis(null);
@@ -1016,65 +1059,72 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
 
             {/* Input Area / Sealed Phase Recovery */}
             {isIdeaLocked ? (
-                <div className="flex flex-col items-center py-6 bg-green-500/5 border-t border-green-500/10 animate-in fade-in slide-in-from-bottom-2 shrink-0">
-                    <div className="flex flex-col items-center gap-3">
-                        <div className="size-10 rounded-full bg-green-500/20 border border-green-500/30 flex items-center justify-center text-green-500 inner-glow">
-                             <CheckCircle className="size-5" />
+                <div className="sticky bottom-0 p-4 border-t border-white/5 bg-[#030303]/90 backdrop-blur-xl z-50 shrink-0 w-full">
+                    <div className="max-w-4xl mx-auto flex items-center justify-center gap-4 bg-emerald-500/10 border border-emerald-500/20 py-4 px-6 rounded-2xl shadow-[0_0_30px_rgba(16,185,129,0.05)] animate-in fade-in slide-in-from-bottom-2 duration-500">
+                        <Lock className="size-5 text-emerald-500" />
+                        <div className="flex flex-col">
+                            <span className="text-[10px] font-black text-emerald-400 uppercase tracking-[0.2em] font-data">Ideation Phase Sealed</span>
+                            <span className="text-[9px] text-white/40 uppercase tracking-widest font-sans mt-0.5">Specifications Frozen • Investment Thesis Validated</span>
                         </div>
-                        <span className="text-xs font-mono text-green-400 font-bold uppercase tracking-widest">
-                            Phase Sealed • Data Persistent
-                        </span>
                     </div>
                 </div>
-            ) : activeAgentName === "Market Research" ? (
-                <div className="p-4 border-t border-white/5 bg-[#16161a]/60 backdrop-blur-xl z-20 shrink-0">
-                    {inputError && (
-                        <div className="mb-3 px-4 py-3 bg-red-500/10 border border-red-500/20 text-red-500 text-sm rounded-xl animate-in fade-in slide-in-from-bottom-2 flex items-center gap-3">
-                            <span className="material-symbols-outlined text-[18px]">error</span>
-                            <span className="font-medium">{inputError}</span>
-                        </div>
-                    )}
-                    <div className="flex items-end gap-3 bg-[#0a0a0c] p-2 rounded-xl border border-white/5 focus-within:border-primary-brand/50 transition-colors inner-glow">
-                        <textarea
-                            ref={textareaRef}
-                            className={`w-full bg-transparent border-none text-white placeholder:text-slate-600 focus:ring-0 focus:outline-none resize-none py-2 text-sm max-h-48 overflow-y-auto`}
-                            placeholder={isProcessing ? "Agent is working..." : financialModel ? "Refine your idea or add more context..." : !rawIdea || rawIdea === "New Project" ? "Describe your startup idea to start the sprint..." : "Submit to analyze..."}
-                            rows={1}
-                            value={messageDraft}
-                            disabled={!isDebating || isProcessing}
-                            onChange={(e) => {
-                                setMessageDraft(e.target.value);
-                                if (inputError) setInputError("");
-                                if (textareaRef.current) {
-                                    textareaRef.current.style.height = "auto";
-                                    textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`;
-                                }
-                            }}
-                            onKeyDown={(e) => {
-                                if (e.key === "Enter" && !e.shiftKey) {
-                                    e.preventDefault();
-                                    handleSend();
-                                }
-                            }}
-                        />
+            ) : (activeAgentName === "Market Research" || !marketResearch?.icp) && !isIdeaLocked ? (
+                <div className="sticky bottom-0 p-4 border-t border-white/5 bg-[#030303]/90 backdrop-blur-xl z-50 shrink-0 w-full animate-in slide-in-from-bottom-5 duration-500 max-h-[120px]">
+                    <div className="max-w-4xl mx-auto space-y-4">
+                        {/* Progress Bar for Researching State */}
+                        {isResearching && (
+                            <div className="w-full bg-white/5 h-1 rounded-full overflow-hidden animate-in fade-in duration-500">
+                                <div className="h-full bg-primary-brand animate-pulse" style={{ width: '100%' }} />
+                                <div className="flex justify-between mt-2">
+                                    <span className="text-[8px] font-black text-primary-brand uppercase tracking-widest animate-pulse">Analyzing Market Viability...</span>
+                                    <span className="text-[8px] font-black text-white/20 uppercase tracking-widest">Quantum Engine Active</span>
+                                </div>
+                            </div>
+                        )}
 
-                        {isProcessing ? (
-                            <button
-                                onClick={handleCancelGeneration}
-                                className="p-2 bg-red-600 hover:bg-red-500 text-white rounded-lg shadow-lg shadow-red-500/20 transition-colors animate-pulse"
-                                title="Stop Generation"
-                            >
-                                <span className="material-symbols-outlined text-[20px]" style={{ fontVariationSettings: "'FILL' 1" }}>stop</span>
-                            </button>
-                        ) : (
-                            <button
-                                onClick={handleSend}
-                                disabled={!messageDraft.trim() || !isDebating}
-                                className="p-2 bg-white/[0.03] hover:bg-white/[0.1] text-white/50 hover:text-white rounded-lg border border-white/5 shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed group"
-                                title="Send context"
-                            >
-                                <span className="material-symbols-outlined text-[20px]">send</span>
-                            </button>
+                        <div className={cn(
+                            "flex items-end gap-3 bg-[#0a0a0c] p-2 rounded-xl border border-white/5 focus-within:border-primary-brand/50 transition-all inner-glow relative shadow-2xl",
+                            isResearching && "opacity-50 pointer-events-none"
+                        )}>
+                            <textarea
+                                ref={textareaRef}
+                                value={messageDraft}
+                                onChange={(e) => {
+                                    setMessageDraft(e.target.value);
+                                    if (inputError) setInputError("");
+                                    e.target.style.height = 'auto';
+                                    e.target.style.height = e.target.scrollHeight + 'px';
+                                }}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' && !e.shiftKey) {
+                                        e.preventDefault();
+                                        handleSend();
+                                    }
+                                }}
+                                placeholder={isResearching ? "Agent is working..." : (!rawIdea || rawIdea === "New Project" || rawIdea === "New Project Idea") ? "Describe your startup idea to start the sprint..." : "Submit to refine your idea..."}
+                                className="flex-1 bg-transparent border-none focus:ring-0 text-slate-200 text-sm py-2 px-3 resize-none min-h-[44px] max-h-[200px] font-sans custom-scrollbar disabled:opacity-50"
+                                disabled={isResearching}
+                            />
+                            <div className="flex items-center gap-2 mb-1 mr-1">
+                                <button
+                                    onClick={handleSend}
+                                    disabled={isResearching || !messageDraft.trim()}
+                                    className={cn(
+                                        "size-9 rounded-lg flex items-center justify-center transition-all px-0",
+                                        messageDraft.trim() && !isResearching 
+                                            ? "bg-primary-brand text-white shadow-lg shadow-primary-brand/20 hover:scale-105 active:scale-95" 
+                                            : "bg-white/5 text-white/20"
+                                    )}
+                                >
+                                    {isResearching ? <RotateCw className="size-4 animate-spin" /> : <Send className="size-4" />}
+                                </button>
+                            </div>
+                        </div>
+                        {inputError && (
+                            <p className="text-[10px] text-red-400/80 font-bold uppercase tracking-widest text-center px-4 animate-in slide-in-from-top-1 duration-300 flex items-center justify-center gap-2">
+                                <AlertTriangle className="size-3" />
+                                {inputError}
+                            </p>
                         )}
                     </div>
                 </div>

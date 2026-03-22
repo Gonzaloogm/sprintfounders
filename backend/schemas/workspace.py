@@ -1,0 +1,43 @@
+from pydantic import BaseModel, Field, ConfigDict
+from datetime import datetime
+import uuid
+from typing import Optional, Dict, Any
+
+class WorkspaceBase(BaseModel):
+    name: str = Field(default="Unnamed Project", max_length=255)
+    raw_idea: Optional[str] = Field(default=None)
+    active_agent: str = "Market Research"
+    current_phase: str = "RESEARCH"
+    is_idea_locked: bool = False
+
+class WorkspaceCreate(WorkspaceBase):
+    pass
+
+class WorkspaceUpdate(BaseModel):
+    name: Optional[str] = None
+    is_idea_locked: Optional[bool] = None
+    active_agent: Optional[str] = None
+    current_phase: Optional[str] = None
+    market_research: Optional[Dict[str, Any]] = None
+    financial_model: Optional[Dict[str, Any]] = None
+    vc_analysis: Optional[Dict[str, Any]] = None
+    product_architecture: Optional[Dict[str, Any]] = None
+    ui_ux_design: Optional[Dict[str, Any]] = None
+    builder_data: Optional[Dict[str, Any]] = None
+
+class ResearchInput(BaseModel):
+    raw_idea: Optional[str] = None
+
+class WorkspaceOut(WorkspaceBase):
+    id: str
+    created_at: datetime
+    updated_at: datetime
+    market_research: Optional[Dict[str, Any]] = None
+    financial_model: Optional[Dict[str, Any]] = None
+    vc_analysis: Optional[Dict[str, Any]] = None
+    product_architecture: Optional[Dict[str, Any]] = None
+    ui_ux_design: Optional[Dict[str, Any]] = None
+    builder_data: Optional[Dict[str, Any]] = None
+    idea_history: list = []
+    
+    model_config = ConfigDict(from_attributes=True)

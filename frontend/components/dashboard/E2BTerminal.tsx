@@ -1,9 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { PanelRightClose, Check, Copy, Maximize2, Minimize2, Download, MonitorPlay, PowerOff } from "lucide-react";
-import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
-import { vscDarkPlus } from "react-syntax-highlighter/dist/esm/styles/prism";
+import { PanelRightClose, Check, Copy, Maximize2, Minimize2, Download, MonitorPlay, PowerOff, Layout, Terminal } from "lucide-react";
 import { formatDataForClipboard } from "@/lib/formatDataForClipboard";
 
 interface Workstream {
@@ -71,8 +69,8 @@ interface E2BTerminalProps {
         live_url?: string;
         status?: string;
     };
-    activeTab?: "terminal" | "preview" | "code";
-    setActiveTab?: (tab: "terminal" | "preview" | "code") => void;
+    activeTab?: "terminal" | "preview";
+    setActiveTab?: (tab: "terminal" | "preview") => void;
     onClose?: () => void;
 }
 
@@ -85,11 +83,11 @@ export default function E2BTerminal({
     activeTab: propActiveTab,
     setActiveTab: propSetActiveTab
 }: E2BTerminalProps = {}) {
-    const [isExpanded, setIsExpanded] = useState(false);
-    const [localActiveTab, setLocalActiveTab] = useState<"terminal" | "preview" | "code">("terminal");
     const [isPreviewActive, setIsPreviewActive] = useState(false);
+    const [viewMode, setViewMode] = useState<"split" | "tabbed">("split");
 
     // Use prop if available, otherwise use local state
+    const [localActiveTab, setLocalActiveTab] = useState<"terminal" | "preview">("terminal");
     const activeTab = propActiveTab || localActiveTab;
     const setActiveTab = propSetActiveTab || setLocalActiveTab;
 
@@ -118,195 +116,104 @@ export default function E2BTerminal({
         }
     }, [copied]);
 
-    const activeCode = (activeFile && builderData?.files?.[activeFile]) || builderData?.generated_code || "";
-
-    const handleCopy = () => {
-        if (activeCode) {
-            navigator.clipboard.writeText(activeCode);
+    const handleCopy = (text: string) => {
+        if (text) {
+            navigator.clipboard.writeText(text);
             setCopied(true);
         }
     };
 
-    const handleDownloadCode = () => {
-        if (activeCode && activeFile) {
-            const blob = new Blob([activeCode], { type: "text/plain" });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = activeFile;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-        }
-    };
-
     return (
-        <aside className={`${isExpanded ? "w-[800px]" : "w-80"} bg-[#0a0a0c]/80 border-l border-white/5 flex flex-col shrink-0 transition-all duration-300 ease-in-out backdrop-blur-xl inner-glow`}>
+        <div className="w-full h-full bg-[#0a0a0c]/80 flex flex-col min-h-0 backdrop-blur-xl inner-glow border border-white/5 rounded-2xl overflow-hidden shadow-2xl">
             {/* Header */}
-            <div className="p-5 border-b border-white/5 flex justify-between items-center bg-white/5">
-                <h2 className="text-white text-[10px] font-black uppercase tracking-[0.2em] text-slate-500">
-                    E2B Cloud Terminal
-                </h2>
-                <div className="flex gap-2">
-                    <button
-                        onClick={() => setIsExpanded(!isExpanded)}
-                        className="p-1.5 text-slate-400 hover:text-white hover:bg-white/5 rounded-lg transition-all active:scale-95 inner-glow"
-                        title={isExpanded ? "Minimize Panel" : "Maximize Panel"}
-                    >
-                        {isExpanded ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
-                    </button>
-                    {onClose && (
-                        <button
-                            onClick={onClose}
-                            className="p-1.5 text-slate-400 hover:text-white hover:bg-white/5 rounded-lg transition-all active:scale-95 inner-glow"
-                            title="Collapse Panel"
-                        >
-                            <PanelRightClose className="size-4" />
-                        </button>
-                    )}
+            <div className="p-4 border-b border-white/5 flex justify-between items-center bg-white/5">
+                <div className="flex items-center gap-3">
+                    <div className="size-6 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
+                        <Terminal className="size-3.5" />
+                    </div>
+                    <h2 className="text-white text-[10px] font-black uppercase tracking-[0.2em]">
+                        E2B Cloud Terminal
+                    </h2>
+                </div>
+                <div className="flex gap-2 text-slate-500 text-[10px] font-mono tracking-widest uppercase opacity-50">
+                    Live Session Active • Sync: 100%
                 </div>
             </div>
 
-            {/* Console Tabs */}
-            <div className="flex px-4 border-b border-white/5 bg-black/40 backdrop-blur-md">
-                <button
-                    onClick={() => setActiveTab("terminal")}
-                    className={`px-4 py-3 text-[10px] font-black uppercase tracking-[0.2em] transition-all border-b-2 relative ${activeTab === "terminal" ? "text-primary-brand border-primary-brand" : "text-slate-500 border-transparent hover:text-slate-300"}`}
+            {/* Console Tabs & Mode Toggle */}
+            <div className="flex justify-between items-center px-4 border-b border-white/5 bg-black/40 backdrop-blur-md">
+                <div className="flex">
+                    <button
+                        onClick={() => setActiveTab("terminal")}
+                        className={`px-4 py-3 text-[10px] font-black uppercase tracking-[0.2em] transition-all border-b-2 relative ${activeTab === "terminal" ? "text-primary-brand border-primary-brand" : "text-slate-500 border-transparent hover:text-slate-300"}`}
+                    >
+                        Terminal
+                        {activeTab === "terminal" && <div className="absolute inset-0 bg-primary-brand/5 blur-sm -z-10" />}
+                    </button>
+                    <button
+                        onClick={() => setActiveTab("preview")}
+                        className={`px-4 py-3 text-[10px] font-black uppercase tracking-[0.2em] transition-all border-b-2 relative ${activeTab === "preview" ? "text-primary-brand border-primary-brand" : "text-slate-500 border-transparent hover:text-slate-300"}`}
+                    >
+                        Live Preview
+                        {activeTab === "preview" && <div className="absolute inset-0 bg-primary-brand/5 blur-sm -z-10" />}
+                    </button>
+                </div>
+                <button 
+                    onClick={() => setViewMode(viewMode === "split" ? "tabbed" : "split")}
+                    className={`p-1.5 rounded-lg border transition-all flex items-center gap-2 text-[8px] font-bold uppercase tracking-widest ${viewMode === "split" ? "bg-primary-brand/20 border-primary-brand/30 text-primary-brand" : "text-slate-500 border-white/5 hover:border-white/10"}`}
                 >
-                    Terminal
-                    {activeTab === "terminal" && <div className="absolute inset-0 bg-primary-brand/5 blur-sm -z-10" />}
-                </button>
-                <button
-                    onClick={() => setActiveTab("code")}
-                    className={`px-4 py-3 text-[10px] font-black uppercase tracking-[0.2em] transition-all border-b-2 relative ${activeTab === "code" ? "text-primary-brand border-primary-brand" : "text-slate-500 border-transparent hover:text-slate-300"}`}
-                >
-                    Code
-                    {activeTab === "code" && <div className="absolute inset-0 bg-primary-brand/5 blur-sm -z-10" />}
-                </button>
-                <button
-                    onClick={() => setActiveTab("preview")}
-                    className={`px-4 py-3 text-[10px] font-black uppercase tracking-[0.2em] transition-all border-b-2 relative ${activeTab === "preview" ? "text-primary-brand border-primary-brand" : "text-slate-500 border-transparent hover:text-slate-300"}`}
-                >
-                    Live Preview
-                    {activeTab === "preview" && <div className="absolute inset-0 bg-primary-brand/5 blur-sm -z-10" />}
+                    <Layout className="size-3" />
+                    {viewMode === "split" ? "Split View" : "Tabs"}
                 </button>
             </div>
 
-            {/* Terminal Content */}
-            <div className="flex-1 overflow-hidden flex flex-col p-4">
-                {activeTab === "terminal" ? (
-                    <div className="flex-1 bg-black rounded-xl p-4 font-mono text-[11px] border border-white/5 shadow-2xl overflow-y-auto custom-scrollbar">
-                        <div className="flex items-center gap-2 mb-3">
+            {/* Split or Tabbed Content */}
+            <div className={`flex-1 overflow-hidden flex ${viewMode === "split" ? "flex-row" : "flex-col"} p-4 animate-in fade-in duration-500 min-h-0 bg-[#030303]/40`}>
+                {/* Terminal Section */}
+                {(viewMode === "split" || activeTab === "terminal") && (
+                    <div className="flex-1 min-h-0 bg-black/60 rounded-xl p-4 font-mono text-[11px] border border-white/10 shadow-2xl overflow-hidden flex flex-col group relative">
+                        <div className="absolute top-2 right-2 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button 
+                                onClick={() => handleCopy(builderData?.execution_logs || "")}
+                                className="p-1.5 hover:bg-white/5 rounded text-slate-500 hover:text-white"
+                                title="Copy Logs"
+                            >
+                                <Copy className="size-3" />
+                            </button>
+                        </div>
+                        <div className="flex items-center gap-2 mb-3 shrink-0">
                             <div className="size-2 rounded-full bg-red-500/50"></div>
                             <div className="size-2 rounded-full bg-amber-500/50"></div>
                             <div className="size-2 rounded-full bg-green-500/50"></div>
+                            <span className="text-[8px] text-slate-600 font-black uppercase tracking-[0.2em] ml-2">Sandbox Console</span>
                         </div>
-                        <div className="space-y-2">
-                            {builderData?.execution_logs ? (
-                                <pre className="text-slate-300 whitespace-pre-wrap leading-relaxed">
-                                    {builderData.execution_logs}
-                                </pre>
-                            ) : (
-                                <>
-                                    <p className="text-green-500 flex gap-2">
-                                        <span className="opacity-50">sh-3.2$</span>
-                                        <span>system --status</span>
-                                    </p>
-                                    <p className="text-slate-400">Ready for E2B Sandbox Execution...</p>
-                                    <p className="text-slate-500 mt-4 leading-relaxed italic">
-                                        &gt; System standing by... Awaiting MVP Builder execution.
-                                        <span className="inline-block w-2 h-4 bg-green-500/50 ml-1 animate-pulse align-middle"></span>
-                                    </p>
-                                </>
-                            )}
-                        </div>
-                    </div>
-                ) : activeTab === "code" ? (
-                    <div className="flex-1 bg-[#0d1117] rounded-xl border border-white/5 shadow-2xl overflow-hidden flex flex-col">
-                        {/* File Tabs Row */}
-                        {builderData?.files && Object.keys(builderData.files).length > 0 && (
-                            <div className="flex bg-[#010409] border-b border-white/5 overflow-x-auto custom-scrollbar no-scrollbar">
-                                {Object.keys(builderData.files).map((file) => (
-                                    <button
-                                        key={file}
-                                        onClick={() => setActiveFile(file)}
-                                        className={`px-4 py-2 text-[10px] font-mono border-r border-white/5 transition-all flex items-center gap-2 shrink-0 ${activeFile === file ? "bg-[#0d1117] text-primary" : "text-slate-500 hover:bg-white/5 group"}`}
-                                    >
-                                        <span className={`size-1.5 rounded-full ${file.endsWith('.py') ? 'bg-blue-400' : 'bg-amber-400'}`}></span>
-                                        {file}
-                                        {activeFile === file && <div className="absolute top-0 left-0 w-full h-[1px] bg-primary" />}
-                                    </button>
-                                ))}
+                        <div className="flex-1 overflow-y-auto custom-scrollbar pr-2">
+                            <div className="space-y-2">
+                                {builderData?.execution_logs ? (
+                                    <pre className="text-slate-300 whitespace-pre-wrap leading-relaxed">
+                                        {builderData.execution_logs}
+                                    </pre>
+                                ) : (
+                                    <>
+                                        <p className="text-green-500 flex gap-2">
+                                            <span className="opacity-50">sh-3.2$</span>
+                                            <span>system --status</span>
+                                        </p>
+                                        <p className="text-slate-400 font-mono">Ready for E2B Sandbox Execution...</p>
+                                        <p className="text-slate-500 mt-4 leading-relaxed italic font-mono">
+                                            &gt; System standing by... Awaiting MVP Builder execution.
+                                            <span className="inline-block w-2 h-4 bg-green-500/50 ml-1 animate-pulse align-middle"></span>
+                                        </p>
+                                    </>
+                                )}
                             </div>
-                        )}
-                        {activeFile ? (
-                            <div className="px-4 py-2 bg-black/40 border-b border-white/5 flex justify-between items-center shrink-0 min-h-[44px]">
-                                <span className="text-[10px] font-mono text-slate-500 uppercase tracking-widest">{activeFile}</span>
-                                <div className="flex items-center gap-2">
-                                    <button
-                                        onClick={handleCopy}
-                                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all inner-glow ${copied ? "text-green-400 bg-green-400/10 border border-green-500/20" : "text-slate-500 hover:text-white hover:bg-white/5 border border-transparent"}`}
-                                        title="Copy Code"
-                                    >
-                                        {copied ? (
-                                            <>
-                                                <Check className="size-3" />
-                                                <span className="text-[10px] font-black uppercase tracking-widest">Copied!</span>
-                                            </>
-                                        ) : (
-                                            <>
-                                                <Copy className="size-3" />
-                                                <span className="text-[10px] font-black uppercase tracking-widest">Copy</span>
-                                            </>
-                                        )}
-                                    </button>
-                                    <button
-                                        onClick={handleDownloadCode}
-                                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-slate-500 hover:text-white hover:bg-white/5 transition-all border border-transparent inner-glow"
-                                        title={`Download ${activeFile}`}
-                                    >
-                                        <Download className="size-3" />
-                                        <span className="text-[10px] font-black uppercase tracking-widest">Download</span>
-                                    </button>
-                                </div>
-                            </div>
-                        ) : (
-                            <div className="px-4 py-2 bg-black/40 border-b border-white/5 flex items-center shrink-0 min-h-[44px]">
-                                <span className="text-[10px] font-mono text-slate-600 uppercase tracking-[0.2em] font-black italic">Awaiting workspace files...</span>
-                            </div>
-                        )}
-                        <div className="flex-1 overflow-y-auto custom-scrollbar bg-[#1e1e1e]">
-                            {activeCode ? (
-                                <SyntaxHighlighter
-                                    language={activeFile?.endsWith('.json') ? 'json' : activeFile?.endsWith('.css') ? 'css' : 'python'}
-                                    style={vscDarkPlus}
-                                    customStyle={{
-                                        margin: 0,
-                                        padding: '1.5rem',
-                                        fontSize: '11px',
-                                        backgroundColor: 'transparent',
-                                        lineHeight: '1.6',
-                                    }}
-                                    wrapLines={true}
-                                    codeTagProps={{
-                                        style: {
-                                            fontFamily: 'var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
-                                        }
-                                    }}
-                                >
-                                    {activeCode}
-                                </SyntaxHighlighter>
-                            ) : (
-                                <div className="flex flex-col items-center justify-center h-full text-slate-600 opacity-50 p-6">
-                                    <span className="material-symbols-outlined text-[32px]">code_off</span>
-                                    <p className="text-[11px] mt-2 font-mono uppercase tracking-widest">No code generated yet</p>
-                                </div>
-                            )}
                         </div>
                     </div>
-                ) : (
-                    <div className="flex-1 bg-black/40 border border-white/5 rounded-2xl overflow-hidden flex flex-col relative inner-glow">
+                )}
+
+                {/* Preview Section */}
+                {(viewMode === "split" || activeTab === "preview") && (
+                    <div className="flex-1 bg-black/60 border border-white/10 rounded-xl overflow-hidden flex flex-col relative inner-glow shadow-2xl ml-4">
                         {!builderData?.live_url ? (
                             // No URL yet — original "deploy first" placeholder
                             <div className="flex-1 border border-dashed border-white/10 rounded-2xl flex flex-col items-center justify-center p-6 text-center m-4 bg-[#16161a]/40 inner-glow">
@@ -369,6 +276,6 @@ export default function E2BTerminal({
                     V0.1.0-PRO-WSPACE
                 </div>
             </div>
-        </aside>
+        </div>
     );
 }

@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
-from app.routers import machines, telemetry
-from app.database import engine, Base
+from routers import machines, telemetry
+from database import engine, Base
 import contextlib
 
 @contextlib.asynccontextmanager

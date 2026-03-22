@@ -5,7 +5,7 @@ import Header from "@/components/dashboard/Header";
 import SprintBoard from "@/components/dashboard/SprintBoard";
 import E2BTerminal from "@/components/dashboard/E2BTerminal";
 import { useParams } from "next/navigation";
-import { Settings as SettingsIcon } from "lucide-react";
+import { Settings as SettingsIcon, Terminal } from "lucide-react";
 import { ArchivesView } from "@/components/dashboard/ArchivesView";
 import SidebarNav from "@/components/dashboard/SidebarNav";
 import DashboardOverview from "@/components/dashboard/DashboardOverview";
@@ -51,7 +51,7 @@ export default function WorkspacePage() {
     const [loading, setLoading] = useState(true);
     const [activeTab, setActiveTab] = useState("sprint_board");
     const [isDeliverablesOpen, setIsDeliverablesOpen] = useState(true);
-    const [activeDeliverableTab, setActiveDeliverableTab] = useState<"terminal" | "preview" | "code">("terminal");
+    const [activeDeliverableTab, setActiveDeliverableTab] = useState<"terminal" | "preview">("terminal");
 
     const [activeAgentName, setActiveAgentName] = useState("Dashboard");
 
@@ -93,7 +93,7 @@ export default function WorkspacePage() {
                     setActiveAgentName("Architect");
                 }
 
-                const hasIdea = data.raw_idea && data.raw_idea !== 'New Project' && data.raw_idea.trim() !== '';
+                const hasIdea = data.raw_idea && data.raw_idea !== 'New Project' && data.raw_idea !== 'New Project Idea' && data.raw_idea.trim() !== '';
                 const missingResearch = !data.market_research || Object.keys(data.market_research).length === 0;
 
                 if (hasIdea && missingResearch) {
@@ -121,7 +121,7 @@ export default function WorkspacePage() {
         return () => clearTimeout(timeoutId);
     }, [id]);
 
-    const marketResearchStatus = (workspace?.market_research as any)?.icp ? "completed" : "pending";
+    const marketResearchStatus = (workspace?.market_research as any)?.icp && (workspace?.market_research as any)?.viability_score > 0 ? "completed" : "pending";
     const cfoStatus = workspace?.financial_model ? "completed" : "pending";
     const vcSimulatorStatus = workspace?.vc_analysis ? "completed" : "pending";
     const isIdeaLocked = !!workspace?.is_idea_locked || 
@@ -670,7 +670,7 @@ export default function WorkspacePage() {
     }
 
     return (
-        <div className="flex flex-col h-screen overflow-hidden dark">
+        <div className="flex flex-col h-screen overflow-hidden dark bg-[#030303]">
             <Header
                 name={workspace?.name as string | undefined}
                 activeTab={activeTab}
@@ -695,9 +695,10 @@ export default function WorkspacePage() {
                 }}
             />
 
-            <div className="flex flex-1 overflow-hidden relative">
+            <div className="flex flex-1 relative overflow-hidden">
                 <SidebarNav
                     key={`sidebar-lock-${isIdeaLocked}`}
+                    workspaceId={id}
                     isBusy={isWorkspaceBusy}
                     activeAgentName={activeAgentName}
                     onChangeAgentName={(name) => {
@@ -716,15 +717,36 @@ export default function WorkspacePage() {
                     hasUIUXDesign={!!workspace?.ui_ux_design && Object.keys(workspace.ui_ux_design as Record<string, unknown>).length > 0}
                 />
 
-                <div className="flex-1 flex flex-col relative overflow-hidden bg-[#0d0d0d]">
+                <div className="flex-1 flex flex-col relative bg-[#030303] ml-16 overflow-hidden">
 
-                    {activeTab === "sprint_board" && activeAgentName === "Dashboard" && (
-                        <DashboardOverview 
-                            workspace={workspace} 
-                        />
-                    )}
+                    {(!workspace || !workspace.market_research || Object.keys(workspace.market_research).length === 0) ? (
+                        <div className="h-full flex items-center justify-center p-8 bg-[#030303]">
+                            <div className="max-w-7xl w-full mx-auto animate-in fade-in slide-in-from-bottom-4 duration-700">
+                                <SprintBoard
+                                    ref={sprintBoardRef}
+                                    workspaceId={id}
+                                    workspaceName={workspace?.name as string | undefined}
+                                    rawIdea={workspace?.raw_idea as string | undefined}
+                                    activeAgentName="Market Research"
+                                    onChangeAgentName={(name) => setActiveAgentName(name)}
+                                    onRunResearch={handleRunResearch}
+                                    onUpdateWorkspace={(workspace) => setWorkspace(workspace)}
+                                    onCancelResearch={() => researchAbortControllerRef.current?.abort()}
+                                    onStopCurrentAgent={handleAbortCurrentAgent}
+                                    isResearching={isResearching}
+                                    setIsWorkspaceBusy={setIsWorkspaceBusy}
+                                />
+                            </div>
+                        </div>
+                    ) : (
+                        <>
+                            {activeTab === "sprint_board" && activeAgentName === "Dashboard" && (
+                                <DashboardOverview 
+                                    workspace={workspace} 
+                                />
+                            )}
 
-                    {activeTab === "sprint_board" && activeAgentName !== "Dashboard" && (
+                            {activeTab === "sprint_board" && activeAgentName !== "Dashboard" && (
                         <SprintBoard
                             ref={sprintBoardRef}
                             workspaceId={id}
@@ -763,6 +785,8 @@ export default function WorkspacePage() {
                             onStopCurrentAgent={handleAbortCurrentAgent}
                             setIsWorkspaceBusy={setIsWorkspaceBusy}
                         />
+                        )}
+                        </>
                     )}
                     {activeTab === "archives" && (
                         <ArchivesView
@@ -800,7 +824,7 @@ export default function WorkspacePage() {
                         return (
                             <div className="w-12 bg-surface-dark border-l border-border-dark flex flex-col items-center py-6 shrink-0 hover:bg-surface-dark/80 transition-colors cursor-pointer group" onClick={() => setIsDeliverablesOpen(true)} title="Expand Terminal">
                                 <button className="text-slate-500 group-hover:text-primary transition-all duration-300 transform group-hover:scale-110">
-                                    <span className="material-symbols-outlined text-[20px]">terminal</span>
+                                    <Terminal className="size-5" />
                                 </button>
                                 <div className="mt-8 flex flex-col items-center gap-1 opacity-20 group-hover:opacity-100 transition-opacity duration-500">
                                     <div className="w-0.5 h-8 bg-gradient-to-b from-primary to-transparent rounded-full" />

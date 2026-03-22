@@ -1,79 +1,54 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { Sparkles } from "lucide-react";
-
-import { Button } from "@/components/ui/button";
+import { useRouter } from 'next/navigation';
+import ObsidianCard from '@/components/ui/ObsidianCard';
+import ObsidianButton from '@/components/ui/ObsidianButton';
+import { Layers, Zap, Shield, Rocket } from 'lucide-react';
 
 export default function Home() {
   const router = useRouter();
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    router.push('/dashboard');
-  };
-
   return (
-    <div className="flex min-h-screen flex-col bg-background-dark font-sans selection:bg-indigo-500/30">
+    <main className="min-h-screen p-12 flex flex-col items-center justify-center relative overflow-hidden">
+      {/* Background Orbs */}
+      <div className="absolute top-0 left-0 w-full h-full -z-10 bg-[radial-gradient(circle_at_50%_50%,rgba(99,102,241,0.05)_0%,transparent_50%)]" />
+      
+      <div className="max-w-5xl w-full space-y-12 text-center">
+        <header className="space-y-4">
+          <h1 className="text-6xl font-black uppercase tracking-tighter text-white">
+            SprintFounders
+          </h1>
+          <p className="text-slate-400 font-mono tracking-widest uppercase text-xs">Architectural Sovereign • Builder 2.0 Protocol</p>
+        </header>
 
-      {/* ── HEADER ──────────────────────────────────────────────────────── */}
-      <header className="sticky top-0 z-50 w-full border-b border-white/5 bg-background-dark/80 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
-          <div className="flex items-center gap-2">
-            <div className="rounded-lg bg-indigo-600 p-1.5 shadow-lg shadow-indigo-600/20">
-              <Sparkles className="h-5 w-5 text-white" />
-            </div>
-            <span className="text-xl font-bold tracking-tight text-zinc-100">
-              Sprint<span className="text-indigo-400">Founders</span>
-            </span>
+        <ObsidianCard className="grid grid-cols-1 md:grid-cols-3 gap-8 py-12">
+          <div className="space-y-4 bg-white/[0.01] p-6 rounded-xl border border-white/5">
+            <Zap className="size-8 text-amber-500 mx-auto" />
+            <h3 className="text-white font-bold uppercase tracking-widest text-sm">Resilient Core</h3>
+            <p className="text-slate-500 text-xs leading-relaxed">FastAPI backend with structured logging and DDD architecture.</p>
           </div>
+          <div className="space-y-4 bg-white/[0.01] p-6 rounded-xl border border-white/5">
+            <Layers className="size-8 text-indigo-400 mx-auto" />
+            <h3 className="text-white font-bold uppercase tracking-widest text-sm">Obsidian UI</h3>
+            <p className="text-slate-500 text-xs leading-relaxed">Glassmorphism design system with high-fidelity React components.</p>
+          </div>
+          <div className="space-y-4 bg-white/[0.01] p-6 rounded-xl border border-white/5">
+            <Shield className="size-8 text-emerald-400 mx-auto" />
+            <h3 className="text-white font-bold uppercase tracking-widest text-sm">Secure Infra</h3>
+            <p className="text-slate-500 text-xs leading-relaxed">Dockerized multi-stage orchestration with PostgreSQL & Redis.</p>
+          </div>
+        </ObsidianCard>
+
+        <div className="flex gap-4 justify-center">
+          <ObsidianButton variant="primary" size="lg" className="cursor-pointer" onClick={() => router.push('/dashboard')}>
+            Launch New Workspace
+            <Rocket className="size-4 inline ml-2" />
+          </ObsidianButton>
+          <ObsidianButton variant="secondary" size="lg" className="cursor-pointer" onClick={() => window.open('https://github.com/Gonzaloogm/sprintfounders', '_blank')}>
+            System Documentation
+          </ObsidianButton>
         </div>
-      </header>
-
-      {/* ── MAIN CONTENT ────────────────────────────────────────────────── */}
-      <main className="flex flex-1 flex-col items-center justify-center p-6 sm:p-12 relative overflow-hidden">
-
-        {/* Background Gradients */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-indigo-600/20 blur-[120px] rounded-full pointer-events-none" />
-        <div className="absolute top-0 right-0 w-[400px] h-[400px] bg-purple-600/10 blur-[100px] rounded-full pointer-events-none" />
-
-        <div className="z-10 w-full max-w-4xl space-y-12 text-center">
-
-          {/* ── TITLE AREA ──────────────────────────────────────────────────── */}
-          <div className="space-y-6 flex flex-col items-center animate-in fade-in slide-in-from-bottom-8 duration-700">
-            <div className="inline-flex items-center gap-2 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-4 py-1.5 text-sm font-medium text-indigo-300">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-indigo-500"></span>
-              </span>
-              Agent Engine v1.0 Online
-            </div>
-
-            <h1 className="text-5xl font-extrabold tracking-tight sm:text-7xl text-white">
-              Sprint<span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-purple-400">Founders</span>
-            </h1>
-            <p className="max-w-sm text-lg text-zinc-400">Your Artificial Founding Team</p>
-          </div>
-
-          {/* ── HERO PHASE ─────────────────────────────────────────────────── */}
-          <div className="flex flex-col items-center gap-8 mt-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <p className="max-w-xl text-center text-lg text-zinc-400">
-              Welcome to the ultimate B2B testing grounds. Spin up a new AI-driven evaluation workspace instantly.
-            </p>
-
-            <Button
-              onClick={handleSubmit}
-              size="lg"
-              className="gap-2 bg-indigo-600 px-10 text-white shadow-[0_0_20px_rgba(79,70,229,0.3)] hover:bg-indigo-500 active:scale-95 transition-all duration-150 relative overflow-hidden group border border-indigo-500/50"
-            >
-              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-[150%] skew-x-[-20deg] group-hover:animate-[shimmer_1.5s_infinite]" />
-              <Sparkles className="h-4 w-4 relative z-10" />
-              <span className="relative z-10 font-semibold tracking-wide">Enter Dashboard</span>
-            </Button>
-          </div>
-
-        </div>
-      </main>
-    </div>
+      </div>
+    </main>
   );
 }

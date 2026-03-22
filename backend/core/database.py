@@ -1,43 +1,38 @@
-"""
-SprintFounders — Supabase Database Client
-Inicializa el cliente oficial de Supabase usando variables de entorno.
-"""
-import os
-
-from dotenv import load_dotenv
+from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
+from core.config import settings
 from supabase import create_client, Client
-
-# Carga el .env si todavía no está en el entorno (útil en desarrollo local)
-load_dotenv()
-
-SUPABASE_URL: str = os.getenv("SUPABASE_URL", "")
-SUPABASE_SERVICE_KEY: str = os.getenv("SUPABASE_SERVICE_KEY", "")
-
-if not SUPABASE_URL or not SUPABASE_SERVICE_KEY:
-    raise ValueError(
-        "Las variables de entorno SUPABASE_URL y SUPABASE_SERVICE_KEY "
-        "son obligatorias. Comprueba tu archivo .env."
-    )
-
-# Cliente singleton — importar desde aquí en el resto del proyecto
-supabase: Client = create_client(SUPABASE_URL, SUPABASE_SERVICE_KEY)
-
-
-# ─── Async helper ─────────────────────────────────────────────────────────────
 import asyncio
-from typing import TypeVar, Callable
+import logging
 
-T = TypeVar("T")
+logger = logging.getLogger("uvicorn.error")
 
+# Master Supabase Client
+supabase: Client = create_client(settings.SUPABASE_URL, settings.SUPABASE_SERVICE_KEY)
 
-async def db_execute(fn: Callable[[], T]) -> T:
-    """
-    Wrap a synchronous Supabase SDK call in asyncio.to_thread()
-    to prevent blocking the FastAPI async event loop.
+# DB Execute Utility
+async def db_execute(func):
+    return await asyncio.to_thread(func)
 
-    Usage:
-        result = await db_execute(
-            lambda: supabase.table("workspaces").select("*").execute()
-        )
-    """
-    return await asyncio.to_thread(fn)
+# --- RESILIENT ENGINE INITIALIZATION ---
+def create_resilient_engine():
+    primary_url = settings.async_database_url
+    fallback_url = settings.SQLITE_URL
+    
+    # If using placeholders, jump straight to fallback
+    if "sqlite" in primary_url:
+        logger.warning(f"DATABASE: Using LOCAL fallback (SQLite) due to misconfigured .env")
+        return create_async_engine(primary_url, echo=True)
+
+    try:
+        # We create the engine. Note: create_async_engine doesn't connect yet.
+        return create_async_engine(primary_url, echo=True)
+    except Exception as e:
+        logger.error(f"DATABASE: Critical failure during engine creation: {e}")
+        return create_async_engine(fallback_url, echo=True)
+
+engine = create_resilient_engine()
+async_session = async_sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
+
+async def get_db():
+    async with async_session() as session:
+        yield session

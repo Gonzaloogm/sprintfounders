@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { 
     Layers, Database, Server, RefreshCw, CheckCircle, ChevronRight, 
-    Lock, Code, Network, Box 
+    Lock, Code, Network, Box, RotateCw, GitPullRequest, CheckCircle2 
 } from "lucide-react";
 import SmartAnalysisModal from "@/components/ui/SmartAnalysisModal";
 
@@ -34,6 +34,13 @@ interface ArchitectureViewProps {
     onFinalizeBlueprint?: () => void;
 }
 
+const defaultArchitecture: ProductArchitecture = {
+    mvp_scope: "Awaiting technical blueprint. Run the Architect engine to define the MVP scope and tech stack.",
+    tech_stack: ["Pending Analysis"],
+    roadmap: [],
+    infrastructure: "Vercel serverless functions • Supabase managed Postgres • Stripe billing integration • AI SDK with direct edge access."
+};
+
 export default function ArchitectureView({
     productArchitecture,
     isArchitecting,
@@ -42,6 +49,7 @@ export default function ArchitectureView({
     onSelectAgent,
     onFinalizeBlueprint
 }: ArchitectureViewProps) {
+    const [isModalOpen, setIsModalOpen] = useState(false);
     const [analysisModal, setAnalysisModal] = useState<{ isOpen: boolean; title: string; content: string; icon: React.ReactNode }>({
         isOpen: false,
         title: "",
@@ -49,66 +57,70 @@ export default function ArchitectureView({
         icon: null
     });
 
-    if (!productArchitecture?.mvp_scope) {
-        return (
-            <div className="flex-1 flex flex-col items-center justify-center p-6 w-full relative z-20">
-                <div className="flex flex-col items-center max-w-lg text-center animate-in fade-in zoom-in-95 duration-500">
-                    <div className="size-16 rounded-2xl bg-[#16161a]/40 border border-white/5 backdrop-blur-md flex items-center justify-center mb-4 shadow-2xl inner-glow">
-                        <span className="material-symbols-outlined text-[32px] text-primary-brand animate-pulse">architecture</span>
-                    </div>
-                    <h3 className="text-white text-lg font-extrabold mb-2 tracking-tight">Technical Blueprint</h3>
-                    <p className="text-slate-400 text-sm max-w-sm text-center mb-6 leading-relaxed">
-                        The Principal Architect is ready to translate your locked business requirements into a scalable technical blueprint and generation schema.
-                    </p>
+    const data = productArchitecture || defaultArchitecture;
+    const isDataMissing = !productArchitecture?.mvp_scope;
 
-                    {isArchitecting ? (
-                        <button
-                            onClick={onStop}
-                            className="px-6 py-3 bg-red-600 hover:bg-red-500 text-white font-bold rounded-xl shadow-lg shadow-red-500/20 transition-all active:scale-[0.98] flex items-center gap-2"
-                        >
-                            <span className="material-symbols-outlined animate-spin text-[18px]">sync</span>
-                            Stop Execution
-                        </button>
-                    ) : (
-                        <button
-                            onClick={onRunArchitect}
-                            className="px-8 py-4 bg-primary-brand hover:bg-indigo-500 text-white font-extrabold rounded-xl shadow-lg shadow-primary-brand/20 transition-all active:scale-[0.98] flex items-center gap-3 group relative overflow-hidden"
-                        >
-                            <div className="absolute inset-0 bg-white/10 origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-500 ease-out z-0"></div>
-                            <span className="material-symbols-outlined text-[20px] relative z-10">account_tree</span>
-                            <span className="relative z-10">GENERATE TECH STACK</span>
-                        </button>
-                    )}
-                </div>
-            </div>
-        );
-    }
-
-    const mvpScopeContent = typeof productArchitecture.mvp_scope === 'string' 
-        ? productArchitecture.mvp_scope 
-        : productArchitecture.mvp_scope.full_details;
+    const mvpScopeContent = typeof data.mvp_scope === 'string' 
+        ? data.mvp_scope 
+        : data.mvp_scope.full_details;
         
-    const mvpScopeSummary = typeof productArchitecture.mvp_scope === 'string'
-        ? productArchitecture.mvp_scope
-        : productArchitecture.mvp_scope.summary;
+    const mvpScopeSummary = typeof data.mvp_scope === 'string'
+        ? data.mvp_scope
+        : data.mvp_scope.summary;
 
     return (
-        <div className="w-full space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-16">
+        <div className="w-full space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-16 font-sans">
             <SmartAnalysisModal 
                 isOpen={analysisModal.isOpen}
                 onClose={() => setAnalysisModal(prev => ({ ...prev, isOpen: false }))}
                 title={analysisModal.title}
                 content={analysisModal.content}
                 icon={analysisModal.icon}
-                technicalData={productArchitecture}
+                technicalData={data}
                 showActions={false}
                 primaryActionLabel="CLOSE"
             />
 
+            {isDataMissing && (
+                <div className="flex flex-col items-center justify-center p-8 bg-indigo-500/5 border border-indigo-500/10 rounded-2xl animate-in fade-in duration-500 mb-6 font-sans">
+                    <div className="size-12 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center mb-4">
+                        <Layers className="size-6 text-indigo-400" />
+                    </div>
+                    <h3 className="text-white text-sm font-bold uppercase tracking-widest mb-2 font-display">Technical Blueprint Pending</h3>
+                    <p className="text-white/40 text-[10px] uppercase tracking-tighter mb-6">Execute the Architect agent to translate requirements into a scalable technical schema.</p>
+                    {isArchitecting ? (
+                        <button
+                            onClick={onStop}
+                            className="h-10 px-6 bg-red-600/10 border border-red-500/30 text-red-500 font-bold rounded-lg transition-all flex items-center gap-2 text-[10px] uppercase tracking-widest group"
+                        >
+                            <RotateCw className="size-3 animate-spin" />
+                            Halt Generation
+                        </button>
+                    ) : (
+                        <button
+                            onClick={onRunArchitect}
+                            className="h-10 px-6 bg-indigo-500 text-white font-bold rounded-lg shadow-lg shadow-indigo-500/20 hover:scale-105 active:scale-95 transition-all flex items-center gap-2 text-[10px] uppercase tracking-widest group"
+                        >
+                            <GitPullRequest className="size-3.5" />
+                            Generate Tech Stack
+                        </button>
+                    )}
+                </div>
+            )}
+
             <div className="flex justify-center mb-6">
-                <span className="text-xs font-mono text-indigo-400 bg-indigo-500/10 px-4 py-1.5 rounded-full border border-indigo-500/20 flex items-center gap-2 shadow-[0_0_15px_rgba(99,102,241,0.2)]">
-                    <span className="material-symbols-outlined text-[14px]">check_circle</span>
-                    Technical Blueprint Verified • Standardized for Production
+                <span className="text-xs font-mono text-indigo-400 bg-indigo-500/10 px-4 py-1.5 rounded-full border border-indigo-500/20 flex items-center gap-2 shadow-[0_0_15px_rgba(99,102,241,0.2)] uppercase tracking-widest font-black">
+                    {isDataMissing ? (
+                        <>
+                            <Box className="size-3.5" />
+                            Awaiting System Architecture
+                        </>
+                    ) : (
+                        <>
+                            <CheckCircle2 className="size-3.5" />
+                            Technical Blueprint Verified • Standardized for Production
+                        </>
+                    )}
                 </span>
             </div>
 
@@ -117,13 +129,13 @@ export default function ArchitectureView({
                 <div className="space-y-6 flex flex-col">
                     
                     {/* Core Stack Selection */}
-                    <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl border-white/5 text-white shadow-xl relative overflow-hidden inner-glow">
+                    <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl text-white shadow-xl relative overflow-hidden inner-glow">
                         <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
                             <Layers className="size-20" />
                         </div>
                         <CardHeader>
                             <div className="flex items-center gap-2 mb-2">
-                                <div className="size-8 rounded bg-primary-brand/20 flex items-center justify-center text-primary-brand inner-glow">
+                                <div className="size-8 rounded bg-indigo-500/20 flex items-center justify-center text-indigo-400 inner-glow">
                                     <Layers className="size-4" />
                                 </div>
                                 <CardTitle className="text-xl text-white font-extrabold tracking-tight">Core Stack</CardTitle>
@@ -131,7 +143,7 @@ export default function ArchitectureView({
                         </CardHeader>
                         <CardContent>
                             <div className="flex flex-wrap gap-2 mb-4 relative z-10">
-                                {productArchitecture.tech_stack?.map((tech, idx) => (
+                                {data.tech_stack?.map((tech, idx) => (
                                     <span key={idx} className="inline-flex items-center rounded-lg border border-white/5 bg-white/5 px-3 py-1.5 text-xs font-bold text-slate-300 shadow-sm backdrop-blur-sm transition-colors hover:bg-white/10 inner-glow">
                                         {tech}
                                     </span>
@@ -141,13 +153,13 @@ export default function ArchitectureView({
                     </Card>
 
                     {/* Data Flow / MVP Scope */}
-                    <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl border-white/5 text-white shadow-xl relative overflow-hidden flex-1 inner-glow">
+                    <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl text-white shadow-xl relative overflow-hidden flex-1 inner-glow">
                         <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
                             <Network className="size-20" />
                         </div>
                         <CardHeader>
                             <div className="flex items-center gap-2 mb-2">
-                                <div className="size-8 rounded bg-accent-cyan/20 flex items-center justify-center text-accent-cyan inner-glow">
+                                <div className="size-8 rounded bg-cyan-500/20 flex items-center justify-center text-cyan-400 inner-glow">
                                     <Network className="size-4" />
                                 </div>
                                 <CardTitle className="text-xl text-white font-extrabold tracking-tight">Data Flow & Scope</CardTitle>
@@ -155,27 +167,29 @@ export default function ArchitectureView({
                         </CardHeader>
                         <CardContent>
                             <div className="space-y-4 relative z-10">
-                                <p className="text-sm text-slate-300 leading-relaxed font-medium line-clamp-4">
+                                <p className="text-sm text-slate-300 leading-relaxed font-medium line-clamp-4 font-sans">
                                     {mvpScopeSummary}
                                 </p>
-                                <button 
-                                    onClick={() => setAnalysisModal({
-                                        isOpen: true,
-                                        title: "MVP Scope & Data Flow",
-                                        content: mvpScopeContent,
-                                        icon: <Network className="size-5" />
-                                    })}
-                                    className="text-[10px] font-black text-accent-cyan hover:text-white flex items-center gap-1 transition-colors uppercase tracking-widest mt-2"
-                                >
-                                    Read Full Specs
-                                    <ChevronRight className="size-3" />
-                                </button>
+                                {!isDataMissing && (
+                                    <button 
+                                        onClick={() => setAnalysisModal({
+                                            isOpen: true,
+                                            title: "MVP Scope & Data Flow",
+                                            content: mvpScopeContent,
+                                            icon: <Network className="size-5" />
+                                        })}
+                                        className="text-[10px] font-black text-cyan-400 hover:text-white flex items-center gap-1 transition-colors uppercase tracking-widest mt-2 font-sans"
+                                    >
+                                        Read Full Specs
+                                        <ChevronRight className="size-3" />
+                                    </button>
+                                )}
                             </div>
                         </CardContent>
                     </Card>
 
                     {/* Infrastructure & Roadmap */}
-                    <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl border-white/5 text-white shadow-xl relative overflow-hidden inner-glow">
+                    <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl text-white shadow-xl relative overflow-hidden inner-glow">
                         <CardHeader>
                             <div className="flex items-center gap-2 mb-2">
                                 <div className="size-8 rounded bg-emerald-500/20 flex items-center justify-center text-emerald-500 inner-glow">
@@ -185,17 +199,23 @@ export default function ArchitectureView({
                             </div>
                         </CardHeader>
                         <CardContent>
-                            <div className="space-y-4">
+                            <div className="space-y-4 font-sans">
                                 <p className="text-sm text-slate-300 leading-relaxed font-medium">
-                                    {productArchitecture.infrastructure || "Vercel serverless functions • Supabase managed Postgres • Stripe billing integration • AI SDK with direct edge access."}
+                                    {data.infrastructure || "Vercel serverless functions • Supabase managed Postgres • Stripe billing integration • AI SDK with direct edge access."}
                                 </p>
                                 <div className="pt-4 border-t border-white/5 flex gap-3 overflow-x-auto pb-2 custom-scrollbar snap-x cursor-grab active:cursor-grabbing">
-                                    {productArchitecture.roadmap?.map((phase, idx) => (
-                                        <div key={idx} className="shrink-0 bg-[#0a0a0c]/40 border border-white/5 rounded-lg p-3 min-w-[150px] snap-start hover:border-emerald-500/50 transition-colors inner-glow">
-                                            <p className="text-[10px] font-mono text-emerald-500 mb-1">{phase.duration}</p>
-                                            <p className="text-xs font-extrabold text-white truncate">{phase.phase_name}</p>
+                                    {data.roadmap?.length > 0 ? (
+                                        data.roadmap.map((phase, idx) => (
+                                            <div key={idx} className="shrink-0 bg-[#0a0a0c]/40 border border-white/5 rounded-lg p-3 min-w-[150px] snap-start hover:border-emerald-500/50 transition-colors inner-glow">
+                                                <p className="text-[10px] font-mono text-emerald-500 mb-1">{phase.duration}</p>
+                                                <p className="text-xs font-extrabold text-white truncate">{phase.phase_name}</p>
+                                            </div>
+                                        ))
+                                    ) : (
+                                        <div className="text-[10px] text-white/10 uppercase tracking-widest font-black py-4 w-full text-center border border-dashed border-white/5 rounded-lg">
+                                            Awaiting Roadmap Generation
                                         </div>
-                                    ))}
+                                    )}
                                 </div>
                             </div>
                         </CardContent>
@@ -204,8 +224,8 @@ export default function ArchitectureView({
                 </div>
 
                 {/* RIGHT COLUMN: Interactive Schema Viewer */}
-                <div className="space-y-6 flex flex-col h-full">
-                    <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl border-white/5 text-white shadow-xl flex-1 flex flex-col min-h-[500px] inner-glow">
+                <div className="space-y-6 flex flex-col h-full font-sans">
+                    <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl text-white shadow-xl flex-1 flex flex-col min-h-[500px] inner-glow">
                         <CardHeader className="border-b border-white/5 bg-white/5">
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-2">
@@ -283,14 +303,25 @@ export default function ArchitectureView({
             </div>
 
             {/* ACTION BUTTONS (Footer) */}
-            <div className="flex flex-col items-center justify-center pt-8 border-t border-white/5 mt-4 animate-in fade-in zoom-in-95 duration-500">
-                 <div className="size-12 rounded-full bg-primary-brand flex items-center justify-center mb-4 shadow-[0_0_25px_rgba(99,102,241,0.4)] inner-glow border border-white/20">
-                    <CheckCircle className="size-7 text-white" />
-                 </div>
-                 <p className="text-white text-lg font-black tracking-tight text-center uppercase">Architecture Finalized • Specs Locked</p>
-                 <p className="text-[10px] text-slate-500 uppercase tracking-[0.3em] font-black mt-2 text-center">
-                    Select UI/UX Master in Sidebar to proceed
-                 </p>
+            <div className="flex flex-col items-center justify-center pt-8 border-t border-white/5 mt-4 animate-in fade-in zoom-in-95 duration-500 font-sans">
+                 {!isDataMissing ? (
+                    <>
+                        <div className="size-12 rounded-full bg-indigo-500 flex items-center justify-center mb-4 shadow-[0_0_25px_rgba(99,102,241,0.4)] inner-glow border border-white/20">
+                            <CheckCircle className="size-7 text-white" />
+                        </div>
+                        <p className="text-white text-lg font-black tracking-tight text-center uppercase">Architecture Finalized • Specs Locked</p>
+                        <p className="text-[10px] text-slate-500 uppercase tracking-[0.3em] font-black mt-2 text-center">
+                            Select UI/UX Master in Sidebar to proceed
+                        </p>
+                    </>
+                 ) : (
+                    <div className="flex flex-col items-center opacity-20">
+                        <div className="size-12 rounded-full bg-white/10 flex items-center justify-center mb-4 border border-white/10">
+                            <Lock className="size-6 text-white/40" />
+                        </div>
+                        <p className="text-white/40 text-[10px] uppercase tracking-[0.3em] font-black">Architecture Blueprint Locked</p>
+                    </div>
+                 )}
             </div>
         </div>
     );

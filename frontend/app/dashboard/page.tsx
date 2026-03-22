@@ -4,15 +4,34 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { format } from "date-fns";
-import {
-    Card,
-    CardContent,
-    CardFooter,
-    CardHeader,
-    CardTitle
-} from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Sparkles, Loader2, ArrowRight, Trash2 } from "lucide-react";
+import { 
+    Sparkles, 
+    Loader2, 
+    ArrowRight, 
+    Trash2, 
+    Layers, 
+    Rocket, 
+    CheckCircle2, 
+    Clock, 
+    LayoutDashboard,
+    Plus,
+    Search,
+    BarChart3,
+    TrendingUp,
+    Compass,
+    Palette,
+    Cpu,
+    Eye,
+    ShieldCheck,
+    AlertCircle,
+    Activity
+} from "lucide-react";
+import ObsidianCard, { 
+    ObsidianCardHeader, 
+    ObsidianCardContent, 
+    ObsidianCardFooter 
+} from "@/components/ui/ObsidianCard";
+import ObsidianButton from "@/components/ui/ObsidianButton";
 
 interface Workspace {
     id: string;
@@ -22,6 +41,29 @@ interface Workspace {
     current_phase?: string;
 }
 
+const PHASES = [
+    "Market Research",
+    "CFO Analysis",
+    "VC Analysis",
+    "Architect",
+    "UI/UX",
+    "Builder",
+    "Visualizer"
+];
+
+const getPhaseIcon = (phase?: string) => {
+    switch (phase) {
+        case "Market Research": return <Search className="size-4" />;
+        case "CFO Analysis": return <BarChart3 className="size-4" />;
+        case "VC Analysis": return <TrendingUp className="size-4" />;
+        case "Architect": return <Compass className="size-4" />;
+        case "UI/UX": return <Palette className="size-4" />;
+        case "Builder": return <Cpu className="size-4" />;
+        case "Visualizer": return <Eye className="size-4" />;
+        default: return <Sparkles className="size-4" />;
+    }
+};
+
 export default function DashboardPage() {
     const router = useRouter();
     const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
@@ -30,27 +72,26 @@ export default function DashboardPage() {
     const [deletingId, setDeletingId] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
 
+    const API_BASE = "http://localhost:8000";
+
     useEffect(() => {
         async function fetchWorkspaces() {
             try {
-                const { data, error } = await supabase
-                    .from("workspaces")
-                    .select("id, created_at, name, raw_idea, current_phase")
-                    .order("created_at", { ascending: false });
-
-                if (error) {
-                    throw error;
-                }
-
+                const res = await fetch(`${API_BASE}/api/v1/workspaces`, {
+                    headers: { "Accept": "application/json" }
+                });
+                if (!res.ok) throw new Error(`HTTP Error: ${res.status}`);
+                const data = await res.json();
                 setWorkspaces(data || []);
+                setError(null);
             } catch (err: any) {
                 console.error("Error fetching workspaces:", err);
-                setError(err.message || "Failed to load workspaces.");
+                setError(err.message || "Failed to load workspaces via Sovereign Uplink.");
+                // Try to recover from previous supabase state if needed (optional)
             } finally {
                 setIsLoading(false);
             }
         }
-
         fetchWorkspaces();
     }, []);
 
@@ -58,22 +99,15 @@ export default function DashboardPage() {
         setIsCreating(true);
         setError(null);
         try {
-            const res = await fetch("http://127.0.0.1:8000/api/v1/workspaces", {
+            const res = await fetch(`${API_BASE}/api/v1/workspaces`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ name: "Unnamed Project", raw_idea: null, current_phase: "RESEARCH" }),
             });
-
-            if (!res.ok) {
-                const errData = await res.json();
-                throw new Error(errData.detail || "Failed to create workspace.");
-            }
-
+            if (!res.ok) throw new Error("Failed to create workspace.");
             const data = await res.json();
-            if (!data?.id) throw new Error("Invalid response from server.");
-
             router.push(`/workspace/${data.id}`);
         } catch (err: any) {
-            console.error("Error creating workspace:", err);
             setError(err.message || "Something went wrong.");
             setIsCreating(false);
         }
@@ -82,173 +116,179 @@ export default function DashboardPage() {
     const handleDelete = async (id: string, e: React.MouseEvent) => {
         e.stopPropagation();
         e.preventDefault();
-
-        if (deletingId) return; // Prevent double clicks
+        if (deletingId) return;
         setDeletingId(id);
-        setError(null);
-
         try {
-            const res = await fetch(`http://127.0.0.1:8000/api/v1/workspaces/${id}`, {
+            const res = await fetch(`${API_BASE}/api/v1/workspaces/${id}`, {
                 method: "DELETE",
             });
-
-            if (!res.ok) {
-                const errData = await res.json().catch(() => ({}));
-                throw new Error(errData.detail || "Failed to delete workspace.");
-            }
-
-            // Optimistic fast update
+            if (!res.ok) throw new Error("Failed to delete.");
             setWorkspaces(prev => prev.filter(w => w.id !== id));
         } catch (err: any) {
-            console.error("Error deleting workspace:", err);
-            setError(err.message || "Failed to delete workspace.");
+            setError(err.message || "Failed to delete.");
         } finally {
             setDeletingId(null);
         }
     };
 
+    const getProgress = (phase?: string) => {
+        if (!phase) return 10;
+        const index = PHASES.indexOf(phase);
+        if (index === -1) return 10;
+        return Math.floor(((index + 1) / PHASES.length) * 100);
+    };
+
     return (
-        <main className="min-h-screen bg-background-dark flex flex-col items-center">
-            {/* Minimal Header */}
-            <header className="w-full flex justify-between items-center py-6 px-10 border-b border-border-dark bg-surface-dark top-0 sticky z-50">
-                <div className="flex items-center gap-3">
-                    <div className="size-8 rounded-lg bg-indigo-600 flex items-center justify-center shadow-[0_0_15px_rgba(79,70,229,0.4)]">
-                        <Sparkles className="h-5 w-5 text-white" />
+        <main className="min-h-screen bg-[#030303] flex flex-col items-center">
+            {/* Enterprise Header */}
+            <header className="w-full h-16 flex justify-between items-center px-8 border-b border-white/5 bg-white/[0.02] backdrop-blur-xl sticky top-0 z-50">
+                <div className="flex items-center gap-4">
+                    <div className="size-9 rounded-xl bg-primary-brand/10 flex items-center justify-center border border-white/10 shadow-[0_0_20px_rgba(99,102,241,0.1)]">
+                        <Rocket className="size-5 text-primary-brand" />
                     </div>
                     <div>
-                        <h1 className="text-xl font-bold tracking-tight text-white leading-none">
-                            SprintFounders
-                        </h1>
-                        <span className="text-[10px] uppercase tracking-widest text-indigo-400 font-semibold">
-                            Testing Grounds
-                        </span>
+                        <h1 className="text-lg font-black tracking-tight text-white uppercase italic leading-none">SprintFounders</h1>
                     </div>
                 </div>
 
-                <div className="flex items-center gap-4">
-                    <button className="text-slate-400 hover:text-white transition-colors">
-                        <span className="material-symbols-outlined text-[20px]">settings</span>
+                <div className="flex items-center gap-6">
+                    {/* Status Indicator */}
+                <div className="flex items-center gap-6">
+                </div>
+
+                    <div className="h-4 w-px bg-white/10" />
+                    
+                    <button onClick={() => router.push('/dashboard')} className="text-white hover:text-primary-brand transition-colors flex items-center gap-2 text-[10px] font-black tracking-widest uppercase">
+                        <LayoutDashboard className="size-3.5" />
+                        Dashboard
                     </button>
-                    <div className="size-8 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 border-2 border-surface-dark shadow-sm"></div>
+                    
+                    <div className="size-8 rounded-lg bg-gradient-to-tr from-white/10 to-white/5 border border-white/10 shadow-inner overflow-hidden flex items-center justify-center">
+                        <Activity className="size-4 text-slate-500" />
+                    </div>
                 </div>
             </header>
 
-            <div className="w-full max-w-6xl px-8 py-12 flex-1 flex flex-col">
-                <div className="flex justify-between items-center mb-10">
-                    <div>
-                        <h2 className="text-3xl font-bold text-white mb-2">Projects Dashboard</h2>
-                        <p className="text-slate-400">Manage your AI-evaluated startup sprints.</p>
+            <div className="w-full max-w-7xl px-8 py-16 flex-1">
+                <div className="flex justify-between items-end mb-16 px-4">
+                    <div className="space-y-1">
+                        <h2 className="text-5xl font-black text-white tracking-tighter uppercase leading-none">Venture Pipeline</h2>
+                        <p className="text-slate-500 text-xs font-bold tracking-widest uppercase opacity-60">
+                            Managing <span className="text-white">{workspaces.length}</span> active ecosystem deployments
+                        </p>
                     </div>
 
-                    <Button
-                        onClick={handleCreateSprint}
+                    <ObsidianButton 
+                        onClick={handleCreateSprint} 
                         disabled={isCreating}
                         size="lg"
-                        className="gap-2 bg-surface-dark border border-border-dark hover:bg-white/5 text-slate-300 hover:text-white transition-all duration-200"
+                        className="flex items-center gap-3 px-6 h-12 rounded-xl group"
                     >
-                        {isCreating ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                        ) : (
-                            <Sparkles className="h-4 w-4" />
-                        )}
-                        {isCreating ? "Initializing..." : "New Sprint"}
-                    </Button>
+                        {isCreating ? <Loader2 className="size-4 animate-spin text-primary-brand" /> : <Plus className="size-5 group-hover:rotate-90 transition-transform duration-300" />}
+                        <span className="text-xs font-black uppercase tracking-widest">
+                            {isCreating ? "Initializing..." : "New Venture Sprint"}
+                        </span>
+                    </ObsidianButton>
                 </div>
 
-                {error && (
-                    <div className="bg-red-500/10 border border-red-500/20 text-red-500 px-4 py-3 rounded-xl mb-8">
-                        {error}
-                    </div>
-                )}
-
                 {isLoading ? (
-                    <div className="flex-1 flex flex-col items-center justify-center opacity-50">
-                        <Loader2 className="h-10 w-10 animate-spin text-primary mb-4" />
-                        <p className="text-slate-400">Loading workspaces...</p>
+                    <div className="flex-1 flex flex-col items-center justify-center p-24">
+                        <div className="relative">
+                            <Loader2 className="h-16 w-16 animate-spin text-primary-brand/20" />
+                            <Activity className="size-6 text-primary-brand absolute inset-0 m-auto animate-pulse" />
+                        </div>
+                        <p className="text-slate-500 font-mono text-[10px] uppercase tracking-widest mt-8 animate-pulse font-black">Decrypting Neural Stream...</p>
                     </div>
                 ) : workspaces.length === 0 ? (
-                    <div className="flex-1 flex flex-col items-center justify-center py-20 border border-dashed border-border-dark rounded-3xl bg-surface-dark/30">
-                        <div className="size-20 bg-background-dark rounded-full flex items-center justify-center shadow-inner mb-6">
-                            <span className="material-symbols-outlined text-[40px] text-slate-500">
-                                rocket_launch
-                            </span>
+                    <div className="flex-1 flex flex-col items-center justify-center py-40 rounded-[40px] border border-white/5 bg-white/[0.01] backdrop-blur-sm">
+                        <div className="size-24 bg-white/[0.02] rounded-3xl flex items-center justify-center mb-8 border border-white/5 shadow-2xl relative overflow-hidden group">
+                           <div className="absolute inset-0 bg-primary-brand/5 opacity-0 group-hover:opacity-100 transition-opacity" />
+                           <Layers className="size-10 text-slate-700 relative z-10" />
                         </div>
-                        <h3 className="text-xl font-semibold text-white mb-2">No projects yet</h3>
-                        <p className="text-slate-400 text-center max-w-sm mb-8">
-                            You haven't initiated any sprints. Create a new sprint to let the Agent Team evaluate your startup idea.
+                        <h3 className="text-3xl font-black text-white mb-2 uppercase tracking-tighter">Void Detected</h3>
+                        <p className="text-slate-500 text-center max-w-md mb-12 text-sm font-bold opacity-60 tracking-tight leading-relaxed">
+                            No active ventures found in the decentralized ledger. Initiate a new sprint to manifest your vision.
                         </p>
-                        <Button
-                            onClick={handleCreateSprint}
-                            disabled={isCreating}
-                            variant="outline"
-                            className="gap-2 border-primary/50 text-indigo-400 hover:bg-primary/10 hover:text-indigo-300"
-                        >
-                            <Sparkles className="h-4 w-4" />
-                            Create your first Sprint
-                        </Button>
+                        <ObsidianButton onClick={handleCreateSprint} disabled={isCreating} variant="primary" className="px-10 h-14">
+                           <span className="text-xs font-black uppercase tracking-widest">{isCreating ? "Initializing..." : "Initiate Founder Protocol"}</span>
+                        </ObsidianButton>
                     </div>
                 ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                         {workspaces.map((ws) => (
-                            <Card
+                            <ObsidianCard
                                 key={ws.id}
+                                className="group relative flex flex-col min-h-[300px] p-0 overflow-hidden cursor-pointer bg-white/[0.01] hover:bg-white/[0.03] backdrop-blur-2xl border-white/[0.05] hover:border-primary-brand/40 transition-all duration-700 rounded-3xl"
                                 onClick={() => router.push(`/workspace/${ws.id}`)}
-                                className="bg-surface-dark border-border-dark cursor-pointer hover:border-primary/50 hover:shadow-[0_8px_30px_rgb(0,0,0,0.12)] hover:shadow-primary/5 transition-all duration-300 group overflow-hidden relative"
                             >
-                                <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-primary/0 to-transparent group-hover:via-primary/50 transition-all duration-500" />
+                                {/* Refined Glass Glow */}
+                                <div className="absolute -top-24 -right-24 size-48 bg-primary-brand/10 blur-[80px] rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-1000" />
+                                
+                                <ObsidianCardHeader className="p-8 pb-4 relative z-10">
+                                    <div className="flex justify-between items-start mb-6">
+                                        <div className="size-11 rounded-2xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-center text-primary-brand group-hover:scale-110 group-hover:bg-primary-brand/10 group-hover:border-primary-brand/40 transition-all duration-500 shadow-xl">
+                                            {getPhaseIcon(ws.current_phase)}
+                                        </div>
+                                        
+                                        <div className={`px-3 py-1 rounded-lg border text-[9px] font-black uppercase tracking-widest shadow-2xl backdrop-blur-md ${
+                                            ws.current_phase === 'Visualizer' 
+                                                ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' 
+                                                : ws.current_phase === 'Builder'
+                                                ? 'bg-blue-500/10 text-blue-400 border-blue-500/20'
+                                                : 'bg-primary-brand/10 text-primary-brand border-primary-brand/20'
+                                        }`}>
+                                            {ws.current_phase || 'Ideation'}
+                                        </div>
+                                    </div>
 
-                                <button
-                                    onClick={(e) => handleDelete(ws.id, e)}
-                                    disabled={deletingId === ws.id}
-                                    className="absolute top-3 right-3 z-10 p-2 rounded-lg opacity-0 group-hover:opacity-100 text-slate-500 hover:text-red-500 hover:bg-red-500/10 transition-all duration-200 disabled:opacity-50"
-                                    title="Delete Project"
-                                >
-                                    {deletingId === ws.id ? (
-                                        <Loader2 className="size-4 animate-spin text-red-500" />
-                                    ) : (
-                                        <Trash2 className="size-4" />
-                                    )}
-                                </button>
+                                    <div className="space-y-1.5">
+                                        <h3 className="text-xl font-black text-white group-hover:text-primary-brand transition-colors line-clamp-2 truncate uppercase tracking-tighter leading-none mt-2">
+                                            {ws.name && ws.name !== "Unnamed Project" ? ws.name : ws.raw_idea}
+                                        </h3>
+                                        <div className="flex items-center gap-2 opacity-40">
+                                            <p className="text-[9px] text-slate-400 font-mono font-black tracking-widest uppercase">
+                                                {format(new Date(ws.created_at), "MMM d, yyyy")}
+                                            </p>
+                                            <div className="size-1 rounded-full bg-slate-600" />
+                                            <p className="text-[9px] text-slate-400 font-mono font-black tracking-widest uppercase">
+                                                X-{ws.id.split('-')[0].toUpperCase()}
+                                            </p>
+                                        </div>
+                                    </div>
+                                </ObsidianCardHeader>
 
-                                <CardHeader className="pb-3 border-b border-border-dark/50 bg-background-dark/30">
-                                    <div className="flex justify-between items-start">
-                                        <div className="size-10 rounded-xl bg-background-dark border border-border-dark flex items-center justify-center shadow-inner text-indigo-400 group-hover:scale-110 transition-transform duration-300">
-                                            <span className="material-symbols-outlined">
-                                                layers
-                                            </span>
+                                <ObsidianCardContent className="px-8 py-4 flex-1 relative z-10">
+                                    <div className="space-y-6">
+                                        <div className="space-y-2">
+                                            <div className="h-1.5 w-full bg-white/[0.03] rounded-full overflow-hidden border border-white/[0.02]">
+                                                <div 
+                                                    className="h-full bg-gradient-to-r from-primary-brand to-primary-brand/60 shadow-[0_0_20px_rgba(99,102,241,0.4)] transition-all duration-1000 ease-out rounded-full"
+                                                    style={{ width: `${getProgress(ws.current_phase)}%` }}
+                                                />
+                                            </div>
+                                            <div className="flex justify-between text-[9px] text-slate-500 font-black uppercase tracking-widest opacity-60">
+                                                <span>Pipeline Load</span>
+                                                <span className="text-white">{getProgress(ws.current_phase)}%</span>
+                                            </div>
                                         </div>
                                     </div>
-                                    <div className="mt-4">
-                                        <CardTitle className="text-lg text-white font-semibold group-hover:text-indigo-300 transition-colors">
-                                            {ws.name || "Unnamed Project"}
-                                        </CardTitle>
-                                        <p className="text-sm text-slate-400 mt-1 font-mono">
-                                            {format(new Date(ws.created_at), "MMM d, yyyy")}
-                                        </p>
+                                </ObsidianCardContent>
+
+                                <ObsidianCardFooter className="p-6 pt-4 border-t border-white/[0.03] mt-auto relative z-10 flex justify-between items-center bg-white/[0.01]">
+                                    <button
+                                        onClick={(e) => handleDelete(ws.id, e)}
+                                        disabled={deletingId === ws.id}
+                                        className="p-2 rounded-xl text-slate-600 hover:text-red-400 hover:bg-red-400/10 transition-all duration-300 border border-transparent hover:border-red-400/20"
+                                    >
+                                        {deletingId === ws.id ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
+                                    </button>
+
+                                    <div className="flex items-center gap-2.5 text-[10px] font-black uppercase tracking-widest text-[#4f46e5] group-hover:text-white transition-all duration-300">
+                                        Launch Command Center
+                                        <ArrowRight className="size-3.5 group-hover:translate-x-1 transition-transform" />
                                     </div>
-                                </CardHeader>
-                                <CardContent className="pt-6 pb-2">
-                                    <div className="flex items-center gap-4 text-sm text-slate-400">
-                                        <div className="flex items-center gap-1.5">
-                                            <span className="material-symbols-outlined text-[16px] text-green-400">check_circle</span>
-                                            <span>{ws.current_phase === 'VC Analysis' ? 'Analyzed' : 'In Progress'}</span>
-                                        </div>
-                                        <div className="flex items-center gap-1.5">
-                                            <span className="material-symbols-outlined text-[16px] text-blue-400">rocket_launch</span>
-                                            <span className="text-xs uppercase font-bold tracking-tighter bg-blue-500/10 text-blue-400 px-1.5 py-0.5 rounded border border-blue-500/20">
-                                                {ws.current_phase || 'Idea Stage'}
-                                            </span>
-                                        </div>
-                                    </div>
-                                </CardContent>
-                                <CardFooter className="pt-4 border-t border-border-dark/50 bg-background-dark/20 flex justify-between items-center text-sm text-slate-500 group-hover:text-indigo-400 transition-colors">
-                                    <span className="font-mono text-xs opacity-60">ID: {ws.id.split('-')[0]}</span>
-                                    <div className="flex items-center gap-1">
-                                        <span className="font-medium group-hover:-translate-x-1 transition-transform">Enter Sprint Board</span>
-                                        <ArrowRight className="h-4 w-4 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
-                                    </div>
-                                </CardFooter>
-                            </Card>
+                                </ObsidianCardFooter>
+                            </ObsidianCard>
                         ))}
                     </div>
                 )}
