@@ -73,9 +73,9 @@ export const ArchivesView = ({
                     {activeTab === 'versions' ? (
                         <div className="divide-y divide-white/5">
                             {(!ideaHistory || ideaHistory.length === 0) ? (
-                                <div className="p-8 text-center opacity-20">
+                                <div className="p-8 text-center opacity-20 py-20">
                                     <Archive className="size-8 mx-auto mb-4" />
-                                    <p className="text-[10px] uppercase font-black tracking-widest">No history found</p>
+                                    <p className="text-[10px] uppercase font-black tracking-widest leading-relaxed">No iterations recorded<br/>for this sprint yet.</p>
                                 </div>
                             ) : (
                                 displayHistory.map((entry, idx) => {

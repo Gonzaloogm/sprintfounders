@@ -97,7 +97,7 @@ export default function SidebarNav({
     }, [workspaceId, isIdeaLocked, hasProductArchitecture, hasUIUXDesign, activeAgentName]);
 
     return (
-        <aside className="fixed left-0 top-0 w-[64px] bg-[#030303]/80 border-r border-white/[0.05] backdrop-blur-xl flex flex-col items-center py-6 z-40 h-full shrink-0">
+        <aside className="fixed left-0 top-0 w-[54px] bg-[#030303]/80 border-r border-white/[0.05] backdrop-blur-xl flex flex-col items-center py-5 z-40 h-full shrink-0">
             {/* System Navigation: Dashboard */}
             <div className="mb-6 group relative">
                 <div className="absolute left-full ml-2 px-3 py-1.5 bg-[#030303]/90 text-slate-200 text-[10px] font-black uppercase tracking-widest rounded-lg border border-white/[0.05] backdrop-blur-xl whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50 shadow-2xl">
@@ -105,16 +105,16 @@ export default function SidebarNav({
                 </div>
                 <Link
                     href="/dashboard"
-                    className="size-10 rounded-xl flex items-center justify-center text-slate-500 hover:text-[#0070f3] hover:bg-[#0070f3]/10 hover:border-[#0070f3]/30 border border-transparent transition-all duration-300 shadow-[0_0_20px_rgba(0,112,243,0)] hover:shadow-[0_0_20px_rgba(0,112,243,0.3)]"
+                    className="size-9 rounded-lg flex items-center justify-center text-slate-500 hover:text-[#0070f3] hover:bg-[#0070f3]/10 hover:border-[#0070f3]/30 border border-transparent transition-all duration-300 shadow-[0_0_20px_rgba(0,112,243,0)] hover:shadow-[0_0_20px_rgba(0,112,243,0.3)]"
                 >
-                    <LayoutGrid className="size-5" />
+                    <LayoutGrid className="size-4" />
                 </Link>
             </div>
 
-            <div className="w-8 h-px bg-white/5 mb-6" />
+            <div className="w-6 h-px bg-white/5 mb-6" />
 
             {/* Project Phases */}
-            <div className="flex flex-col gap-5 w-full items-center">
+            <div className="flex flex-col gap-4 w-full items-center">
                 {AGENTS.map((agent) => {
                     const gate = getGateStatus(agent.id, agent.name);
                     const isLocked = gate.isLocked;
@@ -152,7 +152,7 @@ export default function SidebarNav({
                                     }}
                                     disabled={isLocked || isBusy}
                                     className={cn(
-                                        "size-10 rounded-xl flex items-center justify-center transition-all duration-300 relative",
+                                        "size-9 rounded-lg flex items-center justify-center transition-all duration-300 relative",
                                         isActive 
                                             ? "bg-primary-brand/10 text-primary-brand shadow-[0_0_20px_rgba(99,102,241,0.2)] border border-primary-brand/30" 
                                             : "text-slate-500 hover:text-white hover:bg-white/[0.03] hover:border-white/10 border border-transparent",
@@ -160,7 +160,7 @@ export default function SidebarNav({
                                         isLocked && "opacity-20 pointer-events-none"
                                     )}
                                 >
-                                    <agent.icon className={cn("size-5", isActive && "animate-pulse-slow")} />
+                                    <agent.icon className={cn("size-4", isActive && "animate-pulse-slow")} />
                                     
                                     {/* Lock icon: ONLY show if locked AND not active */}
                                     {isLocked && !isActive && (

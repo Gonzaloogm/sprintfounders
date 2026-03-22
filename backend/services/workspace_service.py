@@ -47,18 +47,28 @@ class WorkspaceService:
         
         refinement = await run_auto_pivot(db_obj.raw_idea, db_obj.market_research)
         
+        # Return the refinement object directly - don't update DB yet
+        return {
+            "improved_idea": refinement.improved_idea,
+            "pivot_rationale": refinement.pivot_rationale
+        }
+
+    @staticmethod
+    async def accept_pivot(db: AsyncSession, db_obj: Workspace, improved_idea: str):
         # Save to history before updating
         history_entry = {
             "timestamp": datetime.utcnow().isoformat(),
             "previous_idea": db_obj.raw_idea,
-            "new_idea": refinement.improved_idea,
-            "rationale": refinement.pivot_rationale
+            "new_idea": improved_idea,
+            "rationale": "Strategic Pivot Accepted"
         }
         
         history = list(db_obj.idea_history or [])
         history.append(history_entry)
         db_obj.idea_history = history
-        db_obj.raw_idea = refinement.improved_idea
+        db_obj.raw_idea = improved_idea
+        db_obj.is_idea_locked = True
+        db_obj.current_phase = "RESEARCH" # Trigger re-analysis if needed or move forward
         
         await db.commit()
         await db.refresh(db_obj)

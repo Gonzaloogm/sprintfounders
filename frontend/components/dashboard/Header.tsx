@@ -114,9 +114,9 @@ export default function Header({
                         </div>
                     )}
                 </div>
-            </div>
 
-            <div className="flex items-center gap-3">
+                <div className="h-4 w-px bg-white/10 mx-1" />
+
                 {/* Navigation Inline */}
                 <nav className={`hidden lg:flex items-center gap-1 ${isBusy ? 'pointer-events-none opacity-50' : ''}`}>
                     {[
@@ -136,6 +136,9 @@ export default function Header({
                         </button>
                     ))}
                 </nav>
+            </div>
+
+            <div className="flex items-center gap-3">
 
                 <div className="h-4 w-px bg-white/10 mx-1" />
 

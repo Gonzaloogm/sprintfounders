@@ -670,7 +670,11 @@ export default function WorkspacePage() {
     }
 
     return (
-        <div className="flex flex-col h-screen overflow-hidden dark bg-[#030303]">
+        <div className="flex flex-col h-screen overflow-hidden dark bg-[#030303] relative">
+            {/* Global Background Grid & Scanlines */}
+            <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.01)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.01)_1px,transparent_1px)] bg-[size:60px_60px] pointer-events-none opacity-20 z-0" />
+            <div className="absolute inset-0 bg-[linear-gradient(to_bottom,transparent_50%,rgba(0,0,0,0.1)_50%),linear-gradient(to_right,rgba(255,255,255,0.01),transparent)] bg-[size:100%_4px,100%_100%] pointer-events-none z-0" />
+
             <Header
                 name={workspace?.name as string | undefined}
                 activeTab={activeTab}
@@ -695,7 +699,7 @@ export default function WorkspacePage() {
                 }}
             />
 
-            <div className="flex flex-1 relative overflow-hidden">
+            <div className="flex flex-1 relative overflow-hidden z-10">
                 <SidebarNav
                     key={`sidebar-lock-${isIdeaLocked}`}
                     workspaceId={id}
@@ -717,7 +721,7 @@ export default function WorkspacePage() {
                     hasUIUXDesign={!!workspace?.ui_ux_design && Object.keys(workspace.ui_ux_design as Record<string, unknown>).length > 0}
                 />
 
-                <div className="flex-1 flex flex-col relative bg-[#030303] ml-16 overflow-hidden">
+                <div className="flex-1 flex flex-col relative bg-[#030303]/50 ml-[54px] overflow-hidden">
 
                     {(!workspace || !workspace.market_research || Object.keys(workspace.market_research).length === 0) ? (
                         <div className="h-full flex items-center justify-center p-8 bg-[#030303]">
@@ -797,6 +801,32 @@ export default function WorkspacePage() {
                         />
                     )}
                     {activeTab === "settings" && <SettingsView />}
+                    
+                    {/* GLOBAL OBSIDIAN STATUS BAR */}
+                    <footer className="h-8 bg-[#030303]/80 border-t border-white/[0.05] flex items-center justify-between px-6 z-30 shrink-0 backdrop-blur-xl">
+                        <div className="flex items-center gap-6">
+                            <div className="flex items-center gap-2">
+                                <div className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                <span className="text-[8px] font-black text-white/40 uppercase tracking-[0.2em] font-data">System Nominal</span>
+                            </div>
+                            <div className="w-px h-3 bg-white/5" />
+                            <div className="flex items-center gap-2 text-white/20">
+                                <span className="text-[8px] font-black uppercase tracking-[0.2em] font-data">Workspace:</span>
+                                <span className="text-[8px] font-bold font-data truncate max-w-[100px]">{id}</span>
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-6">
+                            <div className="flex items-center gap-2">
+                                <span className="text-[8px] font-black text-white/40 uppercase tracking-[0.2em] font-data">Active Agent:</span>
+                                <span className="text-[8px] font-bold text-[#0070f3] font-data uppercase">{activeAgentName}</span>
+                            </div>
+                            <div className="w-px h-3 bg-white/5" />
+                            <div className="flex items-center gap-2">
+                                <span className="text-[8px] font-black text-white/40 uppercase tracking-[0.2em] font-data">Uplink:</span>
+                                <span className="text-[8px] font-bold text-white/60 font-data">Secure</span>
+                            </div>
+                        </div>
+                    </footer>
                 </div>
 
                 {(() => {

@@ -12,7 +12,7 @@ export default function Home() {
     <main className="min-h-screen p-12 flex flex-col items-center justify-center relative overflow-hidden">
       {/* Background Orbs */}
       <div className="absolute top-0 left-0 w-full h-full -z-10 bg-[radial-gradient(circle_at_50%_50%,rgba(99,102,241,0.05)_0%,transparent_50%)]" />
-      
+
       <div className="max-w-5xl w-full space-y-12 text-center">
         <header className="space-y-4">
           <h1 className="text-6xl font-black uppercase tracking-tighter text-white">
@@ -41,7 +41,7 @@ export default function Home() {
 
         <div className="flex gap-4 justify-center">
           <ObsidianButton variant="primary" size="lg" className="cursor-pointer" onClick={() => router.push('/dashboard')}>
-            Launch New Workspace
+            Dashboard
             <Rocket className="size-4 inline ml-2" />
           </ObsidianButton>
           <ObsidianButton variant="secondary" size="lg" className="cursor-pointer" onClick={() => window.open('https://github.com/Gonzaloogm/sprintfounders', '_blank')}>

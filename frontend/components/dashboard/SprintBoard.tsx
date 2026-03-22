@@ -12,6 +12,7 @@ import SandboxVisualizerView from "./SandboxVisualizerView";
 import { ExpandableText } from "@/components/ui/ExpandableText";
 import SmartExpandableText from "@/components/ui/SmartExpandableText";
 import SmartAnalysisModal from "@/components/ui/SmartAnalysisModal";
+import EmptyAgentState from "./EmptyAgentState";
 import { cn } from "@/lib/utils";
 
 interface SprintBoardProps {
@@ -481,7 +482,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
-                    raw_idea: improvedIdea
+                    improved_idea: improvedIdea
                 }),
                 signal: pivotAbortControllerRef.current.signal
             });
@@ -659,7 +660,6 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
 
     return (
         <main className="flex-1 flex flex-col bg-[#030303] relative min-h-0">
-            <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.01)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.01)_1px,transparent_1px)] bg-[size:60px_60px] pointer-events-none opacity-20" />
 
             {/* Slim Phase Navigation Bar */}
             <PhaseNavigation activeAgentName={activeAgentName} />
@@ -685,7 +685,8 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
             </div>
 
             {/* Content Area */}
-            <div className={`flex-1 px-6 pt-6 ${(marketResearch?.icp || isIdeaLocked) ? 'pb-16' : 'pb-24'} space-y-6 flex flex-col relative w-full max-w-7xl mx-auto container overflow-y-auto custom-scrollbar`}>
+            <div className={`flex-1 overflow-hidden flex flex-col relative w-full max-w-7xl mx-auto container`}>
+                <div className={`flex-1 px-6 pt-6 ${(marketResearch?.icp || isIdeaLocked) ? 'pb-6' : 'pb-6'} space-y-6 flex flex-col relative w-full overflow-y-auto custom-scrollbar shadow-inner`}>
 
                 {isInitialLoading || isFullReanalyzing ? (
                     <div className="flex-1 flex flex-col items-center justify-center animate-in fade-in duration-500">
@@ -696,14 +697,21 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                             {isFullReanalyzing ? "System Re-calculating..." : "Synchronizing Phase..."}
                         </span>
                     </div>
-                ) : (!marketResearch || !marketResearch.icp) && activeAgentName !== "Builder" && activeAgentName !== "Visualizer" ? (
-                    <div className="flex-1 flex flex-col items-center justify-center animate-in fade-in duration-500">
-                        <div className="size-12 rounded-xl bg-white/[0.03] border border-white/10 flex items-center justify-center mb-4 shadow-2xl backdrop-blur-xl">
-                           <MessageSquare className="size-6 text-white/20" />
-                        </div>
-                        <span className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em]">
-                            Awaiting System Uplink
-                        </span>
+                ) : (!marketResearch || !marketResearch.icp) && activeAgentName === "Market Research" ? (
+                    <div className="flex-1 flex flex-col items-center justify-center animate-in fade-in duration-700 w-full">
+                        <EmptyAgentState 
+                            icon={Search}
+                            title="Market Analyst Ready"
+                            description="Define your startup's core hypothesis. Our neural engine will architect the strategic foundation."
+                            showInput={true}
+                            inputValue={messageDraft}
+                            onInputChange={setMessageDraft}
+                            actionLabel="Launch Sprint"
+                            onAction={handleSend}
+                            isBusy={isProcessing || isFullReanalyzing}
+                            busyLabel="Scouring Global Markets..."
+                            colorClassName="text-indigo-400"
+                        />
                     </div>
                 ) : activeAgentName === "Market Research" ? (
                     <>
@@ -995,6 +1003,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                         onStop={onStopCurrentAgent || (() => { })}
                         onLockIdea={onLockIdea || (() => {})}
                         hasProceeded={!!productArchitecture}
+                        onSelectAgent={onChangeAgentName}
                     />
                 ) : activeAgentName === "UI/UX" ? (
                     <UIUXMasterView
@@ -1055,12 +1064,13 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                     }}
                     isIdeaLocked={isIdeaLocked}
                 />
-            </div>
+                    </div>
+                </div>
 
             {/* Input Area / Sealed Phase Recovery */}
             {isIdeaLocked ? (
-                <div className="sticky bottom-0 p-4 border-t border-white/5 bg-[#030303]/90 backdrop-blur-xl z-50 shrink-0 w-full">
-                    <div className="max-w-4xl mx-auto flex items-center justify-center gap-4 bg-emerald-500/10 border border-emerald-500/20 py-4 px-6 rounded-2xl shadow-[0_0_30px_rgba(16,185,129,0.05)] animate-in fade-in slide-in-from-bottom-2 duration-500">
+                <div className="h-24 p-4 border-t border-white/5 bg-[#030303]/90 backdrop-blur-xl z-50 shrink-0 w-full flex items-center">
+                    <div className="max-w-4xl mx-auto w-full flex items-center justify-center gap-4 bg-emerald-500/10 border border-emerald-500/20 py-3 px-6 rounded-2xl shadow-[0_0_30px_rgba(16,185,129,0.05)] animate-in fade-in slide-in-from-bottom-2 duration-500">
                         <Lock className="size-5 text-emerald-500" />
                         <div className="flex flex-col">
                             <span className="text-[10px] font-black text-emerald-400 uppercase tracking-[0.2em] font-data">Ideation Phase Sealed</span>
@@ -1068,93 +1078,8 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                         </div>
                     </div>
                 </div>
-            ) : (activeAgentName === "Market Research" || !marketResearch?.icp) && !isIdeaLocked ? (
-                <div className="sticky bottom-0 p-4 border-t border-white/5 bg-[#030303]/90 backdrop-blur-xl z-50 shrink-0 w-full animate-in slide-in-from-bottom-5 duration-500 max-h-[120px]">
-                    <div className="max-w-4xl mx-auto space-y-4">
-                        {/* Progress Bar for Researching State */}
-                        {isResearching && (
-                            <div className="w-full bg-white/5 h-1 rounded-full overflow-hidden animate-in fade-in duration-500">
-                                <div className="h-full bg-primary-brand animate-pulse" style={{ width: '100%' }} />
-                                <div className="flex justify-between mt-2">
-                                    <span className="text-[8px] font-black text-primary-brand uppercase tracking-widest animate-pulse">Analyzing Market Viability...</span>
-                                    <span className="text-[8px] font-black text-white/20 uppercase tracking-widest">Quantum Engine Active</span>
-                                </div>
-                            </div>
-                        )}
-
-                        <div className={cn(
-                            "flex items-end gap-3 bg-[#0a0a0c] p-2 rounded-xl border border-white/5 focus-within:border-primary-brand/50 transition-all inner-glow relative shadow-2xl",
-                            isResearching && "opacity-50 pointer-events-none"
-                        )}>
-                            <textarea
-                                ref={textareaRef}
-                                value={messageDraft}
-                                onChange={(e) => {
-                                    setMessageDraft(e.target.value);
-                                    if (inputError) setInputError("");
-                                    e.target.style.height = 'auto';
-                                    e.target.style.height = e.target.scrollHeight + 'px';
-                                }}
-                                onKeyDown={(e) => {
-                                    if (e.key === 'Enter' && !e.shiftKey) {
-                                        e.preventDefault();
-                                        handleSend();
-                                    }
-                                }}
-                                placeholder={isResearching ? "Agent is working..." : (!rawIdea || rawIdea === "New Project" || rawIdea === "New Project Idea") ? "Describe your startup idea to start the sprint..." : "Submit to refine your idea..."}
-                                className="flex-1 bg-transparent border-none focus:ring-0 text-slate-200 text-sm py-2 px-3 resize-none min-h-[44px] max-h-[200px] font-sans custom-scrollbar disabled:opacity-50"
-                                disabled={isResearching}
-                            />
-                            <div className="flex items-center gap-2 mb-1 mr-1">
-                                <button
-                                    onClick={handleSend}
-                                    disabled={isResearching || !messageDraft.trim()}
-                                    className={cn(
-                                        "size-9 rounded-lg flex items-center justify-center transition-all px-0",
-                                        messageDraft.trim() && !isResearching 
-                                            ? "bg-primary-brand text-white shadow-lg shadow-primary-brand/20 hover:scale-105 active:scale-95" 
-                                            : "bg-white/5 text-white/20"
-                                    )}
-                                >
-                                    {isResearching ? <RotateCw className="size-4 animate-spin" /> : <Send className="size-4" />}
-                                </button>
-                            </div>
-                        </div>
-                        {inputError && (
-                            <p className="text-[10px] text-red-400/80 font-bold uppercase tracking-widest text-center px-4 animate-in slide-in-from-top-1 duration-300 flex items-center justify-center gap-2">
-                                <AlertTriangle className="size-3" />
-                                {inputError}
-                            </p>
-                        )}
-                    </div>
-                </div>
             ) : null}
 
-            {/* OBSIDIAN STATUS BAR (MINIMAL & HIGH-CONTRAST) */}
-            <footer className="h-8 bg-[#030303] border-t border-white/[0.05] flex items-center justify-between px-6 z-30 shrink-0">
-                <div className="flex items-center gap-6">
-                    <div className="flex items-center gap-2">
-                        <div className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                        <span className="text-[8px] font-black text-white/40 uppercase tracking-[0.2em] font-data">System Nominal</span>
-                    </div>
-                    <div className="w-px h-3 bg-white/5" />
-                    <div className="flex items-center gap-2">
-                        <span className="text-[8px] font-black text-white/40 uppercase tracking-[0.2em] font-data">Workspace ID:</span>
-                        <span className="text-[8px] font-bold text-white/60 font-data">{workspaceId}</span>
-                    </div>
-                </div>
-                <div className="flex items-center gap-6">
-                    <div className="flex items-center gap-2">
-                        <span className="text-[8px] font-black text-white/40 uppercase tracking-[0.2em] font-data">Active Agent:</span>
-                        <span className="text-[8px] font-bold text-[#0070f3] font-data uppercase">{activeAgentName}</span>
-                    </div>
-                    <div className="w-px h-3 bg-white/5" />
-                    <div className="flex items-center gap-2">
-                        <span className="text-[8px] font-black text-white/40 uppercase tracking-[0.2em] font-data">Lat:</span>
-                        <span className="text-[8px] font-bold text-white/60 font-data">14ms</span>
-                    </div>
-                </div>
-            </footer>
         </main>
     );
 });

@@ -41,3 +41,10 @@ class WorkspaceOut(WorkspaceBase):
     idea_history: list = []
     
     model_config = ConfigDict(from_attributes=True)
+
+class PivotSuggestion(BaseModel):
+    improved_idea: str
+    pivot_rationale: str
+
+class PivotAccept(BaseModel):
+    improved_idea: str

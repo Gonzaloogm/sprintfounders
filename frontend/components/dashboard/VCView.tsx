@@ -4,6 +4,7 @@ import { ExpandableText } from "@/components/ui/ExpandableText";
 import { AlertTriangle, ShieldCheck, Lock, Unlock, Gavel, RefreshCw, Lightbulb, X, TrendingUp, ChevronRight, Info, CheckCircle, Activity, Check, Circle, Flame, RotateCw, ThumbsDown, DoorOpen, Handshake, ShieldAlert, HelpCircle } from "lucide-react";
 import SmartAnalysisModal from "@/components/ui/SmartAnalysisModal";
 import { cn } from "@/lib/utils";
+import EmptyAgentState from "./EmptyAgentState";
 
 interface VCAnalysis {
     vc_score: number;
@@ -27,14 +28,15 @@ interface VCViewProps {
     onLockIdea: () => void;
     onStrategicPivot?: () => void;
     hasProceeded?: boolean;
+    onSelectAgent?: (name: string) => void;
 }
 
 const defaultVCAnalysis: VCAnalysis = {
     vc_score: 0,
-    the_bull_case: "Awaiting venture analysis. Run the VC Roast to evaluate market fit and investment potential.",
-    the_bear_case: "Analysis pending execution.",
-    critical_questions: ["Run the agent to generate due diligence questions."],
-    syndication_potential: "Locked until simulation complete."
+    the_bull_case: "",
+    the_bear_case: "",
+    critical_questions: [],
+    syndication_potential: ""
 };
 
 export default function VCView({ 
@@ -48,9 +50,9 @@ export default function VCView({
     onStop,
     onLockIdea,
     onStrategicPivot,
-    hasProceeded
+    hasProceeded,
+    onSelectAgent
 }: VCViewProps) {
-    const [showWarningModal, setShowWarningModal] = useState(false);
     const [showPivotModal, setShowPivotModal] = useState(false);
     const [analysisModal, setAnalysisModal] = useState<{ isOpen: boolean; title: string; content: string; icon: React.ReactNode }>({
         isOpen: false,
@@ -62,6 +64,39 @@ export default function VCView({
     const hasMarketResearch = !!(marketResearch?.icp || (marketResearch && Object.keys(marketResearch).length > 0));
     const data = vcAnalysis || defaultVCAnalysis;
     const isDataMissing = !vcAnalysis;
+
+    if (!hasMarketResearch) {
+        return (
+            <div className="w-full animate-in fade-in duration-700">
+                <EmptyAgentState 
+                    icon={ShieldAlert}
+                    title="Venture Protocol Blocked"
+                    description="The VC Simulator requires a validated market research dataset before evaluation can begin."
+                    actionLabel="Return to Research"
+                    onAction={() => onSelectAgent?.("Market Research")} 
+                    isBusy={false}
+                    colorClassName="text-rose-500"
+                />
+            </div>
+        );
+    }
+
+    if (isDataMissing) {
+        return (
+            <div className="w-full animate-in fade-in duration-700">
+                <EmptyAgentState 
+                    icon={Flame}
+                    title="VC Simulator Ready"
+                    description="Execute the VC Roast to evaluate market fit, investment potential, and identify critical due diligence risks."
+                    actionLabel="Run VC Roast"
+                    onAction={onRunVC}
+                    isBusy={isVCing || isWorkspaceBusy}
+                    busyLabel="Roasting Startup..."
+                    colorClassName="text-rose-500"
+                />
+            </div>
+        );
+    }
 
     return (
         <div className="w-full space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-16 font-sans">
@@ -75,41 +110,6 @@ export default function VCView({
                 showActions={false}
                 primaryActionLabel="CLOSE"
             />
-
-            {!hasMarketResearch ? (
-                <div className="flex flex-col items-center justify-center p-8 bg-rose-500/5 border border-rose-500/10 rounded-2xl animate-in fade-in duration-500 mb-6 font-sans">
-                    <div className="size-12 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center mb-4">
-                        <ShieldAlert className="size-6 text-rose-500" />
-                    </div>
-                    <h3 className="text-white text-sm font-bold uppercase tracking-widest mb-2 font-display">Protocol Blocked</h3>
-                    <p className="text-white/40 text-[10px] uppercase tracking-tighter mb-6 text-center max-w-md">The VC Simulator requires a completed Market Research protocol before evaluation can begin.</p>
-                </div>
-            ) : isDataMissing && (
-                <div className="flex flex-col items-center justify-center p-8 bg-rose-500/5 border border-rose-500/10 rounded-2xl animate-in fade-in duration-500 mb-6 font-sans">
-                    <div className="size-12 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center mb-4">
-                        <Flame className="size-6 text-rose-500" />
-                    </div>
-                    <h3 className="text-white text-sm font-bold uppercase tracking-widest mb-2 font-display">VC Analysis Pending</h3>
-                    <p className="text-white/40 text-[10px] uppercase tracking-tighter mb-6">Execute the VC Roast to evaluate market fit and investment potential.</p>
-                    {isVCing || isWorkspaceBusy ? (
-                        <button
-                            onClick={onStop}
-                            className="h-10 px-6 bg-red-600/10 border border-red-500/30 text-red-500 font-bold rounded-lg transition-all flex items-center gap-2 text-[10px] uppercase tracking-widest group"
-                        >
-                            <RotateCw className="size-3 animate-spin" />
-                            Halt Generation
-                        </button>
-                    ) : (
-                        <button
-                            onClick={onRunVC}
-                            className="h-10 px-6 bg-rose-500 text-white font-bold rounded-lg shadow-lg shadow-rose-500/20 hover:scale-105 active:scale-95 transition-all flex items-center gap-2 text-[10px] uppercase tracking-widest group"
-                        >
-                            <Gavel className="size-3.5" />
-                            Run VC Roast
-                        </button>
-                    )}
-                </div>
-            )}
 
             <div className="flex justify-center mb-6">
                 <span className={cn(

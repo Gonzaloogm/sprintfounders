@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import List
 import uuid
-from schemas.workspace import WorkspaceCreate, WorkspaceUpdate, WorkspaceOut, ResearchInput
+from schemas.workspace import WorkspaceCreate, WorkspaceUpdate, WorkspaceOut, ResearchInput, PivotSuggestion, PivotAccept
 from services.workspace_service import WorkspaceService
 from core.database import get_db
 
@@ -96,16 +96,26 @@ async def run_research_endpoint(workspace_id: str, payload: ResearchInput, db: A
     await db.refresh(db_obj)
     return db_obj
 
-@router.post("/workspaces/{workspace_id}/auto-pivot", response_model=WorkspaceOut)
+@router.post("/workspaces/{workspace_id}/auto-pivot", response_model=PivotSuggestion)
 async def auto_pivot_endpoint(workspace_id: str, db: AsyncSession = Depends(get_db)):
     normalized_id = workspace_id.replace('-', '')
     db_obj = await WorkspaceService.get_by_id(db, normalized_id)
     if not db_obj:
         raise HTTPException(status_code=404, detail="Workspace not found")
     
-    updated_obj = await WorkspaceService.auto_pivot(db, db_obj)
-    if not updated_obj:
+    suggestion = await WorkspaceService.auto_pivot(db, db_obj)
+    if not suggestion:
         raise HTTPException(status_code=400, detail="Could not auto-pivot. Ensure idea and research exist.")
+    return suggestion
+
+@router.post("/workspaces/{workspace_id}/accept-pivot", response_model=WorkspaceOut)
+async def accept_pivot_endpoint(workspace_id: str, payload: PivotAccept, db: AsyncSession = Depends(get_db)):
+    normalized_id = workspace_id.replace('-', '')
+    db_obj = await WorkspaceService.get_by_id(db, normalized_id)
+    if not db_obj:
+        raise HTTPException(status_code=404, detail="Workspace not found")
+    
+    updated_obj = await WorkspaceService.accept_pivot(db, db_obj, payload.improved_idea)
     return updated_obj
 
 @router.get("/workspaces/{workspace_id}/versions", response_model=List[dict])

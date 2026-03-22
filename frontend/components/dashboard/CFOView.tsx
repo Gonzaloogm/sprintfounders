@@ -2,7 +2,8 @@ import React, { useState } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import SmartAnalysisModal from "@/components/ui/SmartAnalysisModal";
 import { cn } from "@/lib/utils";
-import { FileText, ChevronRight, Lock, RefreshCw, AlertTriangle, X, ShieldCheck, BarChart3, Info, TrendingUp, CheckCircle, RotateCw, Receipt, Wallet, ArrowUpRight, Users, PiggyBank, CheckCircle2, Zap, Crown, Gem } from "lucide-react";
+import { FileText, ChevronRight, Lock, RefreshCw, AlertTriangle, X, ShieldCheck, BarChart3, Info, TrendingUp, CheckCircle, RotateCw, Receipt, Wallet, ArrowUpRight, Users, PiggyBank, CheckCircle2, Zap, Crown, Gem, DollarSign } from "lucide-react";
+import EmptyAgentState from "./EmptyAgentState";
 
 interface PricingTier {
     tier_name: string;
@@ -62,7 +63,7 @@ interface CFOViewProps {
 }
 
 const defaultFinancialModel: FinancialModel = {
-    cfo_summary: "Awaiting financial analysis. Run the CFO engine to generate revenue models and cost projections.",
+    cfo_summary: "",
     pricing_tiers: [],
     cost_estimates: { fixed_costs_monthly: 0, variable_costs_per_user: 0 },
     break_even_metrics: { target_mrr: 0, customers_needed: 0 },
@@ -80,7 +81,8 @@ export default function CFOView({
     onStop,
     onRunVC,
     onStrategicPivot,
-    hasProceeded
+    hasProceeded,
+    workspaceId
 }: CFOViewProps) {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [showWarningModal, setShowWarningModal] = useState(false);
@@ -158,6 +160,23 @@ export default function CFOView({
             if (onRunVC) onRunVC();
         }
     };
+
+    if (isDataMissing) {
+        return (
+            <div className="w-full animate-in fade-in duration-700">
+                <EmptyAgentState 
+                    icon={DollarSign}
+                    title="Virtual CFO Ready"
+                    description="Execute the financial engine to generate unit economics, 12-month revenue projections, and tiered pricing strategies."
+                    actionLabel="Run Financial Engine"
+                    onAction={onRunCFO}
+                    isBusy={isCFOing}
+                    busyLabel="Simulating Markets..."
+                    colorClassName="text-emerald-400"
+                />
+            </div>
+        );
+    }
 
     return (
         <div className="w-full space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-10">
