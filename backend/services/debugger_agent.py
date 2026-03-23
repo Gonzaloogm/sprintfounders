@@ -1,6 +1,5 @@
 import os
-import re
-from typing import Dict, Any, Optional
+from typing import Dict, Any
 from google import genai
 from e2b_code_interpreter import Sandbox
 import time
@@ -175,7 +174,7 @@ async def analyze_and_fix(
             try:
                 if 'sandbox' in locals():
                     sandbox.kill()
-            except:
+            except Exception:
                 pass
 
         # We must return the same phase index because it was a fix, not a progression

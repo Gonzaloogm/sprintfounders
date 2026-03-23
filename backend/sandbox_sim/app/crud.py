@@ -2,7 +2,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from typing import List
 from app import models, schemas
-import uuid
 
 async def create_machine(db: AsyncSession, machine: schemas.MachineCreate):
     db_machine = models.Machine(name=machine.name)

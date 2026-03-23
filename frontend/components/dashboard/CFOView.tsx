@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import SmartAnalysisModal from "@/components/ui/SmartAnalysisModal";
 import { cn } from "@/lib/utils";
-import { FileText, ChevronRight, Lock, RefreshCw, AlertTriangle, X, ShieldCheck, BarChart3, Info, TrendingUp, CheckCircle, RotateCw, Receipt, Wallet, ArrowUpRight, Users, PiggyBank, CheckCircle2, Zap, Crown, Gem, DollarSign } from "lucide-react";
+import { ChevronRight, Lock, RefreshCw, AlertTriangle, X, ShieldCheck, BarChart3, TrendingUp, CheckCircle, RotateCw, Receipt, Wallet, ArrowUpRight, Users, PiggyBank, CheckCircle2, Zap, Crown, Gem, DollarSign } from "lucide-react";
 import EmptyAgentState from "./EmptyAgentState";
 
 interface PricingTier {

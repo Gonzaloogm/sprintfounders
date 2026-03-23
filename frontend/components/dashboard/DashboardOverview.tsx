@@ -9,13 +9,24 @@ import {
     TrendingUp,
     Lock,
     ShieldCheck,
-    BadgeCheck,
-    X
+    BadgeCheck
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface DashboardOverviewProps {
-    workspace: any;
+    workspace: {
+        id?: string;
+        name?: string;
+        raw_idea?: string;
+        current_phase?: string;
+        is_idea_locked?: boolean;
+        market_research?: any;
+        vc_analysis?: any;
+        product_architecture?: any;
+        financial_model?: any;
+        ui_ux_design?: any;
+        builder_data?: any;
+    };
 }
 
 export default function DashboardOverview({ workspace }: DashboardOverviewProps) {
@@ -30,17 +41,11 @@ export default function DashboardOverview({ workspace }: DashboardOverviewProps)
     const competitors = marketResearch?.competitive_landscape?.competitors || ["SAP", "IBM Maximo", "Fiix"];
 
     // Status Logic
-    const currentPhase = workspace?.current_phase || "Phase 1: Market Research";
     const isIdeaLocked = workspace?.is_idea_locked;
     const vcSimulatorStatus = workspace?.vc_analysis ? "completed" : "pending";
     const marketResearchStatus = workspace?.market_research?.icp ? "completed" : "pending";
     
-    // Progress Estimation
-    let progress = 10;
-    if (marketResearchStatus === "completed") progress = 25;
-    if (workspace?.vc_analysis) progress = 50;
-    if (workspace?.product_architecture) progress = 75;
-    if (workspace?.builder_data?.status === "success") progress = 100;
+    if (workspace?.builder_data?.status === "success") {} 
 
     return (
         <div className="flex-1 p-8 bg-transparent overflow-y-auto custom-scrollbar animate-in fade-in duration-700">

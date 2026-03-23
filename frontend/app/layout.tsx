@@ -11,7 +11,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className="dark">
-      <body className={`${inter.variable} ${geistMono.variable} font-sans bg-background text-foreground antialiased`}>
+      <body className={`${inter.variable} ${geistMono.variable} font-sans bg-background text-foreground antialiased bg-grid-white scanlines`}>
         {children}
       </body>
     </html>

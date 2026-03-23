@@ -6,7 +6,7 @@ Generates a professional Design System for the startup idea.
 
 import json
 import logging
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any
 from google import genai
 import os
 from pydantic import BaseModel, Field

@@ -4,7 +4,6 @@ from datetime import datetime
 from models.workspace import Workspace
 from schemas.workspace import WorkspaceCreate, WorkspaceUpdate
 from services.strategist import run_auto_pivot
-import uuid
 
 class WorkspaceService:
     @staticmethod
@@ -54,22 +53,74 @@ class WorkspaceService:
         }
 
     @staticmethod
-    async def accept_pivot(db: AsyncSession, db_obj: Workspace, improved_idea: str):
-        # Save to history before updating
+    async def save_version(db: AsyncSession, db_obj: Workspace, rationale: str = "Manual Snapshot"):
         history_entry = {
             "timestamp": datetime.utcnow().isoformat(),
-            "previous_idea": db_obj.raw_idea,
-            "new_idea": improved_idea,
-            "rationale": "Strategic Pivot Accepted"
+            "raw_idea": db_obj.raw_idea,
+            "market_research": db_obj.market_research,
+            "financial_model": db_obj.financial_model,
+            "vc_analysis": db_obj.vc_analysis,
+            "product_architecture": db_obj.product_architecture,
+            "rationale": rationale
         }
         
         history = list(db_obj.idea_history or [])
         history.append(history_entry)
         db_obj.idea_history = history
+        await db.commit()
+        await db.refresh(db_obj)
+        return db_obj
+
+    @staticmethod
+    async def accept_pivot(db: AsyncSession, db_obj: Workspace, improved_idea: str):
+        # Save to history before updating (Versioned)
+        await WorkspaceService.save_version(db, db_obj, rationale=f"Strategic Pivot to: {improved_idea[:30]}...")
+        
         db_obj.raw_idea = improved_idea
         db_obj.is_idea_locked = True
-        db_obj.current_phase = "RESEARCH" # Trigger re-analysis if needed or move forward
+        db_obj.current_phase = "RESEARCH"
         
         await db.commit()
         await db.refresh(db_obj)
         return db_obj
+
+    @staticmethod
+    async def validate_phase_access(db_obj: Workspace, target_phase: str):
+        """
+        Enforce strict sequential gating between agent phases.
+        Returns (True, None) if allowed, (False, error_message) if blocked.
+        """
+        target_phase = target_phase.upper()
+        
+        # Rule 1: RESEARCH is always allowed
+        if target_phase == "RESEARCH":
+            return True, None
+            
+        # Rule 2: CFO requires Market Research AND Locked Idea AND Research Validated
+        if target_phase == "CFO":
+            if not db_obj.is_research_validated:
+                return False, "Phase Gating Violation: Complete and Validate Research first."
+            return True, None
+            
+        # Rule 3: Subsequent phases require previous validation
+        if target_phase == "VC":
+            if not db_obj.is_cfo_validated:
+                return False, "Phase Gating Violation: CFO Audit must be validated."
+            return True, None
+            
+        if target_phase == "ARCHITECT":
+            if not db_obj.is_vc_validated:
+                return False, "Phase Gating Violation: VC Simulator must be validated."
+            return True, None
+            
+        if target_phase == "UIUX":
+            if not db_obj.is_architect_validated:
+                return False, "Phase Gating Violation: Technical Architecture must be validated."
+            return True, None
+            
+        if target_phase in ["BUILDER", "VISUALIZER"]:
+            if not db_obj.is_uiux_validated:
+                return False, "Phase Gating Violation: UI/UX Blueprint must be validated."
+            return True, None
+            
+        return True, None

@@ -20,7 +20,7 @@ def create_resilient_engine():
     
     # If using placeholders, jump straight to fallback
     if "sqlite" in primary_url:
-        logger.warning(f"DATABASE: Using LOCAL fallback (SQLite) due to misconfigured .env")
+        logger.warning("DATABASE: Using LOCAL fallback (SQLite) due to misconfigured .env")
         return create_async_engine(primary_url, echo=True)
 
     try:

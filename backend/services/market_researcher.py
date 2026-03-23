@@ -22,8 +22,8 @@ import os
 from dotenv import load_dotenv
 from google import genai
 
-load_dotenv()  # load GEMINI_API_KEY (and other vars) from backend/.env
 from pydantic import BaseModel
+load_dotenv()  # load GEMINI_API_KEY (and other vars) from backend/.env
 
 
 # ─── Output schema ────────────────────────────────────────────────────────────
@@ -161,7 +161,6 @@ async def market_researcher_node(state: dict) -> dict:
     Reads raw_idea from state, runs the agent, persists results to Supabase,
     auto-generates a project name if needed, and returns updated state fields.
     """
-    from services.state import AgentState
     from core.database import supabase, db_execute
 
     workspace_id = state["workspace_id"]

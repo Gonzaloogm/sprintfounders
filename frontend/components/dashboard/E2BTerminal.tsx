@@ -2,66 +2,10 @@
 
 import { useState, useEffect } from "react";
 import { PanelRightClose, Check, Copy, Maximize2, Minimize2, Download, MonitorPlay, PowerOff, Layout, Terminal } from "lucide-react";
-import { formatDataForClipboard } from "@/lib/formatDataForClipboard";
 
-interface Workstream {
-    name: string;
-    icon: string;
-    iconColor: string;
-    status: string;
-    statusColor: string;
-    progress: number;
-    detail: React.ReactNode;
-}
-
-const initialWorkstreams: Workstream[] = [];
-
-interface GeneratedAsset {
-    name: string;
-    size: string;
-    time: string;
-    icon: string;
-    iconBg: string;
-    iconColor: string;
-}
-
-const initialAssets: GeneratedAsset[] = [];
-
-interface MilestoneDay {
-    label: string;
-    day: number;
-    isActive: boolean;
-    isPast: boolean;
-}
-
-const days: MilestoneDay[] = [
-    { label: "MON", day: 12, isActive: false, isPast: true },
-    { label: "TUE", day: 13, isActive: true, isPast: false },
-    { label: "WED", day: 14, isActive: false, isPast: false },
-    { label: "THU", day: 15, isActive: false, isPast: false },
-];
-
-function ProgressBar({
-    progress,
-    colorClass,
-}: {
-    progress: number;
-    colorClass: string;
-}) {
-    return (
-        <div className="w-full bg-black/40 h-1.5 rounded-full overflow-hidden mb-2 border border-white/5 inner-glow">
-            <div
-                className={`${colorClass} h-full rounded-full transition-all duration-1000 ease-out`}
-                style={{ width: `${progress}%` }}
-            />
-        </div>
-    );
-}
+/* unused code removed */
 
 interface E2BTerminalProps {
-    activeAgentName?: string;
-    productArchitecture?: any;
-    marketResearch?: any;
     builderData?: {
         generated_code?: string;
         files?: Record<string, string>;
@@ -75,9 +19,6 @@ interface E2BTerminalProps {
 }
 
 export default function E2BTerminal({
-    activeAgentName,
-    productArchitecture,
-    marketResearch,
     builderData,
     onClose,
     activeTab: propActiveTab,

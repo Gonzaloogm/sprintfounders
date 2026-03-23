@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
-import { Rocket, Copy, Download, Plus, Activity, RotateCw } from 'lucide-react';
+import { Rocket, Copy, Download, Plus, Activity, RotateCw, ShieldCheck, AlertCircle } from 'lucide-react';
+import { useEffect } from 'react';
 
 interface HeaderProps {
     name?: string;
@@ -37,6 +38,31 @@ export default function Header({
     // Inline editing state
     const [isEditing, setIsEditing] = useState(false);
     const [tempName, setTempName] = useState(name || "Unnamed Project");
+    
+    // Pulse State
+    const [pulseStatus, setPulseStatus] = useState<'nominal' | 'syncing' | 'offline'>('nominal');
+
+    useEffect(() => {
+        const checkHealth = async () => {
+            setPulseStatus('syncing');
+            try {
+                // We use the workspaces list to verify connectivity
+                const res = await fetch("http://localhost:8000/api/v1/workspaces");
+                if (res.ok) {
+                    setTimeout(() => setPulseStatus('nominal'), 800);
+                } else {
+                    setPulseStatus('offline');
+                }
+            } catch (err) {
+                setPulseStatus('offline');
+            }
+        };
+
+        const interval = setInterval(checkHealth, 5000); // Poll every 5s
+        checkHealth(); // Initial check
+
+        return () => clearInterval(interval);
+    }, []);
 
     const handleCreateSprint = async () => {
         setIsCreating(true);
@@ -107,10 +133,22 @@ export default function Header({
                             >
                                 {name || "Unnamed Project"}
                             </span>
-                            <div className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20">
-                                <Activity className="size-2.5 text-emerald-500 animate-pulse" />
-                                <span className="text-emerald-500 text-[8px] font-black uppercase tracking-widest">Live System Analysis</span>
-                            </div>
+                            {isBusy || pulseStatus === 'syncing' ? (
+                                <div className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-primary-brand/10 border border-primary-brand/20 animate-in fade-in duration-300">
+                                    <Activity className="size-2.5 text-primary-brand animate-spin" />
+                                    <span className="text-primary-brand text-[8px] font-black uppercase tracking-widest whitespace-nowrap">Neural Syncing...</span>
+                                </div>
+                            ) : pulseStatus === 'nominal' ? (
+                                <div className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20 group/pulse transition-all hover:bg-emerald-500/20">
+                                    <ShieldCheck className="size-2.5 text-emerald-500 animate-pulse group-hover/pulse:scale-110 transition-transform" />
+                                    <span className="text-emerald-500 text-[8px] font-black uppercase tracking-widest whitespace-nowrap">Live System Analysis</span>
+                                </div>
+                            ) : (
+                                <div className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-red-500/10 border border-red-500/20">
+                                    <AlertCircle className="size-2.5 text-red-500 animate-bounce" />
+                                    <span className="text-red-500 text-[8px] font-black uppercase tracking-widest whitespace-nowrap">Uplink Offline</span>
+                                </div>
+                            )}
                         </div>
                     )}
                 </div>

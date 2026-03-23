@@ -1,6 +1,5 @@
 from pydantic import BaseModel, Field, ConfigDict
 from datetime import datetime
-import uuid
 from typing import Optional, Dict, Any
 
 class WorkspaceBase(BaseModel):
@@ -9,6 +8,13 @@ class WorkspaceBase(BaseModel):
     active_agent: str = "Market Research"
     current_phase: str = "RESEARCH"
     is_idea_locked: bool = False
+    
+    # Validation gates
+    is_research_validated: bool = False
+    is_cfo_validated: bool = False
+    is_vc_validated: bool = False
+    is_architect_validated: bool = False
+    is_uiux_validated: bool = False
 
 class WorkspaceCreate(WorkspaceBase):
     pass
@@ -24,6 +30,12 @@ class WorkspaceUpdate(BaseModel):
     product_architecture: Optional[Dict[str, Any]] = None
     ui_ux_design: Optional[Dict[str, Any]] = None
     builder_data: Optional[Dict[str, Any]] = None
+    
+    is_research_validated: Optional[bool] = None
+    is_cfo_validated: Optional[bool] = None
+    is_vc_validated: Optional[bool] = None
+    is_architect_validated: Optional[bool] = None
+    is_uiux_validated: Optional[bool] = None
 
 class ResearchInput(BaseModel):
     raw_idea: Optional[str] = None

@@ -2,7 +2,7 @@
 
 import React, { useState, forwardRef, useImperativeHandle } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { AlertTriangle, ShieldCheck, TrendingUp, CheckCircle, ChevronRight, Target, BarChart2, Swords, Lightbulb, LineChart, Hammer, Scale, Send, Square, ArrowRight, MessageSquare, Loader2, Search, DollarSign, Layers, Palette, Code, MonitorPlay, Sparkles, RotateCw, Wand2, Lock } from "lucide-react";
+import { AlertTriangle, ShieldCheck, TrendingUp, CheckCircle, ChevronRight, Target, BarChart2, Lightbulb, LineChart, DollarSign, Layers, Palette, Code, MonitorPlay, Sparkles, RotateCw, Wand2, Lock, ArrowRight, Loader2, Swords, Search, Hammer, Scale, Send } from "lucide-react";
 import CFOView from "./CFOView";
 import VCView from "./VCView";
 import ArchitectureView from "./ArchitectureView";
@@ -54,6 +54,14 @@ interface SprintBoardProps {
     onCancelResearch?: () => void;
     onStopCurrentAgent?: () => void;
     setIsWorkspaceBusy: (busy: boolean) => void;
+    // Validation Gate Props
+    isResearchValidated?: boolean;
+    isCFOValidated?: boolean;
+    isVCValidated?: boolean;
+    isArchitectValidated?: boolean;
+    isUIUXValidated?: boolean;
+    onProceed?: (currentPhase: string, nextAgent: string) => void;
+    onReAnalyze?: (agent: string) => void;
 }
 
 
@@ -127,7 +135,7 @@ function ViabilityGate({
     technicalScore?: number;
     monetizationScore?: number;
     isCFOing: boolean;
-    onProceed: () => void;
+    onProceed: (currentPhase: string, nextAgent: string) => void;
     onAutoPivot: () => void;
     isRefining: boolean;
     refinedIdea: any;
@@ -178,7 +186,7 @@ function ViabilityGate({
                 <div>
                     <div className="flex justify-between text-[10px] mb-3 font-black uppercase tracking-[0.2em] font-data">
                         <span className="text-white/30">Viability Index</span>
-                        <span className={cn("font-black", colorClasses.text)}>{viabilityScore}/100</span>
+                        <span className={cn("font-black", colorClasses.text)}>{viabilityScore ? `${viabilityScore}/100` : "--/100"}</span>
                     </div>
                     <div className="w-full h-1.5 bg-white/[0.02] rounded-full overflow-hidden border border-white/5 p-[1px]">
                         <div
@@ -198,7 +206,7 @@ function ViabilityGate({
                             <div className="bg-white/[0.01] p-3.5 rounded-2xl border border-white/5 flex flex-col justify-center">
                                 <div className="flex justify-between items-end mb-2">
                                     <span className="text-[9px] font-black text-white/30 uppercase tracking-[0.2em] font-data">Pain</span>
-                                    <span className="text-[10px] font-black text-white/60 font-data">{painScore}/25</span>
+                                    <span className="text-[10px] font-black text-white/60 font-data">{painScore ? `${painScore}/25` : "--/25"}</span>
                                 </div>
                                 <div className="w-full h-1 bg-white/[0.02] rounded-full overflow-hidden">
                                     <div className="h-full bg-white/10 rounded-full" style={{ width: `${(painScore / 25) * 100}%` }} />
@@ -209,7 +217,7 @@ function ViabilityGate({
                             <div className="bg-white/[0.01] p-3.5 rounded-2xl border border-white/5 flex flex-col justify-center">
                                 <div className="flex justify-between items-end mb-2">
                                     <span className="text-[9px] font-black text-white/30 uppercase tracking-[0.2em] font-data">Niche</span>
-                                    <span className="text-[10px] font-black text-white/60 font-data">{saturationScore}/25</span>
+                                    <span className="text-[10px] font-black text-white/60 font-data">{saturationScore ? `${saturationScore}/25` : "--/25"}</span>
                                 </div>
                                 <div className="w-full h-1 bg-white/[0.02] rounded-full overflow-hidden">
                                     <div className="h-full bg-white/10 rounded-full" style={{ width: `${(saturationScore / 25) * 100}%` }} />
@@ -220,7 +228,7 @@ function ViabilityGate({
                             <div className="bg-white/[0.01] p-3.5 rounded-2xl border border-white/5 flex flex-col justify-center">
                                 <div className="flex justify-between items-end mb-2">
                                     <span className="text-[9px] font-black text-white/30 uppercase tracking-[0.2em] font-data">Tech</span>
-                                    <span className="text-[10px] font-black text-white/60 font-data">{technicalScore}/25</span>
+                                    <span className="text-[10px] font-black text-white/60 font-data">{technicalScore ? `${technicalScore}/25` : "--/25"}</span>
                                 </div>
                                 <div className="w-full h-1 bg-white/[0.02] rounded-full overflow-hidden">
                                     <div className="h-full bg-white/10 rounded-full" style={{ width: `${(technicalScore / 25) * 100}%` }} />
@@ -231,7 +239,7 @@ function ViabilityGate({
                             <div className="bg-white/[0.01] p-3.5 rounded-2xl border border-white/5 flex flex-col justify-center">
                                 <div className="flex justify-between items-end mb-2">
                                     <span className="text-[9px] font-black text-white/30 uppercase tracking-[0.2em] font-data">Rev</span>
-                                    <span className="text-[10px] font-black text-white/60 font-data">{monetizationScore}/25</span>
+                                    <span className="text-[10px] font-black text-white/60 font-data">{monetizationScore ? `${monetizationScore}/25` : "--/25"}</span>
                                 </div>
                                 <div className="w-full h-1 bg-white/[0.02] rounded-full overflow-hidden">
                                     <div className="h-full bg-white/10 rounded-full" style={{ width: `${(monetizationScore / 25) * 100}%` }} />
@@ -325,11 +333,11 @@ function ViabilityGate({
 
                         <div className="flex gap-3">
                             <button
-                                onClick={onProceed}
-                                disabled={isCFOing || isRefining}
+                                onClick={() => onProceed?.("Market Research", "CFO")}
+                                disabled={isCFOing || isRefining || isIdeaLocked}
                                 className={cn(
-                                    "flex-1 h-12 border font-black rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed text-[10px] uppercase tracking-widest font-data",
-                                    isLow ? "border-red-500/30 text-red-400 hover:bg-red-500 hover:text-white" : "border-white/10 text-white/40 hover:text-white hover:bg-white/[0.05]"
+                                    "flex-1 h-12 border font-black rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed text-[10px] uppercase tracking-widest font-data shadow-lg",
+                                    isLow ? "border-red-500/30 text-red-400 hover:bg-red-500 hover:text-white" : "border-emerald-500/30 text-emerald-400 hover:bg-emerald-500 hover:text-white shadow-emerald-500/10"
                                 )}
                             >
                                 {isCFOing ? (
@@ -337,20 +345,25 @@ function ViabilityGate({
                                         <RotateCw className="size-4 animate-spin" />
                                         Generating Finance...
                                     </span>
-                                ) : (isLow ? "Override & Proceed" : "Proceed Anyway")}
+                                ) : (isLow ? "Override & Proceed" : "Proceed to CFO Phase")}
                             </button>
-                            <button
-                                onClick={() => textareaRef?.current?.focus()}
-                                className="flex-1 h-12 bg-white/[0.02] border border-white/10 text-white/40 hover:text-white hover:border-[#0070f3] font-black rounded-xl text-[10px] uppercase tracking-widest font-data flex items-center justify-center gap-2 transition-all active:scale-95 group"
-                            >
-                                <Lightbulb className="size-5 group-hover:scale-125 transition-transform text-[#0070f3]" />
-                                Refine Concept
-                            </button>
+                            {!isIdeaLocked && (
+                                <button
+                                    onClick={() => {
+                                        textareaRef?.current?.focus();
+                                        textareaRef?.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                    }}
+                                    className="flex-1 h-12 bg-white/[0.02] border border-white/10 text-white/40 hover:text-white hover:border-[#0070f3] font-black rounded-xl text-[10px] uppercase tracking-widest font-data flex items-center justify-center gap-2 transition-all active:scale-95 group"
+                                >
+                                    <Lightbulb className="size-5 group-hover:scale-125 transition-transform text-[#0070f3]" />
+                                    REFINE CONCEPT BELOW
+                                </button>
+                            )}
                         </div>
                     </div>
                 ) : (
                     <button
-                        onClick={onProceed}
+                        onClick={() => onProceed?.("Market Research", "CFO")}
                         disabled={isCFOing}
                         className="w-full h-14 bg-[#0070f3]/10 border border-[#0070f3]/40 hover:bg-[#0070f3] text-[#0070f3] hover:text-white font-black rounded-xl transition-all active:scale-[0.98] shadow-lg hover:shadow-[#0070f3]/30 flex items-center justify-center gap-4 group relative overflow-hidden uppercase tracking-[0.3em] text-[10px] font-data"
                     >
@@ -414,6 +427,13 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
         onStopCurrentAgent,
         setIsWorkspaceBusy,
         isAdapting,
+        isResearchValidated,
+        isCFOValidated,
+        isVCValidated,
+        isArchitectValidated,
+        isUIUXValidated,
+        onProceed,
+        onReAnalyze,
     } = props;
     const [messageDraft, setMessageDraft] = useState("");
     const [isDebating] = useState(true);
@@ -491,6 +511,9 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                 const data = await res.json();
                 setRefinedIdea(null);
                 if (onUpdateWorkspace) onUpdateWorkspace(data);
+                
+                // Sequential Action B: Trigger the Research Agent immediately after accepting pivot
+                await onRunResearch(improvedIdea);
             } else {
                 const errData = await res.json().catch(() => ({}));
                 const errorMessage = errData.detail || "Failed to accept pivot";
@@ -656,7 +679,557 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
     const isManualRefining = isResearching && !!marketResearch?.icp;
     const isProcessing = isResearching || isArchitecting || isUIUXing || isCFOing || isVCing || isPivoting || isFullReanalyzing;
     const isVCPivoting = isVCing; // Shared load state for visual simplicity
-    const hasViability = marketResearch && marketResearch.icp && marketResearch.viability_score !== undefined;
+    const hasViability = !!marketResearch && !!marketResearch.icp && marketResearch.viability_score !== undefined;
+
+    const renderMarketResearch = () => {
+        return (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full p-6 container mx-auto">
+                {/* ICP Card */}
+                <Card className="obsidian-card hover:border-[#0070f3]/30 transition-all duration-500 group">
+                    <CardHeader>
+                        <div className="flex items-center gap-2 mb-2">
+                            <div className="size-8 rounded bg-primary/20 flex items-center justify-center text-primary">
+                                <Target className="w-5 h-5" />
+                            </div>
+                            <CardTitle className="text-lg">Ideal Customer Profile</CardTitle>
+                        </div>
+                    </CardHeader>
+                    <CardContent>
+                        <p className="text-sm text-slate-300 line-clamp-3 mb-4">
+                            {marketResearch.icp?.summary ?? marketResearch.icp}
+                        </p>
+                        {marketResearch.icp && (
+                            <button 
+                                onClick={() => setSelectedAnalysis({ 
+                                    title: "Ideal Customer Profile", 
+                                    content: marketResearch.icp?.full_details ?? marketResearch.icp, 
+                                    technicalData: { context: "Target Audience Insights" },
+                                    icon: <Target className="w-5 h-5" />
+                                })}
+                                className="text-xs font-bold text-primary hover:text-blue-400 transition-colors flex items-center gap-1"
+                            >
+                                Read Full Analysis <ArrowRight className="w-3.5 h-3.5" />
+                            </button>
+                        )}
+                    </CardContent>
+                </Card>
+
+                {/* Market Size Card */}
+                <Card className="obsidian-card hover:border-[#0070f3]/30 transition-all duration-500 group">
+                    <CardHeader>
+                        <div className="flex items-center gap-2 mb-2">
+                            <div className="size-8 rounded bg-[#0070f3]/10 flex items-center justify-center text-[#0070f3] border border-[#0070f3]/20">
+                                <BarChart2 className="w-5 h-5" />
+                            </div>
+                            <CardTitle className="text-lg font-display uppercase tracking-tight">Market Size Estimation</CardTitle>
+                        </div>
+                    </CardHeader>
+                    <CardContent>
+                        <p className="text-sm text-white/70 line-clamp-3 mb-4 font-sans">
+                            {marketResearch.market_size_estimation?.summary ?? marketResearch.market_size_estimation}
+                        </p>
+                        {marketResearch.market_size_estimation && (
+                            <button 
+                                onClick={() => setSelectedAnalysis({ 
+                                    title: "Market Size Estimation", 
+                                    content: marketResearch.market_size_estimation?.full_details ?? marketResearch.market_size_estimation, 
+                                    technicalData: { context: "TAM/SAM/SOM Breakdown" },
+                                    icon: <BarChart2 className="w-5 h-5" />
+                                })}
+                                className="text-[10px] font-black text-[#0070f3] hover:text-[#0070f3]/80 transition-colors flex items-center gap-1 uppercase tracking-widest font-data"
+                            >
+                                Read Full Analysis <ArrowRight className="w-3.5 h-3.5" />
+                            </button>
+                        )}
+                    </CardContent>
+                </Card>
+
+                {/* Competitors Card */}
+                <Card className="obsidian-card hover:border-[#7928ca]/30 transition-all duration-500 group md:col-span-2">
+                    <CardHeader>
+                        <div className="flex items-center gap-2 mb-2">
+                            <div className="size-8 rounded bg-[#7928ca]/10 flex items-center justify-center text-[#7928ca] border border-[#7928ca]/20">
+                                <Swords className="w-5 h-5" />
+                            </div>
+                            <CardTitle className="text-lg font-display uppercase tracking-tight">Competitor Analysis</CardTitle>
+                        </div>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            {marketResearch?.competitors?.map((comp: any, idx: number) => (
+                                <div key={idx} className="obsidian-card p-4 rounded-xl border border-white/5 bg-white/[0.01]">
+                                    <h4 className="font-extrabold text-white text-sm mb-2 font-display uppercase tracking-tight">{comp.name}</h4>
+                                    <p className="text-[10px] text-white/50 font-data"><span className="text-red-400/80 font-black uppercase tracking-widest mr-1">Weakness:</span> {comp.weakness}</p>
+                                </div>
+                            ))}
+                        </div>
+                    </CardContent>
+                </Card>
+
+                {/* Strategic Differentiators Card */}
+                <Card className="obsidian-card hover:border-emerald-500/30 transition-all duration-500 group md:col-span-2">
+                    <CardHeader>
+                        <div className="flex items-center gap-2 mb-2">
+                            <div className="size-8 rounded bg-emerald-500/10 flex items-center justify-center text-emerald-500 border border-emerald-500/20">
+                                <Lightbulb className="w-5 h-5" />
+                            </div>
+                            <CardTitle className="text-lg font-display uppercase tracking-tight">Strategic Differentiators</CardTitle>
+                        </div>
+                    </CardHeader>
+                    <CardContent>
+                        <ul className="space-y-3">
+                            {marketResearch?.strategic_differentiators?.map((diff: string, idx: number) => (
+                                <li key={idx} className="text-sm text-white/70 flex items-start gap-3 group/item font-sans">
+                                    <div className="size-1.5 rounded-full bg-emerald-500 mt-2 shrink-0 group-hover/item:scale-125 transition-transform" />
+                                    {diff}
+                                </li>
+                            ))}
+                        </ul>
+                    </CardContent>
+                </Card>
+
+                {/* Market Analysis Card */}
+                <Card className="obsidian-card border-blue-500/10 hover:border-blue-500/30 transition-all duration-500 group relative overflow-hidden">
+                    <CardHeader>
+                        <div className="flex items-center gap-3 mb-2">
+                            <div className="size-8 rounded bg-blue-500/10 flex items-center justify-center text-blue-500 border border-blue-500/20">
+                                <LineChart className="w-5 h-5" />
+                            </div>
+                            <CardTitle className="text-lg font-display uppercase tracking-tight text-blue-400">Market Analysis</CardTitle>
+                        </div>
+                    </CardHeader>
+                    <CardContent>
+                        <p className="text-sm text-white/50 line-clamp-3 mb-6 font-sans border-l border-blue-500/30 pl-4 py-1">{marketResearch.market_analysis}</p>
+                        <button 
+                            onClick={() => setSelectedAnalysis({ 
+                                title: "Comprehensive Market Analysis", 
+                                content: marketResearch.market_analysis, 
+                                technicalData: { context: "Market Trends & Trajectory" },
+                                icon: <LineChart className="w-5 h-5 text-blue-500" />
+                            })}
+                            className="text-[10px] font-black text-blue-400 hover:text-blue-300 transition-colors flex items-center gap-2 uppercase tracking-[0.2em] font-data"
+                        >
+                            Inspect Data <ChevronRight className="size-3" />
+                        </button>
+                    </CardContent>
+                </Card>
+
+                {/* Technical Barriers Card */}
+                <Card className="obsidian-card border-amber-500/10 hover:border-amber-500/30 transition-all duration-500 group relative overflow-hidden">
+                    <CardHeader>
+                        <div className="flex items-center gap-3 mb-2">
+                            <div className="size-8 rounded bg-amber-500/10 flex items-center justify-center text-amber-500 border border-amber-500/20">
+                                <Hammer className="w-5 h-5" />
+                            </div>
+                            <CardTitle className="text-lg font-display uppercase tracking-tight text-amber-400">Technical Barriers</CardTitle>
+                        </div>
+                    </CardHeader>
+                    <CardContent>
+                        <p className="text-sm text-white/50 line-clamp-3 mb-6 font-sans border-l border-amber-500/30 pl-4 py-1">{marketResearch.technical_barriers || "Evaluating technical risks..."}</p>
+                        {marketResearch.technical_barriers && (
+                            <button 
+                                onClick={() => setSelectedAnalysis({ 
+                                    title: "Technical Barriers Analysis", 
+                                    content: marketResearch.technical_barriers, 
+                                    technicalData: { context: "Feasibility Assessment" },
+                                    icon: <Hammer className="w-5 h-5 text-amber-500" />
+                                })}
+                                className="text-[10px] font-black text-amber-400 hover:text-amber-300 transition-colors flex items-center gap-2 uppercase tracking-[0.2em] font-data"
+                            >
+                                Inspect Barriers <ChevronRight className="size-3" />
+                            </button>
+                        )}
+                    </CardContent>
+                </Card>
+
+                {/* Regulatory Landscape Card */}
+                <Card className="obsidian-card border-cyan-500/10 hover:border-cyan-500/30 transition-all duration-500 group relative overflow-hidden">
+                    <CardHeader>
+                        <div className="flex items-center gap-3 mb-2">
+                            <div className="size-8 rounded bg-cyan-500/10 flex items-center justify-center text-cyan-500 border border-cyan-500/20">
+                                <Scale className="w-5 h-5" />
+                            </div>
+                            <CardTitle className="text-lg font-display uppercase tracking-tight text-cyan-400">Regulatory Framework</CardTitle>
+                        </div>
+                    </CardHeader>
+                    <CardContent>
+                        <p className="text-sm text-white/50 line-clamp-3 mb-6 font-sans border-l border-cyan-500/30 pl-4 py-1">{marketResearch.regulatory_landscape || "No significant regulatory hurdles found."}</p>
+                        {marketResearch.regulatory_landscape && (
+                            <button 
+                                onClick={() => setSelectedAnalysis({ 
+                                    title: "Regulatory Compliance Audit", 
+                                    content: marketResearch.regulatory_landscape, 
+                                    technicalData: { context: "Regulatory Outlook" },
+                                    icon: <Scale className="w-5 h-5 text-cyan-500" />
+                                })}
+                                className="text-[10px] font-black text-cyan-400 hover:text-cyan-300 transition-colors flex items-center gap-2 uppercase tracking-[0.2em] font-data group/btn"
+                            >
+                                Inspect Compliance <ChevronRight className="size-3 group-hover/btn:translate-x-1 transition-transform" />
+                            </button>
+                        )}
+                    </CardContent>
+                </Card>
+
+                {/* Global Trends Card */}
+                <Card className="obsidian-card border-indigo-500/10 hover:border-indigo-500/30 transition-all duration-500 group relative overflow-hidden md:col-span-2">
+                    <CardHeader>
+                        <div className="flex items-center gap-3 mb-2">
+                            <div className="size-8 rounded bg-indigo-500/10 flex items-center justify-center text-indigo-500 border border-indigo-500/20">
+                                <TrendingUp className="w-5 h-5" />
+                            </div>
+                            <CardTitle className="text-lg font-display uppercase tracking-tight text-indigo-400">Global Trends & Macro Shifts</CardTitle>
+                        </div>
+                    </CardHeader>
+                    <CardContent>
+                        <p className="text-sm text-white/50 line-clamp-2 mb-6 font-sans border-l border-indigo-500/30 pl-4 py-1">{marketResearch.global_trends || "Market stability projected for current cycle."}</p>
+                        {marketResearch.global_trends && (
+                            <button 
+                                onClick={() => setSelectedAnalysis({ 
+                                    title: "Global Market Trends", 
+                                    content: marketResearch.global_trends, 
+                                    technicalData: { context: "Core Business Model" },
+                                    icon: <TrendingUp className="w-5 h-5 text-indigo-500" />
+                                })}
+                                className="text-[10px] font-black text-indigo-400 hover:text-indigo-300 transition-colors flex items-center gap-2 uppercase tracking-[0.2em] font-data group/btn"
+                            >
+                                View Trend Matrix <ChevronRight className="size-3 group-hover/btn:translate-x-1 transition-transform" />
+                            </button>
+                        )}
+                    </CardContent>
+                </Card>
+
+                {/* ────── VIABILITY GATE ────── */}
+                {hasViability && !financialModel && (
+                    <ViabilityGate
+                        viabilityScore={marketResearch.viability_score}
+                        viabilityLevel={marketResearch.viability_level}
+                        viabilityNotes={marketResearch.viability_notes}
+                        painScore={marketResearch.pain_score}
+                        saturationScore={marketResearch.saturation_score}
+                        technicalScore={marketResearch.technical_score}
+                        monetizationScore={marketResearch.monetization_score}
+                        isCFOing={isCFOing || false}
+                        onProceed={onRunCFO || (() => {})}
+                        onAutoPivot={handleAutoPivot}
+                        isRefining={isRefining}
+                        refinedIdea={refinedIdea}
+                        onRejectPivot={() => setRefinedIdea(null)}
+                        onAcceptPivot={handleAcceptPivot}
+                        isIdeaLocked={!!isIdeaLocked}
+                        textareaRef={textareaRef}
+                    />
+                )}
+
+                {/* If Idea is Locked, show the finality badge */}
+                {isIdeaLocked && (
+                    <div className="md:col-span-2 flex justify-center py-8">
+                        <div className="flex items-center gap-4 bg-emerald-500/10 border border-emerald-500/20 py-4 px-8 rounded-2xl shadow-[0_0_30px_rgba(16,185,129,0.05)]">
+                            <CheckCircle className="size-6 text-emerald-500" />
+                            <div className="flex flex-col">
+                                <span className="text-xs font-black text-emerald-400 uppercase tracking-[0.2em] font-data">Viability Assessment Finalized</span>
+                                <span className="text-[10px] text-white/40 uppercase tracking-widest font-sans mt-0.5">Strategic Thesis Sealed • Proceeded to CFO Analysis</span>
+                            </div>
+                        </div>
+                    </div>
+                )}
+            </div>
+        );
+    };
+
+    const renderContent = () => {
+        // Validation Gate Handlers
+        const isMarketResearchReady = !!marketResearch && Object.keys(marketResearch).length > 0;
+        const isCFOReady = !!financialModel && Object.keys(financialModel).length > 0;
+        const isVCReady = !!vcAnalysis && Object.keys(vcAnalysis).length > 0;
+        const isArchitectReady = !!productArchitecture && Object.keys(productArchitecture).length > 0;
+        const isUIUXReady = !!uiUXDesign && Object.keys(uiUXDesign as Record<string, unknown>).length > 0;
+
+        // Phase Gated logic is now handled strictly at the Sidebar level
+        // (opacity-20 + pointer-events-none)
+
+        if (isInitialLoading || isFullReanalyzing) {
+            return (
+                <div className="flex-1 flex flex-col items-center justify-center animate-in fade-in duration-500">
+                    <div className="size-12 rounded-xl bg-white/[0.03] border border-white/10 flex items-center justify-center mb-4 shadow-2xl backdrop-blur-xl">
+                       <Loader2 className="size-6 text-primary-brand animate-spin" />
+                    </div>
+                    <span className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] animate-pulse">
+                        {isFullReanalyzing ? "System Re-calculating..." : "Synchronizing Phase..."}
+                    </span>
+                </div>
+            );
+        }
+
+        if (activeAgentName === "Market Research") {
+            if (!isMarketResearchReady && !isResearching) {
+                return (
+                    <div className="flex-1 flex flex-col items-center justify-center animate-in fade-in duration-700 w-full">
+                        <EmptyAgentState 
+                            icon={Search}
+                            title="Market Analyst Ready"
+                            description="Define your startup's core concept. Our primary agent will scour global markets to architect your strategic foundation."
+                            showInput={true}
+                            inputValue={messageDraft}
+                            onInputChange={setMessageDraft}
+                            inputPlaceholder="Describe your vision (e.g., 'A decentralized marketplace for vintage electronics with AI-verified authenticity')..."
+                            actionLabel="Launch Sprint"
+                            onAction={handleSend}
+                            isBusy={isProcessing}
+                            busyLabel="Scouring Global Markets..."
+                            colorClassName="text-primary-brand"
+                        />
+                    </div>
+                );
+            }
+            return (
+                <div className="space-y-6">
+                    {renderMarketResearch()}
+                    {isMarketResearchReady && !isResearching && !isResearchValidated && (
+                        <div className="flex justify-center pt-8 border-t border-white/5 pb-12">
+                            <button 
+                                onClick={() => onProceed?.("Market Research", "CFO")}
+                                className="px-8 py-3 bg-primary-brand text-white text-xs font-black uppercase tracking-widest rounded-full hover:bg-blue-600 transition-all flex items-center gap-3 shadow-[0_0_20px_rgba(0,112,243,0.3)] animate-in slide-in-from-bottom-2 duration-700"
+                            >
+                                <CheckCircle className="size-4" />
+                                PROCEED TO FINANCIALS
+                            </button>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        if (activeAgentName === "CFO") {
+            if (!isCFOReady && !isCFOing) {
+                return (
+                    <div className="flex-1 flex flex-col items-center justify-center animate-in fade-in duration-700 w-full">
+                        <EmptyAgentState 
+                            icon={DollarSign}
+                            title="Initiate Financial Protocol"
+                            description="Construct a high-fidelity financial model including revenue targets, burn rate analysis, and unit economics."
+                            actionLabel="Generate Finance Engine"
+                            onAction={onRunCFO || (() => {})}
+                            isBusy={isCFOing}
+                            colorClassName="text-emerald-400"
+                        />
+                    </div>
+                );
+            }
+            return (
+                <div className="space-y-6">
+                    <CFOView 
+                        workspaceId={workspaceId}
+                        financialModel={financialModel} 
+                        isCFOing={!!isCFOing} 
+                        isIdeaLocked={isIdeaLocked}
+                        onRunCFO={onRunCFO!}
+                        onStop={onStopCurrentAgent!}
+                        onRunVC={onRunVC}
+                        onStrategicPivot={onRunVCPivot}
+                    />
+                    {isCFOReady && !isCFOing && (
+                        <div className="flex justify-center gap-4 pt-8 border-t border-white/5 pb-12">
+                            <button 
+                                onClick={() => onReAnalyze?.("CFO")}
+                                className="px-6 py-2 bg-white/5 text-white/60 text-[10px] font-bold uppercase tracking-widest border border-white/10 rounded-full hover:bg-white/10 transition-all flex items-center gap-2"
+                            >
+                                <RotateCw className="size-3" />
+                                RE-ANALYZE
+                            </button>
+                            {!isCFOValidated && (
+                                <button 
+                                    onClick={() => onProceed?.("CFO", "VC Simulator")}
+                                    className="px-8 py-3 bg-primary-brand text-white text-xs font-black uppercase tracking-widest rounded-full hover:bg-blue-600 transition-all flex items-center gap-3 shadow-[0_0_20px_rgba(0,112,243,0.3)]"
+                                >
+                                    PROCEED TO VC GATE
+                                </button>
+                            )}
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        if (activeAgentName === "VC Simulator") {
+            if (!isVCReady && !isVCing) {
+                return (
+                    <div className="flex-1 flex flex-col items-center justify-center animate-in fade-in duration-700 w-full">
+                        <EmptyAgentState 
+                            icon={LineChart}
+                            title="Engage VC Simulator"
+                            description="Strategic pressure-testing, investor perspective, and deal-breaker analysis for your startup thesis."
+                            actionLabel="Engage Strategic Review"
+                            onAction={onRunVC || (() => {})}
+                            isBusy={isVCing}
+                            colorClassName="text-indigo-400"
+                        />
+                    </div>
+                );
+            }
+            return (
+                <div className="space-y-6">
+                    <VCView 
+                        vcAnalysis={vcAnalysis} 
+                        isVCing={!!isVCing} 
+                        isWorkspaceBusy={!!isProcessing}
+                        marketResearch={marketResearch}
+                        isIdeaLocked={isIdeaLocked}
+                        onRunVC={onRunVC!}
+                        onRunVCPivot={onRunVCPivot}
+                        onStop={onStopCurrentAgent!}
+                        onLockIdea={onLockIdea!}
+                        onStrategicPivot={onRunVCPivot}
+                        hasProceeded={isVCValidated}
+                        onSelectAgent={onChangeAgentName}
+                    />
+                    {isVCReady && !isVCing && (
+                        <div className="flex justify-center gap-4 pt-8 border-t border-white/5 pb-12">
+                            <button 
+                                onClick={() => onReAnalyze?.("VC Simulator")}
+                                className="px-6 py-2 bg-white/5 text-white/60 text-[10px] font-bold uppercase tracking-widest border border-white/10 rounded-full hover:bg-white/10 transition-all flex items-center gap-2"
+                            >
+                                <RotateCw className="size-3" />
+                                RE-ANALYZE
+                            </button>
+                            {!isVCValidated && (
+                                <button 
+                                    onClick={() => onProceed?.("VC Simulator", "Architect")}
+                                    className="px-8 py-3 bg-primary-brand text-white text-xs font-black uppercase tracking-widest rounded-full hover:bg-blue-600 transition-all flex items-center gap-3 shadow-[0_0_20px_rgba(0,112,243,0.3)]"
+                                >
+                                    PROCEED TO ARCHITECT
+                                </button>
+                            )}
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        if (activeAgentName === "Architect") {
+            if (!isArchitectReady && !isArchitecting) {
+                return (
+                    <div className="flex-1 flex flex-col items-center justify-center animate-in fade-in duration-700 w-full">
+                        <EmptyAgentState 
+                            icon={Layers}
+                            title="System Architecture Blueprint"
+                            description="Generate technical blueprints, infrastructure choice design, and comprehensive tech stack mapping."
+                            actionLabel="Generate Blueprint"
+                            onAction={onRunArchitect || (() => {})}
+                            isBusy={isArchitecting}
+                            colorClassName="text-amber-400"
+                        />
+                    </div>
+                );
+            }
+            return (
+                <div className="space-y-6">
+                    <ArchitectureView 
+                        productArchitecture={productArchitecture} 
+                        isArchitecting={!!isArchitecting} 
+                        onRunArchitect={onRunArchitect!}
+                        onStop={onStopCurrentAgent!}
+                    />
+                    {isArchitectReady && !isArchitecting && (
+                        <div className="flex justify-center gap-4 pt-8 border-t border-white/5 pb-12">
+                            <button 
+                                onClick={() => onReAnalyze?.("Architect")}
+                                className="px-6 py-2 bg-white/5 text-white/60 text-[10px] font-bold uppercase tracking-widest border border-white/10 rounded-full hover:bg-white/10 transition-all flex items-center gap-2"
+                            >
+                                <RotateCw className="size-3" />
+                                RE-ANALYZE
+                            </button>
+                            {!isArchitectValidated && (
+                                <button 
+                                    onClick={() => onProceed?.("Architect", "UI/UX")}
+                                    className="px-8 py-3 bg-primary-brand text-white text-xs font-black uppercase tracking-widest rounded-full hover:bg-blue-600 transition-all flex items-center gap-3 shadow-[0_0_20px_rgba(0,112,243,0.3)]"
+                                >
+                                    PROCEED TO UI DESIGN
+                                </button>
+                            )}
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        if (activeAgentName === "UI/UX") {
+            if (!isUIUXReady && !isUIUXing) {
+                return (
+                    <div className="flex-1 flex flex-col items-center justify-center animate-in fade-in duration-700 w-full">
+                        <EmptyAgentState 
+                            icon={Palette}
+                            title="UI/UX Master Genesis"
+                            description="Translate architectural blueprints into design tokens, layout systems, and interactive logic."
+                            actionLabel="Initiate Design Protocol"
+                            onAction={onRunUIUX || (() => {})}
+                            isBusy={isUIUXing}
+                            colorClassName="text-cyan-400"
+                        />
+                    </div>
+                );
+            }
+            return (
+                <div className="space-y-6">
+                    <UIUXMasterView 
+                        uiUXDesign={uiUXDesign} 
+                        isUIUXing={!!isUIUXing} 
+                        onRunUIUX={onRunUIUX!}
+                        onStop={onStopCurrentAgent!}
+                        onSelectAgent={onChangeAgentName}
+                    />
+                    {isUIUXReady && !isUIUXing && (
+                        <div className="flex justify-center gap-4 pt-8 border-t border-white/5 pb-12">
+                            <button 
+                                onClick={() => onReAnalyze?.("UI/UX")}
+                                className="px-6 py-2 bg-white/5 text-white/60 text-[10px] font-bold uppercase tracking-widest border border-white/10 rounded-full hover:bg-white/10 transition-all flex items-center gap-2"
+                            >
+                                <RotateCw className="size-3" />
+                                RE-ANALYZE
+                            </button>
+                            {!isUIUXValidated && (
+                                <button 
+                                    onClick={() => onProceed?.("UI/UX", "Builder")}
+                                    className="px-8 py-3 bg-primary-brand text-white text-xs font-black uppercase tracking-widest rounded-full hover:bg-blue-600 transition-all flex items-center gap-3 shadow-[0_0_20px_rgba(0,112,243,0.3)]"
+                                >
+                                    PROCEED TO BUILDER
+                                </button>
+                            )}
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        if (activeAgentName === "Builder") {
+            return (
+                <MVPBuilderView 
+                    workspaceId={workspaceId}
+                    builderData={builderData} 
+                    roadmap={productArchitecture?.roadmap}
+                    uiUXDesign={uiUXDesign}
+                    isBuilding={!!isBuilding} 
+                    onRunBuild={onRunBuild!} 
+                    onFixBuild={onFixBuild} 
+                    onRunIteration={onRunIteration!}
+                    onRunNextPhase={onRunNextPhase!}
+                    onStop={onStopCurrentAgent!}
+                />
+            );
+        }
+
+        if (activeAgentName === "Visualizer") {
+            return (
+                <SandboxVisualizerView 
+                    workspaceId={workspaceId}
+                    builderData={builderData} 
+                    isAdapting={isAdapting}
+                    onRunAdaptation={onRunAdaptation!}
+                />
+            );
+        }
+
+        return null;
+    };
 
     return (
         <main className="flex-1 flex flex-col bg-[#030303] relative min-h-0">
@@ -685,364 +1258,11 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
             </div>
 
             {/* Content Area */}
-            <div className={`flex-1 overflow-hidden flex flex-col relative w-full max-w-7xl mx-auto container`}>
-                <div className={`flex-1 px-6 pt-6 ${(marketResearch?.icp || isIdeaLocked) ? 'pb-6' : 'pb-6'} space-y-6 flex flex-col relative w-full overflow-y-auto custom-scrollbar shadow-inner`}>
-
-                {isInitialLoading || isFullReanalyzing ? (
-                    <div className="flex-1 flex flex-col items-center justify-center animate-in fade-in duration-500">
-                        <div className="size-12 rounded-xl bg-white/[0.03] border border-white/10 flex items-center justify-center mb-4 shadow-2xl backdrop-blur-xl">
-                           <Loader2 className="size-6 text-primary-brand animate-spin" />
-                        </div>
-                        <span className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] animate-pulse">
-                            {isFullReanalyzing ? "System Re-calculating..." : "Synchronizing Phase..."}
-                        </span>
-                    </div>
-                ) : (!marketResearch || !marketResearch.icp) && activeAgentName === "Market Research" ? (
-                    <div className="flex-1 flex flex-col items-center justify-center animate-in fade-in duration-700 w-full">
-                        <EmptyAgentState 
-                            icon={Search}
-                            title="Market Analyst Ready"
-                            description="Define your startup's core hypothesis. Our neural engine will architect the strategic foundation."
-                            showInput={true}
-                            inputValue={messageDraft}
-                            onInputChange={setMessageDraft}
-                            actionLabel="Launch Sprint"
-                            onAction={handleSend}
-                            isBusy={isProcessing || isFullReanalyzing}
-                            busyLabel="Scouring Global Markets..."
-                            colorClassName="text-indigo-400"
-                        />
-                    </div>
-                ) : activeAgentName === "Market Research" ? (
-                    <>
-                        {/* Market Research Header Removed (Globalized above) */}
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full p-6 container mx-auto">
-                            {/* ICP Card */}
-                            <Card className="obsidian-card hover:border-[#0070f3]/30 transition-all duration-500 group">
-                                <CardHeader>
-                                    <div className="flex items-center gap-2 mb-2">
-                                        <div className="size-8 rounded bg-primary/20 flex items-center justify-center text-primary">
-                                            <Target className="w-5 h-5" />
-                                        </div>
-                                        <CardTitle className="text-lg">Ideal Customer Profile</CardTitle>
-                                    </div>
-                                </CardHeader>
-                                <CardContent>
-                                    <p className="text-sm text-slate-300 line-clamp-3 mb-4">
-                                        {marketResearch.icp?.summary ?? marketResearch.icp}
-                                    </p>
-                                    {marketResearch.icp && (
-                                        <button 
-                                            onClick={() => setSelectedAnalysis({ 
-                                                title: "Ideal Customer Profile", 
-                                                content: marketResearch.icp?.full_details ?? marketResearch.icp, 
-                                                technicalData: { context: "Target Audience Insights" },
-                                                icon: <Target className="w-5 h-5" />
-                                            })}
-                                            className="text-xs font-bold text-primary hover:text-blue-400 transition-colors flex items-center gap-1"
-                                        >
-                                            Read Full Analysis <ArrowRight className="w-3.5 h-3.5" />
-                                        </button>
-                                    )}
-                                </CardContent>
-                            </Card>
-
-                            {/* Market Size Card */}
-                            <Card className="obsidian-card hover:border-[#0070f3]/30 transition-all duration-500 group">
-                                <CardHeader>
-                                    <div className="flex items-center gap-2 mb-2">
-                                        <div className="size-8 rounded bg-[#0070f3]/10 flex items-center justify-center text-[#0070f3] border border-[#0070f3]/20">
-                                            <BarChart2 className="w-5 h-5" />
-                                        </div>
-                                        <CardTitle className="text-lg font-display uppercase tracking-tight">Market Size Estimation</CardTitle>
-                                    </div>
-                                </CardHeader>
-                                <CardContent>
-                                    <p className="text-sm text-white/70 line-clamp-3 mb-4 font-sans">
-                                        {marketResearch.market_size_estimation?.summary ?? marketResearch.market_size_estimation}
-                                    </p>
-                                    {marketResearch.market_size_estimation && (
-                                        <button 
-                                            onClick={() => setSelectedAnalysis({ 
-                                                title: "Market Size Estimation", 
-                                                content: marketResearch.market_size_estimation?.full_details ?? marketResearch.market_size_estimation, 
-                                                technicalData: { context: "TAM/SAM/SOM Breakdown" },
-                                                icon: <BarChart2 className="w-5 h-5" />
-                                            })}
-                                            className="text-[10px] font-black text-[#0070f3] hover:text-[#0070f3]/80 transition-colors flex items-center gap-1 uppercase tracking-widest font-data"
-                                        >
-                                            Read Full Analysis <ArrowRight className="w-3.5 h-3.5" />
-                                        </button>
-                                    )}
-                                </CardContent>
-                            </Card>
-
-                            {/* Competitors Card */}
-                            <Card className="obsidian-card hover:border-[#7928ca]/30 transition-all duration-500 group md:col-span-2">
-                                <CardHeader>
-                                    <div className="flex items-center gap-2 mb-2">
-                                        <div className="size-8 rounded bg-[#7928ca]/10 flex items-center justify-center text-[#7928ca] border border-[#7928ca]/20">
-                                            <Swords className="w-5 h-5" />
-                                        </div>
-                                        <CardTitle className="text-lg font-display uppercase tracking-tight">Competitor Analysis</CardTitle>
-                                    </div>
-                                </CardHeader>
-                                <CardContent>
-                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                        {marketResearch?.competitors?.map((comp: any, idx: number) => (
-                                            <div key={idx} className="obsidian-card p-4 rounded-xl border border-white/5 bg-white/[0.01]">
-                                                <h4 className="font-extrabold text-white text-sm mb-2 font-display uppercase tracking-tight">{comp.name}</h4>
-                                                <p className="text-[10px] text-white/50 font-data"><span className="text-red-400/80 font-black uppercase tracking-widest mr-1">Weakness:</span> {comp.weakness}</p>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </CardContent>
-                            </Card>
-
-                            {/* Strategic Differentiators Card */}
-                            <Card className="obsidian-card hover:border-emerald-500/30 transition-all duration-500 group md:col-span-2">
-                                <CardHeader>
-                                    <div className="flex items-center gap-2 mb-2">
-                                        <div className="size-8 rounded bg-emerald-500/10 flex items-center justify-center text-emerald-500 border border-emerald-500/20">
-                                            <Lightbulb className="w-5 h-5" />
-                                        </div>
-                                        <CardTitle className="text-lg font-display uppercase tracking-tight">Strategic Differentiators</CardTitle>
-                                    </div>
-                                </CardHeader>
-                                <CardContent>
-                                    <ul className="space-y-3">
-                                        {marketResearch?.strategic_differentiators?.map((diff: string, idx: number) => (
-                                            <li key={idx} className="text-sm text-white/70 flex items-start gap-3 group/item font-sans">
-                                                <div className="size-1.5 rounded-full bg-emerald-500 mt-2 shrink-0 group-hover/item:scale-125 transition-transform" />
-                                                {diff}
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </CardContent>
-                            </Card>
-
-                            {/* Market Analysis Card */}
-                            <Card className="obsidian-card border-blue-500/10 hover:border-blue-500/30 transition-all duration-500 group relative overflow-hidden">
-                                <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/5 blur-[80px] -mr-16 -mt-16 group-hover:bg-blue-500/10 transition-all" />
-                                <CardHeader>
-                                    <div className="flex items-center gap-3 mb-2">
-                                        <div className="size-8 rounded bg-blue-500/10 flex items-center justify-center text-blue-500 border border-blue-500/20">
-                                            <LineChart className="w-5 h-5" />
-                                        </div>
-                                        <CardTitle className="text-lg font-display uppercase tracking-tight text-blue-400">Market Analysis</CardTitle>
-                                    </div>
-                                </CardHeader>
-                                <CardContent>
-                                    <p className="text-sm text-white/50 line-clamp-3 mb-6 font-sans border-l border-blue-500/30 pl-4 py-1">{marketResearch.market_analysis}</p>
-                                    <button 
-                                        onClick={() => setSelectedAnalysis({ 
-                                            title: "Comprehensive Market Analysis", 
-                                            content: marketResearch.market_analysis, 
-                                            technicalData: { context: "Market Trends & Trajectory" },
-                                            icon: <LineChart className="w-5 h-5 text-blue-500" />
-                                        })}
-                                        className="text-[10px] font-black text-blue-400 hover:text-blue-300 transition-colors flex items-center gap-2 uppercase tracking-[0.2em] font-data group/btn"
-                                    >
-                                        Inspect Data <ChevronRight className="size-3 group-hover/btn:translate-x-1 transition-transform" />
-                                    </button>
-                                </CardContent>
-                            </Card>
-
-                            {/* Technical Barriers Card */}
-                            <Card className="obsidian-card border-amber-500/10 hover:border-amber-500/30 transition-all duration-500 group relative overflow-hidden">
-                                <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/5 blur-[80px] -mr-16 -mt-16 group-hover:bg-amber-500/10 transition-all" />
-                                <CardHeader>
-                                    <div className="flex items-center gap-3 mb-2">
-                                        <div className="size-8 rounded bg-amber-500/10 flex items-center justify-center text-amber-500 border border-amber-500/20">
-                                            <Hammer className="w-5 h-5" />
-                                        </div>
-                                        <CardTitle className="text-lg font-display uppercase tracking-tight text-amber-400">Technical Barriers</CardTitle>
-                                    </div>
-                                </CardHeader>
-                                <CardContent>
-                                    <p className="text-sm text-white/50 line-clamp-3 mb-6 font-sans border-l border-amber-500/30 pl-4 py-1">{marketResearch.technical_barriers || "System processing technical vectors..."}</p>
-                                    {marketResearch.technical_barriers && (
-                                        <button 
-                                            onClick={() => setSelectedAnalysis({ 
-                                                title: "Technical Barriers Analysis", 
-                                                content: marketResearch.technical_barriers, 
-                                                technicalData: { context: "Feasibility Assessment" },
-                                                icon: <Hammer className="w-5 h-5 text-amber-500" />
-                                            })}
-                                            className="text-[10px] font-black text-amber-400 hover:text-amber-300 transition-colors flex items-center gap-2 uppercase tracking-[0.2em] font-data group/btn"
-                                        >
-                                            Inspect Barriers <ChevronRight className="size-3 group-hover/btn:translate-x-1 transition-transform" />
-                                        </button>
-                                    )}
-                                </CardContent>
-                            </Card>
-
-                            {/* Regulatory Landscape Card */}
-                            <Card className="obsidian-card border-cyan-500/10 hover:border-cyan-500/30 transition-all duration-500 group relative overflow-hidden">
-                                <div className="absolute top-0 right-0 w-32 h-32 bg-cyan-500/5 blur-[80px] -mr-16 -mt-16 group-hover:bg-cyan-500/10 transition-all" />
-                                <CardHeader>
-                                    <div className="flex items-center gap-3 mb-2">
-                                        <div className="size-8 rounded bg-cyan-500/10 flex items-center justify-center text-cyan-500 border border-cyan-500/20">
-                                            <Scale className="w-5 h-5" />
-                                        </div>
-                                        <CardTitle className="text-lg font-display uppercase tracking-tight text-cyan-400">Regulatory Framework</CardTitle>
-                                    </div>
-                                </CardHeader>
-                                <CardContent>
-                                    <p className="text-sm text-white/50 line-clamp-3 mb-6 font-sans border-l border-cyan-500/30 pl-4 py-1">{marketResearch.regulatory_landscape || "No significant regulatory hurdles found."}</p>
-                                    {marketResearch.regulatory_landscape && (
-                                        <button 
-                                            onClick={() => setSelectedAnalysis({ 
-                                                title: "Regulatory Compliance Audit", 
-                                                content: marketResearch.regulatory_landscape, 
-                                                technicalData: { context: "Regulatory Outlook" },
-                                                icon: <Scale className="w-5 h-5 text-cyan-500" />
-                                            })}
-                                            className="text-[10px] font-black text-cyan-400 hover:text-cyan-300 transition-colors flex items-center gap-2 uppercase tracking-[0.2em] font-data group/btn"
-                                        >
-                                            Inspect Compliance <ChevronRight className="size-3 group-hover/btn:translate-x-1 transition-transform" />
-                                        </button>
-                                    )}
-                                </CardContent>
-                            </Card>
-
-                            {/* Global Trends Card */}
-                            <Card className="obsidian-card border-indigo-500/10 hover:border-indigo-500/30 transition-all duration-500 group relative overflow-hidden md:col-span-2">
-                                <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/5 blur-[80px] -mr-16 -mt-16 group-hover:bg-indigo-500/10 transition-all" />
-                                <CardHeader>
-                                    <div className="flex items-center gap-3 mb-2">
-                                        <div className="size-8 rounded bg-indigo-500/10 flex items-center justify-center text-indigo-500 border border-indigo-500/20">
-                                            <TrendingUp className="w-5 h-5" />
-                                        </div>
-                                        <CardTitle className="text-lg font-display uppercase tracking-tight text-indigo-400">Global Trends & Macro Shifts</CardTitle>
-                                    </div>
-                                </CardHeader>
-                                <CardContent>
-                                    <p className="text-sm text-white/50 line-clamp-2 mb-6 font-sans border-l border-indigo-500/30 pl-4 py-1">{marketResearch.global_trends || "Market stability projected for current cycle."}</p>
-                                    {marketResearch.global_trends && (
-                                        <button 
-                                            onClick={() => setSelectedAnalysis({ 
-                                                title: "Global Market Trends", 
-                                                content: marketResearch.global_trends, 
-                                                technicalData: { context: "Core Business Model" },
-                                                icon: <TrendingUp className="w-5 h-5 text-indigo-500" />
-                                            })}
-                                            className="text-[10px] font-black text-indigo-400 hover:text-indigo-300 transition-colors flex items-center gap-2 uppercase tracking-[0.2em] font-data group/btn"
-                                        >
-                                            View Trend Matrix <ChevronRight className="size-3 group-hover/btn:translate-x-1 transition-transform" />
-                                        </button>
-                                    )}
-                                </CardContent>
-                            </Card>
-
-                            {/* ────── VIABILITY GATE ────── */}
-                            {hasViability && !financialModel && (
-                                <ViabilityGate
-                                    viabilityScore={marketResearch.viability_score}
-                                    viabilityLevel={marketResearch.viability_level}
-                                    viabilityNotes={marketResearch.viability_notes}
-                                    painScore={marketResearch.pain_score}
-                                    saturationScore={marketResearch.saturation_score}
-                                    technicalScore={marketResearch.technical_score}
-                                    monetizationScore={marketResearch.monetization_score}
-                                    isCFOing={isCFOing || false}
-                                    onProceed={onRunCFO || (() => {})}
-                                    onAutoPivot={handleAutoPivot}
-                                    isRefining={isRefining}
-                                    refinedIdea={refinedIdea}
-                                    onRejectPivot={() => setRefinedIdea(null)}
-                                    onAcceptPivot={handleAcceptPivot}
-                                    isIdeaLocked={!!isIdeaLocked}
-                                    textareaRef={textareaRef}
-                                />
-                            )}
-
-                            {/* If CFO already exists, show a success badge */}
-                            {financialModel && hasViability && (
-                                <div className="md:col-span-2 flex justify-center">
-                                    <span className="text-xs font-mono text-green-400 bg-green-500/10 px-4 py-1.5 rounded-full border border-green-500/20 flex items-center gap-2">
-                                        <CheckCircle className="size-3.5" />
-                                        Viability reviewed • Proceeded to CFO Analysis
-                                    </span>
-                                </div>
-                            )}
-                        </div>
-                    </>
-                ) : activeAgentName === "Architect" ? (
-                    <ArchitectureView
-                        productArchitecture={productArchitecture}
-                        isArchitecting={isArchitecting || false}
-                        onRunArchitect={onRunArchitect || (() => {})}
-                        onStop={onStopCurrentAgent || (() => { })}
-                        onSelectAgent={onChangeAgentName}
-                        onFinalizeBlueprint={onFinalizeArchitecture}
-                    />
-                ) : activeAgentName === "CFO" ? (
-                    <CFOView
-                        financialModel={financialModel}
-                        isCFOing={isCFOing || false}
-                        isIdeaLocked={isIdeaLocked}
-                        hasProceeded={!!vcAnalysis}
-                        onRunCFO={onRunCFO || (() => {})}
-                        onRunVC={onRunVC}
-                        onStrategicPivot={onStrategicPivot}
-                        onStop={onStopCurrentAgent || (() => { })}
-                        workspaceId={workspaceId}
-                    />
-                ) : activeAgentName === "VC Simulator" ? (
-                    <VCView
-                        vcAnalysis={vcAnalysis}
-                        isVCing={!!isVCing}
-                        isWorkspaceBusy={isProcessing}
-                        marketResearch={marketResearch}
-                        isIdeaLocked={isIdeaLocked}
-                        onRunVC={onRunVC || (() => { })}
-                        onRunVCPivot={onRunVCPivot}
-                        onStrategicPivot={onStrategicPivot}
-                        onStop={onStopCurrentAgent || (() => { })}
-                        onLockIdea={onLockIdea || (() => {})}
-                        hasProceeded={!!productArchitecture}
-                        onSelectAgent={onChangeAgentName}
-                    />
-                ) : activeAgentName === "UI/UX" ? (
-                    <UIUXMasterView
-                        uiUXDesign={uiUXDesign}
-                        productArchitecture={productArchitecture}
-                        isUIUXing={isUIUXing || false}
-                        onRunUIUX={onRunUIUX || (() => { })}
-                        onStop={onStopCurrentAgent || (() => { })}
-                        onSelectAgent={onChangeAgentName}
-                    />
-                ) : null}
-
-                {/* Persistent Builder/Visualizer container */}
-                {(builderData || activeAgentName === "Builder" || activeAgentName === "Visualizer") ? (
-                    <div className={(activeAgentName === "Builder" || activeAgentName === "Visualizer") ? "flex-1 flex flex-col min-h-0 relative animate-in fade-in duration-500" : "hidden"}>
-                        <div className={activeAgentName === "Builder" ? "flex-1 flex flex-col" : "hidden"}>
-                            <MVPBuilderView
-                                workspaceId={workspaceId}
-                                builderData={builderData}
-                                roadmap={productArchitecture?.roadmap}
-                                uiUXDesign={uiUXDesign}
-                                isBuilding={isBuilding || false}
-                                onRunBuild={onRunBuild || (() => { })}
-                                onFixBuild={onFixBuild || (() => { })}
-                                onRunIteration={onRunIteration || (() => { })}
-                                onRunNextPhase={onRunNextPhase || (() => { })}
-                                onStop={onStopCurrentAgent || (() => { })}
-                            />
-                        </div>
-                        <div className={activeAgentName === "Visualizer" ? "flex-1 flex flex-col" : "hidden"}>
-                            <SandboxVisualizerView
-                                workspaceId={workspaceId}
-                                builderData={builderData}
-                                isAdapting={isAdapting}
-                                onRunAdaptation={onRunAdaptation || (() => { })}
-                            />
-                        </div>
-                    </div>
-                ) : null}
+            <div className="flex-1 overflow-hidden flex flex-col relative w-full max-w-7xl mx-auto container">
+                <div className="flex-1 px-6 py-6 space-y-6 flex flex-col relative w-full overflow-y-auto custom-scrollbar shadow-inner">
+                    {renderContent()}
+                </div>
+            </div>
 
                 {/* Universal Insight Modal Portal */}
                 <SmartAnalysisModal
@@ -1064,8 +1284,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                     }}
                     isIdeaLocked={isIdeaLocked}
                 />
-                    </div>
-                </div>
+
 
             {/* Input Area / Sealed Phase Recovery */}
             {isIdeaLocked ? (
@@ -1078,7 +1297,42 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                         </div>
                     </div>
                 </div>
-            ) : null}
+            ) : activeAgentName === "Market Research" && (
+                <div className="p-4 border-t border-white/5 bg-[#030303]/90 backdrop-blur-xl z-50 shrink-0 w-full">
+                    <div className="max-w-4xl mx-auto relative group">
+                        <textarea
+                            ref={textareaRef}
+                            value={messageDraft}
+                            onChange={(e) => {
+                                setMessageDraft(e.target.value);
+                                e.target.style.height = 'auto';
+                                e.target.style.height = e.target.scrollHeight + 'px';
+                            }}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter' && !e.shiftKey) {
+                                    e.preventDefault();
+                                    handleSend();
+                                }
+                            }}
+                            placeholder="Refine your strategic thesis or ask for specific market details..."
+                            className="w-full bg-white/[0.02] border border-white/10 rounded-2xl py-4 pl-6 pr-16 text-sm text-white placeholder:text-white/20 focus:outline-none focus:ring-1 focus:ring-[#0070f3]/50 focus:border-[#0070f3]/50 transition-all resize-none min-h-[60px] max-h-[200px] custom-scrollbar"
+                            rows={1}
+                        />
+                        <button
+                            onClick={handleSend}
+                            disabled={!messageDraft.trim() || isResearching}
+                            className="absolute right-3 bottom-3 size-10 bg-[#0070f3] text-white rounded-xl flex items-center justify-center hover:bg-blue-600 disabled:opacity-20 disabled:grayscale transition-all shadow-lg hover:shadow-blue-500/40 active:scale-95"
+                        >
+                            <Send className="size-5" />
+                        </button>
+                    </div>
+                    {inputError && (
+                        <p className="max-w-4xl mx-auto mt-2 text-[10px] text-red-400 font-bold uppercase tracking-widest flex items-center gap-2 animate-pulse">
+                            <AlertTriangle className="size-3" /> {inputError}
+                        </p>
+                    )}
+                </div>
+            )}
 
         </main>
     );

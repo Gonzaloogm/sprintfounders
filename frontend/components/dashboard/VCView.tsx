@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { ExpandableText } from "@/components/ui/ExpandableText";
-import { AlertTriangle, ShieldCheck, Lock, Unlock, Gavel, RefreshCw, Lightbulb, X, TrendingUp, ChevronRight, Info, CheckCircle, Activity, Check, Circle, Flame, RotateCw, ThumbsDown, DoorOpen, Handshake, ShieldAlert, HelpCircle } from "lucide-react";
+import { AlertTriangle, ShieldCheck, Lock, Gavel, RefreshCw, Lightbulb, X, TrendingUp, ChevronRight, CheckCircle, Activity, Check, Circle, Flame, RotateCw, ThumbsDown, DoorOpen, Handshake, ShieldAlert, HelpCircle } from "lucide-react";
 import SmartAnalysisModal from "@/components/ui/SmartAnalysisModal";
 import { cn } from "@/lib/utils";
 import EmptyAgentState from "./EmptyAgentState";
@@ -20,7 +19,9 @@ interface VCViewProps {
     vcAnalysis?: VCAnalysis;
     isVCing: boolean;
     isWorkspaceBusy: boolean;
-    marketResearch?: any;
+    marketResearch?: {
+        icp?: any;
+    };
     isIdeaLocked?: boolean;
     onRunVC: () => void;
     onRunVCPivot?: () => void;
@@ -176,7 +177,7 @@ export default function VCView({
                             </div>
                         </CardHeader>
                         <CardContent>
-                            <p className="text-xs text-white/70 leading-relaxed italic font-sans italic">"{data.the_bull_case}"</p>
+                            <p className="text-xs text-white/70 leading-relaxed italic font-sans italic">&quot;{data.the_bull_case}&quot;</p>
                         </CardContent>
                     </Card>
 
@@ -188,7 +189,7 @@ export default function VCView({
                             </div>
                         </CardHeader>
                         <CardContent>
-                            <p className="text-xs text-white/70 leading-relaxed italic font-sans italic">"{data.the_bear_case}"</p>
+                            <p className="text-xs text-white/70 leading-relaxed italic font-sans italic">&quot;{data.the_bear_case}&quot;</p>
                         </CardContent>
                     </Card>
                 </div>

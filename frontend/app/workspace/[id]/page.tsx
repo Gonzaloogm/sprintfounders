@@ -6,9 +6,10 @@ import SprintBoard from "@/components/dashboard/SprintBoard";
 import E2BTerminal from "@/components/dashboard/E2BTerminal";
 import { useParams } from "next/navigation";
 import { Settings as SettingsIcon, Terminal } from "lucide-react";
-import { ArchivesView } from "@/components/dashboard/ArchivesView";
 import SidebarNav from "@/components/dashboard/SidebarNav";
 import DashboardOverview from "@/components/dashboard/DashboardOverview";
+import SummaryView from "@/components/dashboard/SummaryView";
+import { ArchivesView, Snapshot } from "@/components/dashboard/ArchivesView";
 
 
 const SettingsView = () => (
@@ -53,7 +54,7 @@ export default function WorkspacePage() {
     const [isDeliverablesOpen, setIsDeliverablesOpen] = useState(true);
     const [activeDeliverableTab, setActiveDeliverableTab] = useState<"terminal" | "preview">("terminal");
 
-    const [activeAgentName, setActiveAgentName] = useState("Dashboard");
+    const [activeAgentName, setActiveAgentName] = useState("Home");
 
     // HITL orchestration states — decoupled for viability gate
     const [isResearching, setIsResearching] = useState(false);
@@ -61,7 +62,6 @@ export default function WorkspacePage() {
     const [isCFOing, setIsCFOing] = useState(false);
     const [isUIUXing, setIsUIUXing] = useState(false);
     const [isVCing, setIsVCing] = useState(false);
-    const [isVCPivoting, setIsVCPivoting] = useState(false);
     const [isBuilding, setIsBuilding] = useState(false);
     const [isWorkspaceBusy, setIsWorkspaceBusy] = useState(false);
 
@@ -86,7 +86,8 @@ export default function WorkspacePage() {
                 } else if (data.current_phase === "Builder" || data.current_phase === "MVP Builder") {
                     setActiveAgentName("Builder");
                 } else if (data.current_phase === "Phase 1: Market Research" || data.current_phase === "Market Research") {
-                    setActiveAgentName("Market Research");
+                    // Only auto-switch to Market Research if we are NOT on Home/Summary
+                    if (activeAgentName !== "Home") setActiveAgentName("Market Research");
                 }
 
                 if (data.is_idea_locked && !workspace?.is_idea_locked && activeAgentName === "VC Simulator") {
@@ -119,9 +120,10 @@ export default function WorkspacePage() {
         }
 
         return () => clearTimeout(timeoutId);
-    }, [id]);
+    }, [id, activeAgentName, workspace?.is_idea_locked]);
 
-    const marketResearchStatus = (workspace?.market_research as any)?.icp && (workspace?.market_research as any)?.viability_score > 0 ? "completed" : "pending";
+    const researchData = workspace?.market_research as { icp?: any; viability_score?: number } | undefined;
+    const marketResearchStatus = researchData?.icp && (researchData?.viability_score ?? 0) > 0 ? "completed" : "pending";
     const cfoStatus = workspace?.financial_model ? "completed" : "pending";
     const vcSimulatorStatus = workspace?.vc_analysis ? "completed" : "pending";
     const isIdeaLocked = !!workspace?.is_idea_locked || 
@@ -141,6 +143,8 @@ export default function WorkspacePage() {
     const buildAbortControllerRef = React.useRef<AbortController | null>(null);
     const uiuxAbortControllerRef = React.useRef<AbortController | null>(null);
 
+    const isSystemBusy = isResearching || isArchitecting || isCFOing || isUIUXing || isVCing || isBuilding || isWorkspaceBusy;
+
     // Universal stop: aborts whichever backend agent is currently running
     const handleAbortCurrentAgent = () => {
         architectAbortControllerRef.current?.abort();
@@ -157,10 +161,7 @@ export default function WorkspacePage() {
         setIsWorkspaceBusy(false);
     };
 
-    const handleCancelResearch = () => {
-        if (researchAbortControllerRef.current) researchAbortControllerRef.current.abort();
-        setIsResearching(false);
-    };
+    /* handleCancelResearch is unused */
 
     const handleRunUIUX = async () => {
         setIsWorkspaceBusy(true);
@@ -289,7 +290,7 @@ export default function WorkspacePage() {
         }
     };
 
-    const handleRestoreVersion = async (snapshot: Record<string, unknown>) => {
+    const handleRestoreVersion = async (snapshot: Snapshot) => {
         setIsWorkspaceBusy(true);
         try {
             const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/restore`, {
@@ -586,6 +587,81 @@ export default function WorkspacePage() {
         }
     };
 
+    const handleReAnalyze = async (agent: string) => {
+        setIsWorkspaceBusy(true);
+        try {
+            const fieldMap: Record<string, string> = {
+                "Market Research": "market_research",
+                "CFO": "financial_model",
+                "VC Simulator": "vc_analysis",
+                "Architect": "product_architecture",
+                "UI/UX": "ui_ux_design",
+            };
+            const field = fieldMap[agent];
+            
+            // 1. Clear locally
+            setWorkspace(prev => prev ? { ...prev, [field]: null } : null);
+            
+            // 2. Clear on backend
+            await fetch(`http://localhost:8000/api/v1/workspaces/${id}`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ [field]: null }),
+            });
+
+            // 3. Optional: Trigger specific agent (Disabled per requirements - reset to READY state instead)
+            /* 
+            if (agent === "Market Research") handleRunResearch(workspace?.raw_idea as string);
+            else if (agent === "CFO") handleRunCFO();
+            else if (agent === "VC Simulator") handleRunVC();
+            else if (agent === "Architect") handleRunArchitect();
+            else if (agent === "UI/UX") handleRunUIUX();
+            */
+
+        } catch (error) {
+            console.error("Re-analyze failed:", error);
+        } finally {
+            setIsWorkspaceBusy(false);
+        }
+    };
+
+    const handleProceed = async (currentPhase: string, nextAgent: string) => {
+        setIsWorkspaceBusy(true);
+        try {
+            const validationMap: Record<string, string> = {
+                "Market Research": "is_research_validated",
+                "CFO": "is_cfo_validated",
+                "VC Simulator": "is_vc_validated",
+                "Architect": "is_architect_validated",
+                "UI/UX": "is_uiux_validated",
+            };
+            const field = validationMap[currentPhase];
+
+            // 1. Update on backend
+            const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ 
+                    [field]: true,
+                    active_agent: nextAgent
+                }),
+            });
+
+            if (res.ok) {
+                const updated = await res.json();
+                setWorkspace(updated);
+                setActiveAgentName(nextAgent);
+                
+                // Show success toast (conceptual - using alert for now if no toast provider found)
+                console.log(`Viability reviewed • Proceeded to ${nextAgent}`);
+            }
+        } catch (error) {
+            console.error("Proceed failed:", error);
+        } finally {
+            setIsWorkspaceBusy(false);
+        }
+    };
+
     const handleRunIteration = async (prompt: string) => {
         setWorkspace(prev => prev ? {
             ...prev,
@@ -678,7 +754,7 @@ export default function WorkspacePage() {
             <Header
                 name={workspace?.name as string | undefined}
                 activeTab={activeTab}
-                isBusy={isWorkspaceBusy || isResearching || isArchitecting || isCFOing || isVCing}
+                isBusy={isSystemBusy}
                 isRightPanelOpen={isDeliverablesOpen}
                 onToggleRightPanel={() => setIsDeliverablesOpen(!isDeliverablesOpen)}
                 onChangeTab={setActiveTab}
@@ -703,7 +779,7 @@ export default function WorkspacePage() {
                 <SidebarNav
                     key={`sidebar-lock-${isIdeaLocked}`}
                     workspaceId={id}
-                    isBusy={isWorkspaceBusy}
+                    isBusy={isSystemBusy}
                     activeAgentName={activeAgentName}
                     onChangeAgentName={(name) => {
                         setActiveAgentName(name);
@@ -717,97 +793,98 @@ export default function WorkspacePage() {
                     cfoStatus={cfoStatus}
                     vcSimulatorStatus={vcSimulatorStatus}
                     isIdeaLocked={isIdeaLocked}
+                    isResearchValidated={!!workspace?.is_research_validated}
+                    isCFOValidated={!!workspace?.is_cfo_validated}
+                    isVCValidated={!!workspace?.is_vc_validated}
+                    isArchitectValidated={!!workspace?.is_architect_validated}
+                    isUIUXValidated={!!workspace?.is_uiux_validated}
                     hasProductArchitecture={!!workspace?.product_architecture && Object.keys(workspace.product_architecture).length > 0}
                     hasUIUXDesign={!!workspace?.ui_ux_design && Object.keys(workspace.ui_ux_design as Record<string, unknown>).length > 0}
                 />
 
-                <div className="flex-1 flex flex-col relative bg-[#030303]/50 ml-[54px] overflow-hidden">
-
-                    {(!workspace || !workspace.market_research || Object.keys(workspace.market_research).length === 0) ? (
-                        <div className="h-full flex items-center justify-center p-8 bg-[#030303]">
-                            <div className="max-w-7xl w-full mx-auto animate-in fade-in slide-in-from-bottom-4 duration-700">
+                <div className="flex-1 flex flex-col relative bg-[#030303]/50 ml-[46px] overflow-hidden">
+                    {activeTab === "sprint_board" && (
+                        <div className="h-full flex flex-col">
+                            {activeAgentName === "Home" ? (
+                                <SummaryView 
+                                    workspace={workspace} 
+                                    onContinueSprint={(agentName) => setActiveAgentName(agentName)}
+                                />
+                            ) : (
                                 <SprintBoard
                                     ref={sprintBoardRef}
                                     workspaceId={id}
                                     workspaceName={workspace?.name as string | undefined}
                                     rawIdea={workspace?.raw_idea as string | undefined}
-                                    activeAgentName="Market Research"
+                                    marketResearch={workspace?.market_research}
+                                    productArchitecture={workspace?.product_architecture}
+                                    financialModel={workspace?.financial_model}
+                                    vcAnalysis={workspace?.vc_analysis}
+                                    uiUXDesign={workspace?.ui_ux_design}
+                                    builderData={workspace?.builder_data}
+                                    ideaHistory={workspace?.idea_history as Record<string, unknown>[]}
+                                    isResearching={isResearching}
+                                    isArchitecting={isArchitecting}
+                                    isUIUXing={isUIUXing}
+                                    isCFOing={isCFOing}
+                                    isVCing={isVCing}
+                                    isBuilding={isBuilding}
+                                    // Validation Gates
+                                    isResearchValidated={!!workspace?.is_research_validated}
+                                    isCFOValidated={!!workspace?.is_cfo_validated}
+                                    isVCValidated={!!workspace?.is_vc_validated}
+                                    isArchitectValidated={!!workspace?.is_architect_validated}
+                                    isUIUXValidated={!!workspace?.is_uiux_validated}
+                                    activeAgentName={activeAgentName}
                                     onChangeAgentName={(name) => setActiveAgentName(name)}
                                     onRunResearch={handleRunResearch}
+                                    onRunArchitect={handleRunArchitect}
+                                    onRunUIUX={handleRunUIUX}
+                                    onRunCFO={handleRunCFO}
+                                    onRunVC={handleRunVC}
+                                    onRunVCPivot={handleRunVCPivot}
+                                    onStrategicPivot={handleStrategicPivot}
+                                    onRunBuild={handleRunBuild}
+                                    onFixBuild={handleFixBuild}
+                                    onRunIteration={handleRunIteration}
+                                    onRunNextPhase={handleRunNextPhase}
+                                    onLockIdea={handleLockState}
+                                    onFinalizeArchitecture={handleFinalizeArchitecture}
                                     onUpdateWorkspace={(workspace) => setWorkspace(workspace)}
                                     onCancelResearch={() => researchAbortControllerRef.current?.abort()}
                                     onStopCurrentAgent={handleAbortCurrentAgent}
-                                    isResearching={isResearching}
                                     setIsWorkspaceBusy={setIsWorkspaceBusy}
-                                />
-                            </div>
-                        </div>
-                    ) : (
-                        <>
-                            {activeTab === "sprint_board" && activeAgentName === "Dashboard" && (
-                                <DashboardOverview 
-                                    workspace={workspace} 
+                                    onProceed={handleProceed}
+                                    onReAnalyze={handleReAnalyze}
                                 />
                             )}
-
-                            {activeTab === "sprint_board" && activeAgentName !== "Dashboard" && (
-                        <SprintBoard
-                            ref={sprintBoardRef}
-                            workspaceId={id}
-                            workspaceName={workspace?.name as string | undefined}
-                            rawIdea={workspace?.raw_idea as string | undefined}
-                            marketResearch={workspace?.market_research}
-                            productArchitecture={workspace?.product_architecture}
-                            financialModel={workspace?.financial_model}
-                            vcAnalysis={workspace?.vc_analysis}
-                            uiUXDesign={workspace?.ui_ux_design}
-                            builderData={workspace?.builder_data}
-                            ideaHistory={workspace?.idea_history as Record<string, unknown>[]}
-                            isResearching={isResearching}
-                            isArchitecting={isArchitecting}
-                            isUIUXing={isUIUXing}
-                            isCFOing={isCFOing}
-                            isVCing={isVCing}
-                            isBuilding={isBuilding}
-                            activeAgentName={activeAgentName}
-                            onChangeAgentName={(name) => setActiveAgentName(name)}
-                            onRunResearch={handleRunResearch}
-                            onRunArchitect={handleRunArchitect}
-                            onRunUIUX={handleRunUIUX}
-                            onRunCFO={handleRunCFO}
-                            onRunVC={handleRunVC}
-                            onRunVCPivot={handleRunVCPivot}
-                            onStrategicPivot={handleStrategicPivot}
-                            onRunBuild={handleRunBuild}
-                            onFixBuild={handleFixBuild}
-                            onRunIteration={handleRunIteration}
-                            onRunNextPhase={handleRunNextPhase}
-                            onLockIdea={handleLockState}
-                            onFinalizeArchitecture={handleFinalizeArchitecture}
-                            onUpdateWorkspace={(workspace) => setWorkspace(workspace)}
-                            onCancelResearch={() => researchAbortControllerRef.current?.abort()}
-                            onStopCurrentAgent={handleAbortCurrentAgent}
-                            setIsWorkspaceBusy={setIsWorkspaceBusy}
-                        />
-                        )}
-                        </>
+                        </div>
                     )}
                     {activeTab === "archives" && (
                         <ArchivesView
                             workspaceId={id}
-                            ideaHistory={workspace?.idea_history as Record<string, unknown>[] || []}
-                            activityLog={workspace?.activity_log as Record<string, unknown>[] || []}
+                            activityLog={(workspace?.activity_log as any[]) || []}
                             onRestoreVersion={handleRestoreVersion}
+                            currentIdea={workspace?.raw_idea as string}
+                            isBusy={isSystemBusy}
                         />
                     )}
                     {activeTab === "settings" && <SettingsView />}
                     
-                    {/* GLOBAL OBSIDIAN STATUS BAR */}
                     <footer className="h-8 bg-[#030303]/80 border-t border-white/[0.05] flex items-center justify-between px-6 z-30 shrink-0 backdrop-blur-xl">
                         <div className="flex items-center gap-6">
                             <div className="flex items-center gap-2">
-                                <div className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                                <span className="text-[8px] font-black text-white/40 uppercase tracking-[0.2em] font-data">System Nominal</span>
+                                {isSystemBusy ? (
+                                    <>
+                                        <div className="size-1.5 rounded-full bg-primary-brand animate-pulse" />
+                                        <span className="text-[8px] font-black text-primary-brand uppercase tracking-[0.2em] font-data">Processing...</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <div className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                        <span className="text-[8px] font-black text-white/40 uppercase tracking-[0.2em] font-data">System Nominal</span>
+                                    </>
+                                )}
                             </div>
                             <div className="w-px h-3 bg-white/5" />
                             <div className="flex items-center gap-2 text-white/20">
@@ -839,9 +916,6 @@ export default function WorkspacePage() {
                     if (isDeliverablesOpen && shouldShowTerminal) {
                         return (
                             <E2BTerminal
-                                activeAgentName={activeAgentName}
-                                productArchitecture={workspace?.product_architecture}
-                                marketResearch={workspace?.market_research}
                                 builderData={workspace?.builder_data as any}
                                 activeTab={activeDeliverableTab}
                                 setActiveTab={setActiveDeliverableTab}

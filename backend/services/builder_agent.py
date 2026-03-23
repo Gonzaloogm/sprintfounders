@@ -9,7 +9,6 @@ import re
 import json
 from google import genai
 from e2b_code_interpreter import Sandbox
-from pydantic import BaseModel
 import time
 from typing import Dict, Any, Optional, List
 from core.database import supabase, db_execute
@@ -404,10 +403,10 @@ class BuilderAgent:
             f"Description: {phase_description}\n\n"
             f"Task List (implement ALL of these and ONLY these):\n"
             + "\n".join(f"  - {t}" for t in key_tasks) +
-            f"\n\nCRITICAL SCOPE RULE: Generate ONLY the scaffold and files needed for the above tasks. "
-            f"Do NOT generate the full final application. Keep each file concise and focused. "
-            f"DO NOT add features that are not in the task list above.\n\n"
-            f"Output the file map as a raw JSON object."
+            "\n\nCRITICAL SCOPE RULE: Generate ONLY the scaffold and files needed for the above tasks. "
+            "Do NOT generate the full final application. Keep each file concise and focused. "
+            "DO NOT add features that are not in the task list above.\n\n"
+            "Output the file map as a raw JSON object."
         )
 
         try:
@@ -478,7 +477,7 @@ class BuilderAgent:
                 try:
                     if 'sandbox' in locals():
                         sandbox.kill()
-                except:
+                except Exception:
                     pass
 
             suggestions = []
@@ -591,7 +590,7 @@ class BuilderAgent:
                 try:
                     if 'sandbox' in locals():
                         sandbox.kill()
-                except:
+                except Exception:
                     pass
 
             suggestions = []
@@ -808,7 +807,7 @@ class BuilderAgent:
                         if s_clean:
                             cleaned.append(s_clean)
                     return cleaned
-            except:
+            except Exception:
                 lines = [re.sub(r'[^\x00-\x7F]+', '', line).strip("'\"- ").strip() for line in text.split('\n') if line.strip()]
                 return lines[:3]
                 

@@ -17,6 +17,13 @@ class Workspace(Base):
     active_agent: Mapped[str] = mapped_column(String(50), default="Market Research")
     current_phase: Mapped[str] = mapped_column(String(50), default="RESEARCH")
     
+    # Phase Validation Gates
+    is_research_validated: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_cfo_validated: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_vc_validated: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_architect_validated: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_uiux_validated: Mapped[bool] = mapped_column(Boolean, default=False)
+    
     market_research: Mapped[dict] = mapped_column(JSON, nullable=True)
     financial_model: Mapped[dict] = mapped_column(JSON, nullable=True)
     vc_analysis: Mapped[dict] = mapped_column(JSON, nullable=True)

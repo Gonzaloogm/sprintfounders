@@ -1,7 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import List
-import uuid
 from schemas.workspace import WorkspaceCreate, WorkspaceUpdate, WorkspaceOut, ResearchInput, PivotSuggestion, PivotAccept
 from services.workspace_service import WorkspaceService
 from core.database import get_db
@@ -89,9 +88,11 @@ async def run_research_endpoint(workspace_id: str, payload: ResearchInput, db: A
     market_data["viability_level"] = "High" if total_score > 75 else ("Moderate" if total_score >= 40 else "Low")
     
     db_obj.market_research = market_data
-    # Once finished, we can keep it in RESEARCH or move to CFO. 
-    # The user instruction says "sets current_phase to 'RESEARCH'", so we keep it there.
     db_obj.current_phase = "RESEARCH" 
+    
+    # Automatic Sync Trigger
+    await WorkspaceService.save_version(db, db_obj, rationale="Market Research Protocol Completed")
+    
     await db.commit()
     await db.refresh(db_obj)
     return db_obj
@@ -123,12 +124,17 @@ async def get_workspace_versions(workspace_id: str, db: AsyncSession = Depends(g
     normalized_id = workspace_id.replace('-', '')
     db_obj = await WorkspaceService.get_by_id(db, normalized_id)
     if not db_obj:
-        # User requested: "If no versions exist, it MUST return an empty array [], not a 404 or 500 error."
-        # Wait, if the WORKSPACE is not found, maybe 404 is still okay. 
-        # But if the workspace EXISTS and versions don't, return [].
         return []
-    
     return db_obj.idea_history or []
+
+@router.post("/workspaces/{workspace_id}/save-version", response_model=WorkspaceOut)
+async def save_workspace_version(workspace_id: str, db: AsyncSession = Depends(get_db)):
+    normalized_id = workspace_id.replace('-', '')
+    db_obj = await WorkspaceService.get_by_id(db, normalized_id)
+    if not db_obj:
+        raise HTTPException(status_code=404, detail="Workspace not found")
+    
+    return await WorkspaceService.save_version(db, db_obj, rationale="Manual System Snapshot")
 
 @router.post("/workspaces/{workspace_id}/architect", response_model=WorkspaceOut)
 async def run_architect_endpoint(workspace_id: str, db: AsyncSession = Depends(get_db)):
@@ -160,6 +166,10 @@ async def run_cfo_endpoint(workspace_id: str, db: AsyncSession = Depends(get_db)
     result = await run_cfo(db_obj.raw_idea, db_obj.market_research)
     db_obj.financial_model = result.model_dump()
     db_obj.current_phase = "VC"
+    
+    # Automatic Sync Trigger
+    await WorkspaceService.save_version(db, db_obj, rationale="CFO Audit Protocol Completed")
+    
     await db.commit()
     await db.refresh(db_obj)
     return db_obj

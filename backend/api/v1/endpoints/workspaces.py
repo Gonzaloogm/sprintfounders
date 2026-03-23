@@ -11,12 +11,9 @@ from typing import Dict, Any, Optional
 
 import datetime
 from core.database import supabase, db_execute
-from services.market_researcher import run_market_research, MarketResearchResult
-from services.product_architect import run_product_architect, ProductArchitectureResult
 from services.strategist import run_auto_pivot, IdeaRefinement
 from services.market_researcher import market_researcher_node
 from services.product_architect import product_architect_node
-from services.uiux_agent import run_uiux_agent
 from services.orchestrator import run_sprint_graph
 from services.guardrail import validate_input
 
@@ -338,16 +335,15 @@ async def run_architect(
             raise HTTPException(status_code=404, detail="Workspace not found")
 
         workspace = db_fetch.data[0]
+        from models.workspace import Workspace
+        ws_obj = Workspace(**workspace)
+        from services.workspace_service import WorkspaceService
+        allowed, err = await WorkspaceService.validate_phase_access(ws_obj, "ARCHITECT")
+        if not allowed:
+            raise HTTPException(status_code=403, detail=err)
+
         raw_idea = workspace.get("raw_idea", "")
         market_research = workspace.get("market_research", {})
-        builder_data = workspace.get("builder_data")
-        idea_history = workspace.get("idea_history") or []
-
-        if not raw_idea or not market_research or not market_research.get("icp"):
-            raise HTTPException(
-                status_code=400,
-                detail="Cannot run architect: workspace is missing raw_idea or market_research."
-            )
 
         # Build Version Control: Snapshot current code/architecture if it exists
         if builder_data and builder_data.get("generated_code"):
@@ -445,14 +441,15 @@ async def run_uiux_endpoint(
             raise HTTPException(status_code=404, detail="Workspace not found")
 
         workspace = db_fetch.data[0]
+        from models.workspace import Workspace
+        ws_obj = Workspace(**workspace)
+        from services.workspace_service import WorkspaceService
+        allowed, err = await WorkspaceService.validate_phase_access(ws_obj, "UIUX")
+        if not allowed:
+            raise HTTPException(status_code=403, detail=err)
+
         raw_idea = workspace.get("raw_idea", "")
         market_research = workspace.get("market_research", {})
-
-        if not raw_idea or not market_research:
-            raise HTTPException(
-                status_code=400,
-                detail="Cannot run UI/UX Master: workspace is missing raw_idea or market_research."
-            )
 
         # 1. Run the AI agent
         from services.uiux_agent import run_uiux_agent
@@ -460,7 +457,7 @@ async def run_uiux_endpoint(
         design_data = result.model_dump()
 
         # 2. Persist to Supabase
-        db_update = await db_execute(
+        await db_execute(
             lambda: supabase.table("workspaces")
             .update({
                 "ui_ux_design": design_data,
@@ -515,14 +512,15 @@ async def run_cfo_endpoint(
             raise HTTPException(status_code=404, detail="Workspace not found")
 
         workspace = db_fetch.data[0]
+        from models.workspace import Workspace
+        ws_obj = Workspace(**workspace)
+        from services.workspace_service import WorkspaceService
+        allowed, err = await WorkspaceService.validate_phase_access(ws_obj, "CFO")
+        if not allowed:
+            raise HTTPException(status_code=403, detail=err)
+
         raw_idea = workspace.get("raw_idea", "")
         market_research = workspace.get("market_research", {})
-
-        if not raw_idea or not market_research:
-            raise HTTPException(
-                status_code=400,
-                detail="Cannot run CFO: workspace is missing raw_idea or market_research."
-            )
 
         # Run the CFO agent
         result = await run_cfo(raw_idea, market_research)
@@ -589,15 +587,15 @@ async def run_build_endpoint(
             raise HTTPException(status_code=404, detail="Workspace not found")
 
         workspace = db_fetch.data[0]
+        from models.workspace import Workspace
+        ws_obj = Workspace(**workspace)
+        from services.workspace_service import WorkspaceService
+        allowed, err = await WorkspaceService.validate_phase_access(ws_obj, "BUILDER")
+        if not allowed:
+            raise HTTPException(status_code=403, detail=err)
+
         raw_idea = workspace.get("raw_idea", "")
         product_architecture = workspace.get("product_architecture", {})
-
-        # 2. Guardrail (Strict Pipeline Enforcement)
-        if not raw_idea or not product_architecture or not product_architecture.get("roadmap"):
-            raise HTTPException(
-                status_code=400,
-                detail="Product architecture and roadmap are required before building."
-            )
 
         # 3. Set Phase and Run Builder
         await db_execute(
@@ -696,7 +694,7 @@ async def iterate_build_endpoint(
         existing_builder_data = builder_data.copy()
         
         # Preserve original phase index - DO NOT allow iteration to reset it
-        original_phase = builder_data.get("current_phase_index", phase_index if 'phase_index' in locals() else 0)
+        original_phase = builder_data.get("current_phase_index", current_phase_index)
         
         # Merge files atomically
         new_files = result.get("files", {})
@@ -996,15 +994,16 @@ async def run_vc_endpoint(
             raise HTTPException(status_code=404, detail="Workspace not found")
 
         workspace = db_fetch.data[0]
+        from models.workspace import Workspace
+        ws_obj = Workspace(**workspace)
+        from services.workspace_service import WorkspaceService
+        allowed, err = await WorkspaceService.validate_phase_access(ws_obj, "VC")
+        if not allowed:
+            raise HTTPException(status_code=403, detail=err)
+
         raw_idea = workspace.get("raw_idea", "")
         market_research = workspace.get("market_research", {})
         financial_model = workspace.get("financial_model", {})
-
-        if not raw_idea or not market_research or not financial_model:
-            raise HTTPException(
-                status_code=400,
-                detail="Cannot run VC: workspace is missing raw_idea, market_research, or financial_model."
-            )
 
         # Run the VC agent
         result = run_vc(raw_idea, market_research, financial_model)
@@ -1376,7 +1375,7 @@ async def update_workspace(
             # If it failed but no exception was raised (possible depending on SDK version/handler),
             # we check if we were trying to update 'is_idea_locked'
             if "is_idea_locked" in update_payload:
-                print(f"Warning: 'is_idea_locked' column likely missing. Retrying without it.")
+                print("Warning: 'is_idea_locked' column likely missing. Retrying without it.")
                 fallback_payload = {k: v for k, v in update_payload.items() if k != "is_idea_locked"}
                 if fallback_payload:
                     db_response = await db_execute(
@@ -1418,11 +1417,63 @@ async def update_workspace(
                      )
                      if db_response.data:
                          return WorkspaceResponse(**db_response.data[0])
-             except: pass
+             except Exception:
+                 pass
 
         import traceback
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=f"Internal Server Error: {err_msg}") from exc
+
+
+# ─── GET /{id}/versions — Retrieve Iteration History ────────────────────────
+
+@router.get(
+    "/{workspace_id}/versions",
+    response_model=list[Dict[str, Any]],
+    summary="Retrieve the full iteration history (idea_history) for a workspace",
+)
+async def get_versions(workspace_id: str = Path(...)) -> list[Dict[str, Any]]:
+    """
+    Returns the idea_history array which contains snapshots of the project at key milestones.
+    """
+    try:
+        db_fetch = await db_execute(
+            lambda: supabase.table("workspaces").select("idea_history").eq("id", workspace_id).execute()
+        )
+        if not db_fetch.data:
+            raise HTTPException(status_code=404, detail="Workspace not found")
+        
+        return db_fetch.data[0].get("idea_history") or []
+    except Exception as exc:
+        if isinstance(exc, HTTPException):
+            raise exc
+        raise HTTPException(status_code=500, detail=str(exc))
+
+
+# ─── POST /{id}/save-version — Manual Snapshot Trigger ────────────────────────
+
+class SaveSnapshotRequest(BaseModel):
+    label: Optional[str] = "Manual Checkpoint"
+
+@router.post(
+    "/{workspace_id}/save-version",
+    response_model=Dict[str, Any],
+    summary="Manually trigger a deep-copied snapshot of the current workspace state",
+)
+async def manual_save_version(
+    workspace_id: str = Path(...),
+    body: Optional[SaveSnapshotRequest] = None
+) -> Dict[str, Any]:
+    """
+    Forces a push_milestone_snapshot() call to record the current state in idea_history.
+    """
+    try:
+        label = body.label if body else "Manual Checkpoint"
+        await push_milestone_snapshot(workspace_id, label)
+        await add_activity_log(workspace_id, "Checkpoint Saved", f"Label: {label}")
+        return {"status": "success", "milestone": label, "timestamp": datetime.datetime.utcnow().isoformat() + "Z"}
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc))
 
 
 # ─── POST /{id}/auto-pivot — Get AI Strategy Pivot ───────────────────────────
@@ -1533,14 +1584,28 @@ async def accept_pivot(
             "builder_data": copy.deepcopy(workspace_data.get("builder_data"))
         })
 
+        # Prepare final workspace data for return
+        workspace_data["idea_history"] = idea_history
+        
+        # PERSIST FINAL WORKSPACE STATE (Research + History + Status)
+        await db_execute(
+            lambda: supabase.table("workspaces")
+            .update({
+                "idea_history": idea_history,
+                "status": "completed",
+                "name": result.get("name", body.raw_idea[:20])
+            })
+            .eq("id", workspace_id)
+            .execute()
+        )
+
         # Log activity
         await add_activity_log(workspace_id, "Pivot Accepted", f"New Idea: {body.raw_idea[:50]}...")
 
         # PUSH MILESTONE SNAPSHOT
         await push_milestone_snapshot(workspace_id, "AI Pivot Research Completed")
 
-        workspace_data["idea_history"] = idea_history
-        # Fetch updated workspace to include activity_log
+        # Fetch final updated workspace to include activity_log and all triggers
         db_final = await db_execute(
             lambda: supabase.table("workspaces").select("*").eq("id", workspace_id).execute()
         )

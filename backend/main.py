@@ -1,8 +1,9 @@
-from fastapi import FastAPI, Depends
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from core.config import settings
+from sqlalchemy import inspect, text
+from models.workspace import Base
+from core.database import engine
 from routers import workspace_router
-from loguru import logger
 
 app = FastAPI(
     title="SprintFounders Enterprise API",
@@ -20,10 +21,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-from sqlalchemy import inspect, text
-from models.workspace import Base
-from core.database import engine
 
 async def auto_migrate_sqlite():
     """Detects and adds missing columns to SQLite table."""
