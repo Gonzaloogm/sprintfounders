@@ -146,7 +146,7 @@ async def run_architect_endpoint(workspace_id: str, db: AsyncSession = Depends(g
     if not db_obj.market_research or not db_obj.vc_analysis:
         raise HTTPException(status_code=400, detail="Market Research and VC Analysis required before Architect phase")
         
-    result = await run_product_architect(db_obj.raw_idea, db_obj.market_research)
+    result = await run_product_architect(db_obj.raw_idea, db_obj.market_research, db_obj.vc_analysis)
     db_obj.product_architecture = result.model_dump()
     db_obj.current_phase = "UI/UX"
     await db.commit()

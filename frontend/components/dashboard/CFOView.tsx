@@ -509,59 +509,6 @@ export default function CFOView({
                 )}
             </div>
 
-            {/* Regeneration & Lock Idea Section */}
-            <div className="flex flex-col items-center justify-center pt-12 border-t border-white/5 mt-16 gap-8 relative font-sans">
-                
-                {/* 3-State Rendering: Locked → Proceeded → Default */}
-                {isIdeaLocked ? (
-                    /* STATE 1: Idea is locked — show pill + permanent badge. No action buttons. */
-                    <div className="w-full max-w-lg mx-auto space-y-6">
-                        <div className="flex justify-center">
-                            <span className="text-[10px] font-black text-emerald-400 bg-emerald-500/10 px-6 py-2.5 rounded-full border border-emerald-500/20 flex items-center gap-3 uppercase tracking-[0.2em] font-data">
-                                <CheckCircle className="size-4" />
-                                Investment Thesis Validated • Idea Locked
-                            </span>
-                        </div>
-                        <div className="w-full flex items-center gap-4 px-10 py-5 bg-emerald-500/5 border border-emerald-500/20 text-emerald-500 font-black rounded-2xl justify-center text-[11px] uppercase tracking-[0.3em] font-data shadow-[0_0_30px_rgba(16,185,129,0.05)]">
-                            <ShieldCheck className="size-5" />
-                            Security Protocol: Locked
-                        </div>
-                    </div>
-                ) : hasProceeded && !isDataMissing ? (
-                    /* STATE 2: Proceeded to VC but not locked — show pill, no buttons */
-                    <div className="w-full max-w-lg mx-auto">
-                        <div className="flex justify-center">
-                            <span className="text-[10px] font-black text-emerald-400 bg-emerald-500/10 px-6 py-2.5 rounded-full border border-emerald-500/20 flex items-center gap-3 uppercase tracking-[0.2em] font-data">
-                                <CheckCircle className="size-4" />
-                                Financials Validated • VC Simulator Active
-                            </span>
-                        </div>
-                    </div>
-                ) : !isDataMissing ? (
-                    /* STATE 3: Default — show action buttons */
-                    <>
-                        <div className="flex flex-col items-center justify-center p-8 bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl border-emerald-500/20 w-full max-w-lg animate-in fade-in zoom-in-95 duration-700 bg-emerald-500/[0.02]">
-                             <div className="size-12 rounded-full bg-emerald-500 flex items-center justify-center mb-4 shadow-[0_0_25px_rgba(16,185,129,0.4)] border border-white/20">
-                                <CheckCircle className="size-6 text-white" />
-                             </div>
-                             <p className="text-white font-black tracking-tight text-center font-display uppercase text-sm">Financials Validated • Analysis Finalized</p>
-                            <p className="text-[9px] text-white/30 uppercase tracking-[0.3em] mt-2 font-data">Authorize VC Simulation via Sidebar</p>
-                        </div>
-                        <button
-                            onClick={handleRecalculate}
-                            disabled={isSimulating || isCFOing}
-                            className={cn(
-                                "text-[10px] text-white/20 hover:text-white/60 transition-all flex items-center gap-2 group uppercase tracking-[0.2em] font-data",
-                                (isSimulating || isCFOing) && "opacity-50 cursor-not-allowed"
-                            )}
-                        >
-                            <RefreshCw className={cn("size-3 transition-transform duration-700", (isSimulating || isCFOing) ? "animate-spin" : "group-hover:rotate-180")} />
-                            {isSimulating ? "Simulating..." : "Recalculate Projections"}
-                        </button>
-                    </>
-                ) : null}
-            </div>
-
             {/* CFO Feasibility Warning Modal — Only in DOM pre-lock */}
             {!isIdeaLocked && showWarningModal && (
                 <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 font-sans">

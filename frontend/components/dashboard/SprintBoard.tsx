@@ -1120,14 +1120,14 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                                 className="px-6 py-2 bg-white/5 text-white/60 text-[10px] font-bold uppercase tracking-widest border border-white/10 rounded-full hover:bg-white/10 transition-all flex items-center gap-2"
                             >
                                 <RotateCw className="size-3" />
-                                RE-ANALYZE
+                                RE-SIMULATE
                             </button>
                             {!isCFOValidated && (
                                 <button 
                                     onClick={() => onProceed?.("CFO", "VC Simulator")}
                                     className="px-8 py-3 bg-primary-brand text-white text-xs font-black uppercase tracking-widest rounded-full hover:bg-blue-600 transition-all flex items-center gap-3 shadow-[0_0_20px_rgba(0,112,243,0.3)]"
                                 >
-                                    PROCEED TO VC GATE
+                                    PROCEED TO VC
                                 </button>
                             )}
                         </div>
@@ -1235,12 +1235,21 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                                 RE-ANALYZE
                             </button>
                             {!isArchitectValidated && (
-                                <button 
-                                    onClick={() => onProceed?.("Architect", "UI/UX")}
-                                    className="px-8 py-3 bg-primary-brand text-white text-xs font-black uppercase tracking-widest rounded-full hover:bg-blue-600 transition-all flex items-center gap-3 shadow-[0_0_20px_rgba(0,112,243,0.3)]"
-                                >
-                                    PROCEED TO UI DESIGN
-                                </button>
+                                (() => {
+                                    const isSchemaValid = productArchitecture?.data_schema && Array.isArray(productArchitecture.data_schema) && productArchitecture.data_schema.length > 0;
+                                    return (
+                                        <button 
+                                            onClick={() => isSchemaValid && onProceed?.("Architect", "UI/UX")}
+                                            disabled={!isSchemaValid}
+                                            className={cn(
+                                                "px-8 py-3 bg-primary-brand text-white text-xs font-black uppercase tracking-widest rounded-full transition-all flex items-center gap-3 shadow-[0_0_20px_rgba(0,112,243,0.3)]",
+                                                isSchemaValid ? "hover:bg-blue-600" : "opacity-50 cursor-not-allowed grayscale shadow-none hover:bg-primary-brand"
+                                            )}
+                                        >
+                                            PROCEED TO UI DESIGN
+                                        </button>
+                                    );
+                                })()
                             )}
                         </div>
                     )}

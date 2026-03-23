@@ -12,7 +12,8 @@ import {
     Lock,
     Library,
     MonitorPlay,
-    Home
+    Home,
+    CheckCircle
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -172,7 +173,7 @@ export default function SidebarNav({
                         <div key={agent.id} className="relative group">
                             {/* Obsidian Tooltip */}
                             <div className="absolute left-full ml-3 px-3 py-1.5 bg-[#030303]/90 text-slate-200 text-[10px] font-black uppercase tracking-widest rounded-lg border border-white/5 backdrop-blur-xl whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50 shadow-2xl top-1/2 -translate-y-1/2">
-                                {isLocked 
+                                {(isLocked && !isActive) 
                                     ? <span className="flex items-center gap-2 text-slate-500">{agent.id === 'home' ? 'Project Summary' : agent.name} <Lock className="size-2.5" /> {gate.message && <span className="text-[8px] opacity-70">({gate.message})</span>}</span>
                                     : (agent.id === 'home' ? 'Project Summary' : agent.name)
                                 }
@@ -206,6 +207,11 @@ export default function SidebarNav({
                                 {isLocked && !isActive && (
                                     <div className="absolute -top-1 -right-1 bg-[#030303]/80 backdrop-blur-sm rounded-full p-0.5 border border-white/10 shadow-sm">
                                         <Lock className="size-2 text-slate-500" />
+                                    </div>
+                                )}
+                                {agent.id === 'market_research' && isResearchValidated && (
+                                    <div className="absolute -bottom-1 -right-1 bg-[#030303]/80 backdrop-blur-sm rounded-full p-0.5 border border-emerald-500/30 shadow-sm z-10">
+                                        <CheckCircle className="size-2 text-emerald-500" />
                                     </div>
                                 )}
                             </button>

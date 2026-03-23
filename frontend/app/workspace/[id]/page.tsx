@@ -675,8 +675,11 @@ export default function WorkspacePage() {
                 setWorkspace(updated);
                 setActiveAgentName(nextAgent);
                 
+                // 2. Immediate router push
+                router.push(`/workspace/${id}?agent=${encodeURIComponent(nextAgent)}`);
+                
                 // Show success toast (conceptual - using alert for now if no toast provider found)
-                console.log(`Viability reviewed • Proceeded to ${nextAgent}`);
+                console.log(`Phase reviewed • Proceeded to ${nextAgent}`);
             }
         } catch (error) {
             console.error("Proceed failed:", error);

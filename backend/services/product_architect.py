@@ -26,6 +26,20 @@ class RoadmapPhase(BaseModel):
     key_tasks: list[str]
 
 
+class DataSchemaColumn(BaseModel):
+    name: str
+    type: str
+    is_primary_key: bool = False
+    is_foreign_key: bool = False
+    description: str
+
+
+class DataSchemaTable(BaseModel):
+    table_name: str
+    columns: list[DataSchemaColumn]
+    description: str
+
+
 class MVPScopeDetail(BaseModel):
     """MVP scope split into a headline summary and full technical spec."""
     summary: str
@@ -41,6 +55,7 @@ class ProductArchitectureResult(BaseModel):
     mvp_scope: MVPScopeDetail
     tech_stack: list[str]
     roadmap: list[RoadmapPhase]
+    data_schema: list[DataSchemaTable]
 
 
 # ─── System Prompt ────────────────────────────────────────────────────────────
@@ -67,6 +82,7 @@ _SYSTEM_PROMPT = (
     "3. CRITICAL RULE 1: You MUST NOT strip away the core technical differentiators to create a 'simple' MVP. If the user's idea requires complex infrastructure (like E2B isolated cloud sandboxes, LangGraph for agent orchestration, or pgvector for semantic memory), you MUST include them in the `tech_stack` and `roadmap`.\n"
     "4. For `roadmap`: Generate the 8-12 micro-phases as defined above. Format phases like 'Phase 1: Foundation - FastAPI Setup & Health Check (1 week)'. Each phase MUST contain 4-6 distinct, highly actionable technical tasks specifying files and schemas.\n"
     "5. CRITICAL RULE 2: The roadmap tasks must read like senior-level Jira tickets (e.g., 'Implement pgvector extension in Supabase for agent long-term memory' or 'Integrate E2B SDK for secure code execution sandboxing'), NOT generic tutorial steps.\n"
+    "6. `data_schema`: You must formulate a highly rigorous, structured array of database tables (`DataSchemaTable`) and their respective columns (`DataSchemaColumn`), assigning strict SQL or Prisma types (UUID, JSONB, String, Int), and defining primary and foreign keys. DO NOT return empty schemas. The schema must fully support the MVP capabilities derived from both the market research and VC analysis.\n"
     "Do not over-engineer; focus on speed to market and core value delivery, but provide deep technical specifics. "
     "Output EXCLUSIVELY in the requested structured JSON format."
 )
@@ -74,13 +90,14 @@ _SYSTEM_PROMPT = (
 
 # ─── Agent Function ───────────────────────────────────────────────────────────
 
-async def run_product_architect(raw_idea: str, market_research: dict) -> ProductArchitectureResult:
+async def run_product_architect(raw_idea: str, market_research: dict, vc_analysis: dict) -> ProductArchitectureResult:
     """
     Analyze a raw idea and market research to define product architecture.
 
     Args:
         raw_idea: A plain-text description of the startup idea.
         market_research: The structured market analysis previously generated.
+        vc_analysis: The VC simulator analysis generated previously.
 
     Returns:
         A fully validated ProductArchitectureResult instance.
@@ -91,7 +108,8 @@ async def run_product_architect(raw_idea: str, market_research: dict) -> Product
     # Combine the inputs into a single prompt for the model
     prompt_content = (
         f"Raw Idea:\n{raw_idea}\n\n"
-        f"Market Research:\n{json.dumps(market_research, indent=2)}\n"
+        f"Market Research:\n{json.dumps(market_research, indent=2)}\n\n"
+        f"VC Analysis:\n{json.dumps(vc_analysis, indent=2)}\n"
     )
 
     response = await client.aio.models.generate_content(
@@ -132,7 +150,8 @@ async def product_architect_node(state: dict) -> dict:
 
     try:
         # 1. Run the AI agent
-        result = await run_product_architect(raw_idea, market_research)
+        # Passing an empty {} fallback for vc_analysis to maintain node wrapper compatibility if used outside of the main flow.
+        result = await run_product_architect(raw_idea, market_research, {})
         arch_data = result.model_dump()
 
         # 2. Persist to Supabase (non-blocking)

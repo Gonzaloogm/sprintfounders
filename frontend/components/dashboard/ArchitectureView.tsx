@@ -6,6 +6,21 @@ import {
 } from "lucide-react";
 import SmartAnalysisModal from "@/components/ui/SmartAnalysisModal";
 import EmptyAgentState from "./EmptyAgentState";
+import { cn } from "@/lib/utils";
+
+interface DataSchemaColumn {
+    name: string;
+    type: string;
+    is_primary_key?: boolean;
+    is_foreign_key?: boolean;
+    description: string;
+}
+
+interface DataSchemaTable {
+    table_name: string;
+    columns: DataSchemaColumn[];
+    description: string;
+}
 
 interface MVPScopeDetail {
     summary: string;
@@ -23,7 +38,7 @@ interface ProductArchitecture {
     tech_stack: string[];
     roadmap: RoadmapPhase[];
     infrastructure?: string;
-    data_schema?: string;
+    data_schema?: DataSchemaTable[];
 }
 
 interface ArchitectureViewProps {
@@ -226,14 +241,46 @@ export default function ArchitectureView({
                             <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:20px_20px] pointer-events-none" />
                             
                             <div className="p-6 h-full flex flex-col gap-6 relative z-10 overflow-y-auto custom-scrollbar pb-20 justify-center items-center">
-                                {data.data_schema ? (
-                                    <pre className="text-[10px] text-indigo-300 font-mono leading-relaxed p-4 bg-white/5 border border-white/10 rounded-xl w-full h-full overflow-auto">
-                                        {data.data_schema}
-                                    </pre>
+                                {data.data_schema && Array.isArray(data.data_schema) && data.data_schema.length > 0 ? (
+                                    <div className="w-full flex-1 flex flex-col gap-6 justify-start items-start">
+                                        {data.data_schema.map((table, i) => (
+                                            <div key={i} className="w-full bg-[#0a0a0c]/80 border border-white/10 rounded-xl overflow-hidden shadow-2xl">
+                                                <div className="bg-white/5 border-b border-white/5 px-4 py-3 flex flex-col">
+                                                    <span className="text-white font-bold font-mono text-sm tracking-tight">{table.table_name}</span>
+                                                    <span className="text-[10px] text-slate-400 mt-1">{table.description}</span>
+                                                </div>
+                                                <div className="p-0">
+                                                    <table className="w-full text-left text-[11px] font-mono whitespace-nowrap">
+                                                        <thead className="text-white/40 border-b border-white/5 bg-[#030303]/50">
+                                                            <tr>
+                                                                <th className="px-4 py-2 font-medium w-1/3">Column</th>
+                                                                <th className="px-4 py-2 font-medium w-1/4">Type</th>
+                                                                <th className="px-4 py-2 font-medium w-1/4">Key</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody className="divide-y divide-white/[0.02]">
+                                                            {table.columns.map((col, j) => (
+                                                                <tr key={j} className="hover:bg-white/[0.02] transition-colors">
+                                                                    <td className="px-4 py-2.5 text-slate-300 font-medium">{col.name}</td>
+                                                                    <td className="px-4 py-2.5 text-indigo-400">{col.type}</td>
+                                                                    <td className="px-4 py-2.5 flex gap-2 items-center">
+                                                                        {col.is_primary_key && <span className="bg-amber-500/20 text-amber-500 border border-amber-500/30 px-1.5 py-0.5 rounded text-[8px] uppercase font-black tracking-widest">PK</span>}
+                                                                        {col.is_foreign_key && <span className="bg-emerald-500/20 text-emerald-500 border border-emerald-500/30 px-1.5 py-0.5 rounded text-[8px] uppercase font-black tracking-widest">FK</span>}
+                                                                    </td>
+                                                                </tr>
+                                                            ))}
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
                                 ) : (
-                                    <div className="flex flex-col items-center gap-4 py-12 opacity-30">
-                                        <Database className="size-12" />
-                                        <p className="text-[10px] font-black uppercase tracking-widest text-center">Data Schema Awaiting Simulation</p>
+                                    <div className="flex flex-col items-center justify-center gap-4 py-12 opacity-80 h-full w-full">
+                                        <Database className={cn("size-12", isArchitecting ? "text-blue-500 animate-pulse drop-shadow-[0_0_15px_rgba(59,130,246,0.8)]" : "text-white/20")} />
+                                        <p className="text-[10px] font-black uppercase tracking-widest text-center text-white/40">
+                                            {isArchitecting ? "Synthesizing Schema Models..." : "Data Schema Awaiting Simulation"}
+                                        </p>
                                     </div>
                                 )}
                             </div>
