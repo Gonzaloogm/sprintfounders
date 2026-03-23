@@ -60,3 +60,17 @@ class PivotSuggestion(BaseModel):
 
 class PivotAccept(BaseModel):
     improved_idea: str
+
+class TelemetryCreate(BaseModel):
+    type: str
+    message: Optional[str] = None
+    workspace_id: str
+
+class ProjectEventOut(BaseModel):
+    id: str
+    workspace_id: str
+    created_at: datetime
+    type: str
+    message: Optional[str] = None
+    
+    model_config = ConfigDict(from_attributes=True)

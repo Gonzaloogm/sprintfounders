@@ -1,9 +1,13 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
+from sqlalchemy.exc import OperationalError
 from datetime import datetime
-from models.workspace import Workspace
-from schemas.workspace import WorkspaceCreate, WorkspaceUpdate
+import logging
+from models.workspace import Workspace, ProjectEvent
+from schemas.workspace import WorkspaceCreate, WorkspaceUpdate, TelemetryCreate
 from services.strategist import run_auto_pivot
+
+logger = logging.getLogger("uvicorn.error")
 
 class WorkspaceService:
     @staticmethod
@@ -18,11 +22,16 @@ class WorkspaceService:
 
     @staticmethod
     async def create(db: AsyncSession, obj_in: WorkspaceCreate):
-        db_obj = Workspace(**obj_in.model_dump())
-        db.add(db_obj)
-        await db.commit()
-        await db.refresh(db_obj)
-        return db_obj
+        try:
+            db_obj = Workspace(**obj_in.model_dump())
+            db.add(db_obj)
+            await db.commit()
+            await db.refresh(db_obj)
+            return db_obj
+        except OperationalError as e:
+            await db.rollback()
+            logger.error(f"DATABASE ERROR: OperationalError during creation. Potential lock. {e}")
+            raise e
 
     @staticmethod
     async def update(db: AsyncSession, db_obj: Workspace, obj_in: WorkspaceUpdate):
@@ -124,3 +133,24 @@ class WorkspaceService:
             return True, None
             
         return True, None
+
+    @staticmethod
+    async def log_event(db: AsyncSession, obj_in: TelemetryCreate):
+        db_event = ProjectEvent(
+            workspace_id=obj_in.workspace_id,
+            type=obj_in.type,
+            message=obj_in.message
+        )
+        db.add(db_event)
+        await db.commit()
+        await db.refresh(db_event)
+        return db_event
+
+    @staticmethod
+    async def get_events(db: AsyncSession, workspace_id: str):
+        result = await db.execute(
+            select(ProjectEvent)
+            .where(ProjectEvent.workspace_id == workspace_id)
+            .order_by(ProjectEvent.created_at.desc())
+        )
+        return result.scalars().all()

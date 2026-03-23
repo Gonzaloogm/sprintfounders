@@ -12,8 +12,6 @@ interface HeaderProps {
     activeAgentName?: string;
     activeTab?: string;
     isBusy?: boolean;
-    isRightPanelOpen?: boolean;
-    onToggleRightPanel?: () => void;
     onChangeTab?: (tab: string) => void;
     onUpdateName?: (newName: string) => void;
     onCopy?: () => void;
@@ -25,8 +23,6 @@ export default function Header({
     activeAgentName = "Dashboard",
     activeTab = 'sprint_board',
     isBusy = false,
-    isRightPanelOpen = false,
-    onToggleRightPanel,
     onChangeTab,
     onUpdateName,
     onCopy,

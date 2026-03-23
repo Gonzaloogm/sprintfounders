@@ -10,6 +10,7 @@ import SidebarNav from "@/components/dashboard/SidebarNav";
 import DashboardOverview from "@/components/dashboard/DashboardOverview";
 import SummaryView from "@/components/dashboard/SummaryView";
 import { ArchivesView, Snapshot } from "@/components/dashboard/ArchivesView";
+import { useTelemetry } from "@/lib/hooks/useTelemetry";
 
 
 const SettingsView = () => (
@@ -44,6 +45,7 @@ const SettingsView = () => (
 );
 
 export default function WorkspacePage() {
+    const { logEvent } = useTelemetry();
     const sprintBoardRef = useRef<{ handleCopy: () => void; handleExport: () => void } | null>(null);
     const params = useParams();
     const searchParams = useSearchParams();
@@ -53,9 +55,7 @@ export default function WorkspacePage() {
     const [workspace, setWorkspace] = useState<Record<string, unknown> | null>(null);
     const [loading, setLoading] = useState(true);
     const [activeTab, setActiveTab] = useState("sprint_board");
-    const [isDeliverablesOpen, setIsDeliverablesOpen] = useState(true);
-    const [activeDeliverableTab, setActiveDeliverableTab] = useState<"terminal" | "preview">("terminal");
-
+    
     const [activeAgentName, setActiveAgentName] = useState(() => searchParams.get('agent') || "Home");
 
     // Sync state with URL parameter changes
@@ -242,6 +242,11 @@ export default function WorkspacePage() {
             if (res.ok) {
                 const freshWorkspace = await res.json();
                 setWorkspace(freshWorkspace);
+                logEvent({
+                    workspace_id: id,
+                    type: "Idea Locked",
+                    message: "Strategic specifications frozen. Entering Phase 4: Architecture."
+                });
                 console.log("[STATE] Lock persisted atomically. is_idea_locked:", freshWorkspace.is_idea_locked);
             }
         } catch (err) {
@@ -283,6 +288,11 @@ export default function WorkspacePage() {
             if (res.ok) {
                 const updated = await res.json();
                 setWorkspace(updated);
+                logEvent({
+                    workspace_id: id,
+                    type: "Strategic Pivot Accepted",
+                    message: `Protocol reset. Pivoted to new strategic direction.`
+                });
                 console.log("[STATE] Strategic Pivot (Reset) persisted.");
             }
         } catch (err) {
@@ -304,6 +314,11 @@ export default function WorkspacePage() {
                 const updated = await res.json();
                 setWorkspace(updated);
                 setActiveAgentName("Market Research");
+                logEvent({
+                    workspace_id: id,
+                    type: "Global Sprint Reset",
+                    message: "Full system rollback to initial Market Research state."
+                });
                 console.log("[STATE] Global Reset Protocol finalized.");
             }
         } catch (error) {
@@ -334,6 +349,14 @@ export default function WorkspacePage() {
             if (res.ok) {
                 const updatedWorkspace = await res.json();
                 setWorkspace(updatedWorkspace);
+                
+                const ideaStr = snapshot.raw_idea || snapshot.idea || "Unknown Version";
+                logEvent({
+                    workspace_id: id,
+                    type: "Rollback Protocol Active",
+                    message: `System state restored to: ${typeof ideaStr === 'string' ? ideaStr.slice(0, 50) : 'version snapshot'}...`
+                });
+                
                 setActiveTab("sprint_board");
                 if (updatedWorkspace.is_idea_locked) setActiveAgentName("Architect");
                 else if (updatedWorkspace.vc_analysis) setActiveAgentName("VC Simulator");
@@ -423,6 +446,11 @@ export default function WorkspacePage() {
             if (res.ok) {
                 const data = await res.json();
                 setWorkspace(data);
+                logEvent({
+                    workspace_id: id,
+                    type: "Blueprint Finalized",
+                    message: "Technical architecture and roadmap generated successfully."
+                });
             } else {
                 console.error("Product architect failed");
             }
@@ -454,6 +482,11 @@ export default function WorkspacePage() {
             if (res.ok) {
                 const data = await res.json();
                 setWorkspace(data);
+                logEvent({
+                    workspace_id: id,
+                    type: "CFO Simulation Finalized",
+                    message: "Financial model and unit economics audit complete."
+                });
             } else {
                 console.error("Virtual CFO failed");
             }
@@ -518,6 +551,11 @@ export default function WorkspacePage() {
             if (res.ok) {
                 const data = await res.json();
                 setWorkspace(data);
+                logEvent({
+                    workspace_id: id,
+                    type: "Strategic Pivot Accepted",
+                    message: "VC-driven strategic pivot accepted. Returning to Research phase."
+                });
                 setActiveAgentName("Market Researcher");
                 setActiveTab("sprint_board");
             } else {
@@ -561,6 +599,11 @@ export default function WorkspacePage() {
             if (res.ok) {
                 const data = await res.json();
                 setWorkspace(data);
+                logEvent({
+                    workspace_id: id,
+                    type: "Sandbox Deployment Started",
+                    message: "E2B Cloud Sandbox initialized. Initial build sequence started."
+                });
             } else {
                 console.error("MVP Build failed");
             }
@@ -660,13 +703,14 @@ export default function WorkspacePage() {
             };
             const field = validationMap[currentPhase];
 
-            // 1. Update on backend
+            // 1. Update on backend: Strictly lock previous phase and set current_phase
             const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}`, {
                 method: "PATCH",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ 
                     [field]: true,
-                    active_agent: nextAgent
+                    active_agent: nextAgent,
+                    current_phase: nextAgent // Ensure DB phase matches navigation
                 }),
             });
 
@@ -675,14 +719,12 @@ export default function WorkspacePage() {
                 setWorkspace(updated);
                 setActiveAgentName(nextAgent);
                 
-                // 2. Immediate router push
+                // 2. Immediate router push for state isolation
                 router.push(`/workspace/${id}?agent=${encodeURIComponent(nextAgent)}`);
-                
-                // Show success toast (conceptual - using alert for now if no toast provider found)
-                console.log(`Phase reviewed • Proceeded to ${nextAgent}`);
+                console.log(`Phase transition: ${currentPhase} -> ${nextAgent}`);
             }
         } catch (error) {
-            console.error("Proceed failed:", error);
+            console.error("Proceed navigation failed:", error);
         } finally {
             setIsWorkspaceBusy(false);
         }
@@ -698,11 +740,6 @@ export default function WorkspacePage() {
             }
         } : null);
 
-        setIsBuilding(true);
-        setIsWorkspaceBusy(true);
-        setIsDeliverablesOpen(true);
-        setActiveDeliverableTab('terminal');
-
         try {
             const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/build/iterate`, {
                 method: "POST",
@@ -712,9 +749,6 @@ export default function WorkspacePage() {
             const data = await res.json();
             if (res.ok) {
                 setWorkspace(data);
-                if (data.builder_data?.status === 'success') {
-                    setActiveDeliverableTab('preview');
-                }
             } else {
                 console.error("Iteration failed:", data.detail);
             }
@@ -738,8 +772,6 @@ export default function WorkspacePage() {
 
         setIsBuilding(true);
         setIsWorkspaceBusy(true);
-        setIsDeliverablesOpen(true);
-        setActiveDeliverableTab('terminal');
 
         try {
             const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/build/next-phase`, {
@@ -749,9 +781,6 @@ export default function WorkspacePage() {
             const data = await res.json();
             if (res.ok) {
                 setWorkspace(data);
-                if (data.builder_data?.status === 'success') {
-                    setActiveDeliverableTab('preview');
-                }
             } else {
                 console.error("Phased Build failed:", data.detail);
             }
@@ -781,8 +810,6 @@ export default function WorkspacePage() {
                 name={workspace?.name as string | undefined}
                 activeTab={activeTab}
                 isBusy={isSystemBusy}
-                isRightPanelOpen={isDeliverablesOpen}
-                onToggleRightPanel={() => setIsDeliverablesOpen(!isDeliverablesOpen)}
                 onChangeTab={setActiveTab}
                 onCopy={() => sprintBoardRef.current?.handleCopy()}
                 onExport={() => sprintBoardRef.current?.handleExport()}
@@ -942,39 +969,7 @@ export default function WorkspacePage() {
                     </footer>
                 </div>
 
-                {(() => {
-                    const isMVPBuilder = activeAgentName === "MVP Builder";
-                    const hasBuildData = !!(workspace as any)?.builder_data?.files || !!(workspace as any)?.builder_data?.generated_code;
-                    const isDashboardOrSprint = activeTab === "sprint_board" || activeTab === "dashboard";
-
-                    const shouldShowTerminal = isMVPBuilder || (hasBuildData && isDashboardOrSprint);
-
-                    if (isDeliverablesOpen && shouldShowTerminal) {
-                        return (
-                            <E2BTerminal
-                                builderData={workspace?.builder_data as any}
-                                activeTab={activeDeliverableTab}
-                                setActiveTab={setActiveDeliverableTab}
-                                onClose={() => setIsDeliverablesOpen(false)}
-                            />
-                        );
-                    }
-
-                    if (shouldShowTerminal) {
-                        return (
-                            <div className="w-12 bg-surface-dark border-l border-border-dark flex flex-col items-center py-6 shrink-0 hover:bg-surface-dark/80 transition-colors cursor-pointer group" onClick={() => setIsDeliverablesOpen(true)} title="Expand Terminal">
-                                <button className="text-slate-500 group-hover:text-primary transition-all duration-300 transform group-hover:scale-110">
-                                    <Terminal className="size-5" />
-                                </button>
-                                <div className="mt-8 flex flex-col items-center gap-1 opacity-20 group-hover:opacity-100 transition-opacity duration-500">
-                                    <div className="w-0.5 h-8 bg-gradient-to-b from-primary to-transparent rounded-full" />
-                                </div>
-                            </div>
-                        );
-                    }
-
-                    return null;
-                })()}
+                {/* Terminal removed from global scope */}
             </div>
         </div>
     );

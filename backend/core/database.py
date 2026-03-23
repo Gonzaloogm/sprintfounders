@@ -21,14 +21,14 @@ def create_resilient_engine():
     # If using placeholders, jump straight to fallback
     if "sqlite" in primary_url:
         logger.warning("DATABASE: Using LOCAL fallback (SQLite) due to misconfigured .env")
-        return create_async_engine(primary_url, echo=True)
+        return create_async_engine(primary_url, echo=True, connect_args={"check_same_thread": False})
 
     try:
         # We create the engine. Note: create_async_engine doesn't connect yet.
         return create_async_engine(primary_url, echo=True)
     except Exception as e:
         logger.error(f"DATABASE: Critical failure during engine creation: {e}")
-        return create_async_engine(fallback_url, echo=True)
+        return create_async_engine(fallback_url, echo=True, connect_args={"check_same_thread": False})
 
 engine = create_resilient_engine()
 async_session = async_sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)

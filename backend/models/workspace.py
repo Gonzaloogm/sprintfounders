@@ -1,8 +1,8 @@
-from typing import Optional
-from sqlalchemy import String, JSON, Boolean, DateTime
-from sqlalchemy.orm import Mapped, mapped_column, DeclarativeBase
-from datetime import datetime
 import uuid
+from datetime import datetime
+from typing import Optional, List, ForwardRef  
+from sqlalchemy import String, Boolean, DateTime, Text, JSON, ForeignKey
+from sqlalchemy.orm import Mapped, mapped_column, relationship, DeclarativeBase
 
 class Base(DeclarativeBase):
     pass
@@ -32,5 +32,19 @@ class Workspace(Base):
     builder_data: Mapped[dict] = mapped_column(JSON, nullable=True)
     idea_history: Mapped[list] = mapped_column(JSON, default=[])
     
+    # Activity Registry
+    events: Mapped[List["ProjectEvent"]] = relationship("ProjectEvent", back_populates="workspace", cascade="all, delete-orphan")
+    
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+class ProjectEvent(Base):
+    __tablename__ = "project_events"
+    
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=lambda: uuid.uuid4().hex)
+    workspace_id: Mapped[str] = mapped_column(String(32), ForeignKey("workspaces.id"))
+    type: Mapped[str] = mapped_column(String(255))
+    message: Mapped[str] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    
+    workspace: Mapped["Workspace"] = relationship("Workspace", back_populates="events")

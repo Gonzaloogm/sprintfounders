@@ -85,10 +85,6 @@ export default function MVPBuilderView({
     const currentPhaseIndex = builderData?.current_phase_index || 0;
     const nextPhase = roadmap && currentPhaseIndex < roadmap.length ? roadmap[currentPhaseIndex] : null;
 
-    const hasArch = !!(roadmap && roadmap.length > 0);
-    const hasUI = !!(uiUXDesign?.theme_name);
-    const progress = (hasArch ? 50 : 0) + (hasUI ? 50 : 0);
-
     // Set first file as active if none selected
     React.useEffect(() => {
         if (hasResults && !activeFile) {
@@ -99,15 +95,6 @@ export default function MVPBuilderView({
 
     return (
         <div className="w-full space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-20 font-sans">
-            {progress < 100 && !hasResults && (
-                <div className="flex flex-col items-center justify-center p-8 bg-amber-500/5 border border-amber-500/10 rounded-2xl animate-in fade-in duration-500 mb-6 font-sans">
-                    <div className="size-12 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center mb-4">
-                        <Lock className="size-6 text-amber-500" />
-                    </div>
-                    <h3 className="text-white text-sm font-bold uppercase tracking-widest mb-2 font-display">Development Pipeline Locked</h3>
-                    <p className="text-white/40 text-[10px] uppercase tracking-tighter mb-6 text-center max-w-md">The engine requires a validated technical blueprint and design system before initialization.</p>
-                </div>
-            )}
             <div className="flex items-center justify-between mb-2">
                 <div className="flex gap-4 items-center">
                     <button 

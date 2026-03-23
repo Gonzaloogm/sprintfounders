@@ -127,6 +127,7 @@ function ViabilityGate({
     onRejectPivot,
     onAcceptPivot,
     isIdeaLocked,
+    isProceeding,
     textareaRef,
 }: {
     viabilityScore: number;
@@ -145,6 +146,7 @@ function ViabilityGate({
     onAcceptPivot: (idea: string) => void;
     isIdeaLocked: boolean;
     textareaRef?: React.RefObject<HTMLTextAreaElement | null>;
+    isProceeding?: boolean;
 }) {
     const isHigh = viabilityLevel === "High";
     const isMod = viabilityLevel === "Moderate";
@@ -336,20 +338,21 @@ function ViabilityGate({
                         <div className="flex gap-3">
                             <button
                                 onClick={() => onProceed?.("Market Research", "CFO")}
-                                disabled={isCFOing || isRefining || isIdeaLocked}
+                                disabled={isProceeding || isRefining || isIdeaLocked}
                                 className={cn(
                                     "flex-1 h-12 border font-black rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed text-[10px] uppercase tracking-widest font-data shadow-lg",
-                                    isLow ? "border-red-500/30 text-red-400 hover:bg-red-500 hover:text-white" : "border-emerald-500/30 text-emerald-400 hover:bg-emerald-500 hover:text-white shadow-emerald-500/10"
+                                    isLow ? "border-red-500/30 text-red-400 hover:bg-red-500 hover:text-white" : "border-emerald-500/30 text-emerald-400 hover:bg-emerald-500 hover:text-white shadow-emerald-500/10",
+                                    isProceeding && "opacity-0 pointer-events-none"
                                 )}
                             >
-                                {isCFOing ? (
+                                {isProceeding ? (
                                     <span className="flex items-center justify-center gap-2">
                                         <RotateCw className="size-4 animate-spin" />
-                                        Generating Finance...
+                                        Navigating...
                                     </span>
                                 ) : (isLow ? "Override & Proceed" : "Proceed to CFO Phase")}
                             </button>
-                            {!isIdeaLocked && (
+                            {!isIdeaLocked && !isProceeding && (
                                 <button
                                     onClick={() => {
                                         textareaRef?.current?.focus();
@@ -366,13 +369,16 @@ function ViabilityGate({
                 ) : (
                     <button
                         onClick={() => onProceed?.("Market Research", "CFO")}
-                        disabled={isCFOing}
-                        className="w-full h-14 bg-[#0070f3]/10 border border-[#0070f3]/40 hover:bg-[#0070f3] text-[#0070f3] hover:text-white font-black rounded-xl transition-all active:scale-[0.98] shadow-lg hover:shadow-[#0070f3]/30 flex items-center justify-center gap-4 group relative overflow-hidden uppercase tracking-[0.3em] text-[10px] font-data"
+                        disabled={isProceeding}
+                        className={cn(
+                            "w-full h-14 bg-[#0070f3]/10 border border-[#0070f3]/40 hover:bg-[#0070f3] text-[#0070f3] hover:text-white font-black rounded-xl transition-all active:scale-[0.98] shadow-lg hover:shadow-[#0070f3]/30 flex items-center justify-center gap-4 group relative overflow-hidden uppercase tracking-[0.3em] text-[10px] font-data",
+                            isProceeding && "opacity-0 pointer-events-none"
+                        )}
                     >
-                        {isCFOing ? (
+                        {isProceeding ? (
                             <>
                                 <RotateCw className="size-5 animate-spin" />
-                                <span>Developing Financial Strategy...</span>
+                                <span>Navigating...</span>
                             </>
                         ) : (
                             <>
@@ -444,6 +450,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
     const pivotAbortControllerRef = React.useRef<AbortController | null>(null);
 
     const [isRefining, setIsRefining] = useState(false);
+    const [isProceeding, setIsProceeding] = useState(false);
     const [isAcceptingPivot, setIsAcceptingPivot] = useState(false);
     const [selectedAnalysis, setSelectedAnalysis] = useState<{ title: string; content: string; technicalData?: any; icon?: React.ReactNode } | null>(null);
     const [refinedIdea, setRefinedIdea] = useState<any>(null);
@@ -994,7 +1001,10 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                             technicalScore={marketResearch.technical_score}
                             monetizationScore={marketResearch.monetization_score}
                             isCFOing={isCFOing || false}
-                            onProceed={onRunCFO || (() => {})}
+                            onProceed={(phase, next) => {
+                                setIsProceeding(true);
+                                onProceed?.(phase, next);
+                            }}
                             onAutoPivot={handleAutoPivot}
                             isRefining={isRefining}
                             refinedIdea={refinedIdea}
@@ -1002,6 +1012,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                             onAcceptPivot={handleAcceptPivot}
                             isIdeaLocked={!!isIdeaLocked}
                             textareaRef={textareaRef}
+                            isProceeding={isProceeding}
                         />
                     )}
 
@@ -1023,15 +1034,11 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
     };
 
     const renderContent = () => {
-        // Validation Gate Handlers
         const isMarketResearchReady = !!marketResearch && Object.keys(marketResearch).length > 0;
         const isCFOReady = !!financialModel && Object.keys(financialModel).length > 0;
         const isVCReady = !!vcAnalysis && Object.keys(vcAnalysis).length > 0;
         const isArchitectReady = !!productArchitecture && Object.keys(productArchitecture).length > 0;
         const isUIUXReady = !!uiUXDesign && Object.keys(uiUXDesign as Record<string, unknown>).length > 0;
-
-        // Phase Gated logic is now handled strictly at the Sidebar level
-        // (opacity-20 + pointer-events-none)
 
         if (isInitialLoading || isFullReanalyzing) {
             return (
@@ -1046,294 +1053,295 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
             );
         }
 
-        if (activeAgentName === "Market Research") {
-            if (!rawIdea && !isResearching) {
-                return (
-                    <div className="flex-1 flex flex-col items-center justify-center animate-in fade-in duration-700 w-full">
-                        <EmptyAgentState 
-                            icon={Search}
-                            title="Market Analyst Ready"
-                            description="Define your startup's core concept. Our primary agent will scour global markets to architect your strategic foundation."
-                            showInput={true}
-                            inputValue={messageDraft}
-                            onInputChange={setMessageDraft}
-                            inputPlaceholder="Describe your vision (e.g., 'A decentralized marketplace for vintage electronics with AI-verified authenticity')..."
-                            actionLabel="Launch Sprint"
-                            onAction={handleSend}
-                            isBusy={isProcessing}
-                            busyLabel="Scouring Global Markets..."
-                            colorClassName="text-primary-brand"
-                        />
-                    </div>
-                );
-            }
-            return (
-                <div className="space-y-6">
-                    {renderMarketResearch()}
-                    {isMarketResearchReady && !isResearching && !isResearchValidated && (
-                        <div className="flex justify-center pt-8 border-t border-white/5 pb-12">
-                            <button 
-                                onClick={() => onProceed?.("Market Research", "CFO")}
-                                className="px-8 py-3 bg-primary-brand text-white text-xs font-black uppercase tracking-widest rounded-full hover:bg-blue-600 transition-all flex items-center gap-3 shadow-[0_0_20px_rgba(0,112,243,0.3)] animate-in slide-in-from-bottom-2 duration-700"
-                            >
-                                <CheckCircle className="size-4" />
-                                PROCEED TO FINANCIALS
-                            </button>
+        switch (activeAgentName) {
+            case "Market Research":
+                if (!rawIdea && !isResearching) {
+                    return (
+                        <div className="flex-1 flex flex-col items-center justify-center animate-in fade-in duration-700 w-full">
+                            <EmptyAgentState 
+                                icon={Search}
+                                title="Market Analyst Ready"
+                                description="Define your startup's core concept. Our primary agent will scour global markets to architect your strategic foundation."
+                                showInput={true}
+                                inputValue={messageDraft}
+                                onInputChange={setMessageDraft}
+                                inputPlaceholder="Describe your vision (e.g., 'A decentralized marketplace for vintage electronics with AI-verified authenticity')..."
+                                actionLabel="Launch Sprint"
+                                onAction={handleSend}
+                                isBusy={isProcessing}
+                                busyLabel="Scouring Global Markets..."
+                                colorClassName="text-primary-brand"
+                            />
                         </div>
-                    )}
-                </div>
-            );
-        }
-
-        if (activeAgentName === "CFO") {
-            if (!isCFOReady && !isCFOing) {
+                    );
+                }
                 return (
-                    <div className="flex-1 flex flex-col items-center justify-center animate-in fade-in duration-700 w-full">
-                        <EmptyAgentState 
-                            icon={DollarSign}
-                            title="Initiate Financial Protocol"
-                            description="Construct a high-fidelity financial model including revenue targets, burn rate analysis, and unit economics."
-                            actionLabel="Generate Finance Engine"
-                            onAction={onRunCFO || (() => {})}
-                            isBusy={isCFOing}
-                            colorClassName="text-emerald-400"
-                        />
+                    <div className="space-y-6">
+                        {renderMarketResearch()}
+                        {isMarketResearchReady && !isResearching && !isResearchValidated && (
+                            <div className="flex justify-center pt-8 border-t border-white/5 pb-12">
+                                <button 
+                                    onClick={() => onProceed?.("Market Research", "CFO")}
+                                    className="px-8 py-3 bg-primary-brand text-white text-xs font-black uppercase tracking-widest rounded-full hover:bg-blue-600 transition-all flex items-center gap-3 shadow-[0_0_20px_rgba(0,112,243,0.3)] animate-in slide-in-from-bottom-2 duration-700"
+                                >
+                                    <CheckCircle className="size-4" />
+                                    PROCEED TO FINANCIALS
+                                </button>
+                            </div>
+                        )}
                     </div>
                 );
-            }
-            return (
-                <div className="space-y-6">
-                    <CFOView 
+
+            case "CFO":
+                if (!isCFOReady && !isCFOing) {
+                    return (
+                        <div className="flex-1 flex flex-col items-center justify-center animate-in fade-in duration-700 w-full">
+                            <EmptyAgentState 
+                                icon={DollarSign}
+                                title="Initiate Financial Protocol"
+                                description="Construct a high-fidelity financial model including revenue targets, burn rate analysis, and unit economics."
+                                actionLabel="Generate Finance Engine"
+                                onAction={onRunCFO || (() => {})}
+                                isBusy={isCFOing}
+                                colorClassName="text-emerald-400"
+                            />
+                        </div>
+                    );
+                }
+                return (
+                    <div className="space-y-6">
+                        <CFOView 
+                            workspaceId={workspaceId}
+                            financialModel={financialModel} 
+                            isCFOing={!!isCFOing} 
+                            isIdeaLocked={isIdeaLocked}
+                            onRunCFO={onRunCFO!}
+                            onStop={onStopCurrentAgent!}
+                            onRunVC={onRunVC}
+                            onStrategicPivot={onRunVCPivot}
+                        />
+                        {isCFOReady && !isCFOing && (
+                            <div className="flex justify-center gap-4 pt-8 border-t border-white/5 pb-12">
+                                <button 
+                                    onClick={() => onReAnalyze?.("CFO")}
+                                    className="px-6 py-2 bg-white/5 text-white/60 text-[10px] font-bold uppercase tracking-widest border border-white/10 rounded-full hover:bg-white/10 transition-all flex items-center gap-2"
+                                >
+                                    <RotateCw className="size-3" />
+                                    RE-SIMULATE
+                                </button>
+                                {!isCFOValidated && (
+                                    <button 
+                                        onClick={() => onProceed?.("CFO", "VC Simulator")}
+                                        className="px-8 py-3 bg-primary-brand text-white text-xs font-black uppercase tracking-widest rounded-full hover:bg-blue-600 transition-all flex items-center gap-3 shadow-[0_0_20px_rgba(0,112,243,0.3)]"
+                                    >
+                                        PROCEED TO VC
+                                    </button>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                );
+
+            case "VC Simulator":
+                if (!isVCReady && !isVCing) {
+                    return (
+                        <div className="flex-1 flex flex-col items-center justify-center animate-in fade-in duration-700 w-full">
+                            <EmptyAgentState
+                                icon={LineChart}
+                                title="Engage VC Simulator"
+                                description="Strategic pressure-testing, investor perspective, and deal-breaker analysis for your startup thesis."
+                                actionLabel="Engage Strategic Review"
+                                onAction={onRunVC || (() => {})}
+                                isBusy={isVCing}
+                                colorClassName="text-indigo-400"
+                            />
+                        </div>
+                    );
+                }
+                return (
+                    <div className="space-y-6">
+                        <VCView
+                            vcAnalysis={vcAnalysis}
+                            isVCing={!!isVCing}
+                            isWorkspaceBusy={!!isProcessing}
+                            marketResearch={marketResearch}
+                            isIdeaLocked={isIdeaLocked}
+                            onRunVC={onRunVC!}
+                            onRunVCPivot={onRunVCPivot}
+                            onStop={onStopCurrentAgent!}
+                            onLockIdea={onLockIdea!}
+                            onGlobalPivot={onGlobalPivot}
+                            hasProceeded={isVCValidated}
+                            onSelectAgent={onChangeAgentName}
+                        />
+                        {isVCReady && !isVCing && (
+                            <div className="flex justify-center gap-4 pt-8 border-t border-white/5 pb-12">
+                                <button 
+                                    onClick={() => onReAnalyze?.("VC Simulator")}
+                                    className="px-6 py-2.5 bg-white/5 text-white/60 text-[10px] font-black uppercase tracking-[0.2em] border border-white/10 rounded-full hover:bg-white/10 transition-all flex items-center gap-3 font-data group"
+                                >
+                                    <RotateCw className="size-3.5 group-hover:rotate-180 transition-transform duration-500" />
+                                    RE-ANALYZE
+                                </button>
+
+                                {!isVCValidated && (
+                                    <button 
+                                        onClick={() => onProceed?.("VC Simulator", "Architect")}
+                                        className="px-8 py-3 bg-primary-brand text-white text-xs font-black uppercase tracking-[0.2em] rounded-full hover:bg-blue-600 transition-all flex items-center gap-3 shadow-[0_0_25px_rgba(0,112,243,0.4)] font-data group"
+                                    >
+                                        PROCEED TO ARCHITECT
+                                        <ChevronRight className="size-4 group-hover:translate-x-1 transition-transform" />
+                                    </button>
+                                )}
+                                
+                                <button 
+                                    onClick={onGlobalPivot}
+                                    className="px-6 py-2.5 bg-amber-500/10 text-amber-500 text-[10px] font-black uppercase tracking-[0.2em] border border-amber-500/20 rounded-full hover:bg-amber-500 hover:text-white transition-all flex items-center gap-3 font-data group"
+                                >
+                                    <AlertTriangle className="size-3.5 group-hover:scale-110 transition-transform" />
+                                    STRATEGIC PIVOT (RESET)
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                );
+
+            case "Architect":
+                if (!isArchitectReady && !isArchitecting) {
+                    return (
+                        <div className="flex-1 flex flex-col items-center justify-center animate-in fade-in duration-700 w-full">
+                            <EmptyAgentState 
+                                icon={Layers}
+                                title="System Architecture Blueprint"
+                                description="Generate technical blueprints, infrastructure choice design, and comprehensive tech stack mapping."
+                                actionLabel="Generate Blueprint"
+                                onAction={onRunArchitect || (() => {})}
+                                isBusy={isArchitecting}
+                                colorClassName="text-amber-400"
+                            />
+                        </div>
+                    );
+                }
+                return (
+                    <div className="space-y-6">
+                        <ArchitectureView 
+                            productArchitecture={productArchitecture} 
+                            isArchitecting={!!isArchitecting} 
+                            onRunArchitect={onRunArchitect!}
+                            onStop={onStopCurrentAgent!}
+                        />
+                        {isArchitectReady && !isArchitecting && (
+                            <div className="flex justify-center gap-4 pt-8 border-t border-white/5 pb-12">
+                                <button 
+                                    onClick={() => onReAnalyze?.("Architect")}
+                                    className="px-6 py-2 bg-white/5 text-white/60 text-[10px] font-bold uppercase tracking-widest border border-white/10 rounded-full hover:bg-white/10 transition-all flex items-center gap-2"
+                                >
+                                    <RotateCw className="size-3" />
+                                    RE-ANALYZE
+                                </button>
+                                {!isArchitectValidated && (
+                                    (() => {
+                                        const isSchemaValid = productArchitecture?.data_schema && Array.isArray(productArchitecture.data_schema) && productArchitecture.data_schema.length > 0;
+                                        return (
+                                            <button 
+                                                onClick={() => isSchemaValid && onProceed?.("Architect", "UI/UX")}
+                                                disabled={!isSchemaValid}
+                                                className={cn(
+                                                    "px-8 py-3 bg-primary-brand text-white text-xs font-black uppercase tracking-widest rounded-full transition-all flex items-center gap-3 shadow-[0_0_20px_rgba(0,112,243,0.3)]",
+                                                    isSchemaValid ? "hover:bg-blue-600" : "opacity-50 cursor-not-allowed grayscale shadow-none hover:bg-primary-brand"
+                                                )}
+                                            >
+                                                PROCEED TO UI DESIGN
+                                            </button>
+                                        );
+                                    })()
+                                )}
+                            </div>
+                        )}
+                    </div>
+                );
+
+            case "UI/UX":
+                if (!isUIUXReady && !isUIUXing) {
+                    return (
+                        <div className="flex-1 flex flex-col items-center justify-center animate-in fade-in duration-700 w-full">
+                            <EmptyAgentState 
+                                icon={Palette}
+                                title="UI/UX Master Genesis"
+                                description="Translate architectural blueprints into design tokens, layout systems, and interactive logic."
+                                actionLabel="Initiate Design Protocol"
+                                onAction={onRunUIUX || (() => {})}
+                                isBusy={isUIUXing}
+                                colorClassName="text-cyan-400"
+                            />
+                        </div>
+                    );
+                }
+                return (
+                    <div className="space-y-6">
+                        <UIUXMasterView 
+                            uiUXDesign={uiUXDesign} 
+                            isUIUXing={!!isUIUXing} 
+                            onRunUIUX={onRunUIUX!}
+                            onStop={onStopCurrentAgent!}
+                            onSelectAgent={onChangeAgentName}
+                        />
+                        {isUIUXReady && !isUIUXing && (
+                            <div className="flex justify-center gap-4 pt-8 border-t border-white/5 pb-12">
+                                <button 
+                                    onClick={() => onReAnalyze?.("UI/UX")}
+                                    className="px-6 py-2 bg-white/5 text-white/60 text-[10px] font-bold uppercase tracking-widest border border-white/10 rounded-full hover:bg-white/10 transition-all flex items-center gap-2"
+                                >
+                                    <RotateCw className="size-3" />
+                                    RE-ANALYZE
+                                </button>
+                                {!isUIUXValidated && (
+                                    <button 
+                                        onClick={() => onProceed?.("UI/UX", "Builder")}
+                                        className="px-8 py-3 bg-primary-brand text-white text-xs font-black uppercase tracking-widest rounded-full hover:bg-blue-600 transition-all flex items-center gap-3 shadow-[0_0_20px_rgba(0,112,243,0.3)]"
+                                    >
+                                        PROCEED TO BUILDER
+                                    </button>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                );
+
+            case "Builder":
+                return (
+                    <MVPBuilderView 
                         workspaceId={workspaceId}
-                        financialModel={financialModel} 
-                        isCFOing={!!isCFOing} 
-                        isIdeaLocked={isIdeaLocked}
-                        onRunCFO={onRunCFO!}
+                        builderData={builderData} 
+                        roadmap={productArchitecture?.roadmap}
+                        uiUXDesign={uiUXDesign}
+                        isBuilding={!!isBuilding} 
+                        onRunBuild={onRunBuild!} 
+                        onFixBuild={onFixBuild} 
+                        onRunIteration={onRunIteration!}
+                        onRunNextPhase={onRunNextPhase!}
                         onStop={onStopCurrentAgent!}
-                        onRunVC={onRunVC}
-                        onStrategicPivot={onRunVCPivot}
                     />
-                    {isCFOReady && !isCFOing && (
-                        <div className="flex justify-center gap-4 pt-8 border-t border-white/5 pb-12">
-                            <button 
-                                onClick={() => onReAnalyze?.("CFO")}
-                                className="px-6 py-2 bg-white/5 text-white/60 text-[10px] font-bold uppercase tracking-widest border border-white/10 rounded-full hover:bg-white/10 transition-all flex items-center gap-2"
-                            >
-                                <RotateCw className="size-3" />
-                                RE-SIMULATE
-                            </button>
-                            {!isCFOValidated && (
-                                <button 
-                                    onClick={() => onProceed?.("CFO", "VC Simulator")}
-                                    className="px-8 py-3 bg-primary-brand text-white text-xs font-black uppercase tracking-widest rounded-full hover:bg-blue-600 transition-all flex items-center gap-3 shadow-[0_0_20px_rgba(0,112,243,0.3)]"
-                                >
-                                    PROCEED TO VC
-                                </button>
-                            )}
-                        </div>
-                    )}
-                </div>
-            );
-        }
+                );
 
-        if (activeAgentName === "VC Simulator") {
-            if (!isVCReady && !isVCing) {
+            case "Visualizer":
                 return (
-                    <div className="flex-1 flex flex-col items-center justify-center animate-in fade-in duration-700 w-full">
-                        <EmptyAgentState
-                            icon={LineChart}
-                            title="Engage VC Simulator"
-                            description="Strategic pressure-testing, investor perspective, and deal-breaker analysis for your startup thesis."
-                            actionLabel="Engage Strategic Review"
-                            onAction={onRunVC || (() => {})}
-                            isBusy={isVCing}
-                            colorClassName="text-indigo-400"
-                        />
+                    <SandboxVisualizerView 
+                        workspaceId={workspaceId}
+                        builderData={builderData} 
+                        isAdapting={isAdapting}
+                        onRunAdaptation={onRunAdaptation!}
+                    />
+                );
+
+            default:
+                return (
+                    <div className="flex-1 flex flex-col items-center justify-center opacity-20">
+                        <Loader2 className="size-8 animate-spin mb-4" />
+                        <span className="text-[10px] font-black uppercase tracking-widest">Routing Agent Hub...</span>
                     </div>
                 );
-            }
-            return (
-                <div className="space-y-6">
-                    <VCView
-                        vcAnalysis={vcAnalysis}
-                        isVCing={!!isVCing}
-                        isWorkspaceBusy={!!isProcessing}
-                        marketResearch={marketResearch}
-                        isIdeaLocked={isIdeaLocked}
-                        onRunVC={onRunVC!}
-                        onRunVCPivot={onRunVCPivot}
-                        onStop={onStopCurrentAgent!}
-                        onLockIdea={onLockIdea!}
-                        onGlobalPivot={onGlobalPivot}
-                        hasProceeded={isVCValidated}
-                        onSelectAgent={onChangeAgentName}
-                    />
-                    {isVCReady && !isVCing && (
-                        <div className="flex justify-center gap-4 pt-8 border-t border-white/5 pb-12">
-                            <button 
-                                onClick={() => onReAnalyze?.("VC Simulator")}
-                                className="px-6 py-2.5 bg-white/5 text-white/60 text-[10px] font-black uppercase tracking-[0.2em] border border-white/10 rounded-full hover:bg-white/10 transition-all flex items-center gap-3 font-data group"
-                            >
-                                <RotateCw className="size-3.5 group-hover:rotate-180 transition-transform duration-500" />
-                                RE-ANALYZE
-                            </button>
-
-                            {!isVCValidated && (
-                                <button 
-                                    onClick={() => onProceed?.("VC Simulator", "Architect")}
-                                    className="px-8 py-3 bg-primary-brand text-white text-xs font-black uppercase tracking-[0.2em] rounded-full hover:bg-blue-600 transition-all flex items-center gap-3 shadow-[0_0_25px_rgba(0,112,243,0.4)] font-data group"
-                                >
-                                    PROCEED TO ARCHITECT
-                                    <ChevronRight className="size-4 group-hover:translate-x-1 transition-transform" />
-                                </button>
-                            )}
-                            
-                            <button 
-                                onClick={onGlobalPivot}
-                                className="px-6 py-2.5 bg-amber-500/10 text-amber-500 text-[10px] font-black uppercase tracking-[0.2em] border border-amber-500/20 rounded-full hover:bg-amber-500 hover:text-white transition-all flex items-center gap-3 font-data group"
-                            >
-                                <AlertTriangle className="size-3.5 group-hover:scale-110 transition-transform" />
-                                STRATEGIC PIVOT (RESET)
-                            </button>
-                        </div>
-                    )}
-                </div>
-            );
         }
-
-        if (activeAgentName === "Architect") {
-            if (!isArchitectReady && !isArchitecting) {
-                return (
-                    <div className="flex-1 flex flex-col items-center justify-center animate-in fade-in duration-700 w-full">
-                        <EmptyAgentState 
-                            icon={Layers}
-                            title="System Architecture Blueprint"
-                            description="Generate technical blueprints, infrastructure choice design, and comprehensive tech stack mapping."
-                            actionLabel="Generate Blueprint"
-                            onAction={onRunArchitect || (() => {})}
-                            isBusy={isArchitecting}
-                            colorClassName="text-amber-400"
-                        />
-                    </div>
-                );
-            }
-            return (
-                <div className="space-y-6">
-                    <ArchitectureView 
-                        productArchitecture={productArchitecture} 
-                        isArchitecting={!!isArchitecting} 
-                        onRunArchitect={onRunArchitect!}
-                        onStop={onStopCurrentAgent!}
-                    />
-                    {isArchitectReady && !isArchitecting && (
-                        <div className="flex justify-center gap-4 pt-8 border-t border-white/5 pb-12">
-                            <button 
-                                onClick={() => onReAnalyze?.("Architect")}
-                                className="px-6 py-2 bg-white/5 text-white/60 text-[10px] font-bold uppercase tracking-widest border border-white/10 rounded-full hover:bg-white/10 transition-all flex items-center gap-2"
-                            >
-                                <RotateCw className="size-3" />
-                                RE-ANALYZE
-                            </button>
-                            {!isArchitectValidated && (
-                                (() => {
-                                    const isSchemaValid = productArchitecture?.data_schema && Array.isArray(productArchitecture.data_schema) && productArchitecture.data_schema.length > 0;
-                                    return (
-                                        <button 
-                                            onClick={() => isSchemaValid && onProceed?.("Architect", "UI/UX")}
-                                            disabled={!isSchemaValid}
-                                            className={cn(
-                                                "px-8 py-3 bg-primary-brand text-white text-xs font-black uppercase tracking-widest rounded-full transition-all flex items-center gap-3 shadow-[0_0_20px_rgba(0,112,243,0.3)]",
-                                                isSchemaValid ? "hover:bg-blue-600" : "opacity-50 cursor-not-allowed grayscale shadow-none hover:bg-primary-brand"
-                                            )}
-                                        >
-                                            PROCEED TO UI DESIGN
-                                        </button>
-                                    );
-                                })()
-                            )}
-                        </div>
-                    )}
-                </div>
-            );
-        }
-
-        if (activeAgentName === "UI/UX") {
-            if (!isUIUXReady && !isUIUXing) {
-                return (
-                    <div className="flex-1 flex flex-col items-center justify-center animate-in fade-in duration-700 w-full">
-                        <EmptyAgentState 
-                            icon={Palette}
-                            title="UI/UX Master Genesis"
-                            description="Translate architectural blueprints into design tokens, layout systems, and interactive logic."
-                            actionLabel="Initiate Design Protocol"
-                            onAction={onRunUIUX || (() => {})}
-                            isBusy={isUIUXing}
-                            colorClassName="text-cyan-400"
-                        />
-                    </div>
-                );
-            }
-            return (
-                <div className="space-y-6">
-                    <UIUXMasterView 
-                        uiUXDesign={uiUXDesign} 
-                        isUIUXing={!!isUIUXing} 
-                        onRunUIUX={onRunUIUX!}
-                        onStop={onStopCurrentAgent!}
-                        onSelectAgent={onChangeAgentName}
-                    />
-                    {isUIUXReady && !isUIUXing && (
-                        <div className="flex justify-center gap-4 pt-8 border-t border-white/5 pb-12">
-                            <button 
-                                onClick={() => onReAnalyze?.("UI/UX")}
-                                className="px-6 py-2 bg-white/5 text-white/60 text-[10px] font-bold uppercase tracking-widest border border-white/10 rounded-full hover:bg-white/10 transition-all flex items-center gap-2"
-                            >
-                                <RotateCw className="size-3" />
-                                RE-ANALYZE
-                            </button>
-                            {!isUIUXValidated && (
-                                <button 
-                                    onClick={() => onProceed?.("UI/UX", "Builder")}
-                                    className="px-8 py-3 bg-primary-brand text-white text-xs font-black uppercase tracking-widest rounded-full hover:bg-blue-600 transition-all flex items-center gap-3 shadow-[0_0_20px_rgba(0,112,243,0.3)]"
-                                >
-                                    PROCEED TO BUILDER
-                                </button>
-                            )}
-                        </div>
-                    )}
-                </div>
-            );
-        }
-
-        if (activeAgentName === "Builder") {
-            return (
-                <MVPBuilderView 
-                    workspaceId={workspaceId}
-                    builderData={builderData} 
-                    roadmap={productArchitecture?.roadmap}
-                    uiUXDesign={uiUXDesign}
-                    isBuilding={!!isBuilding} 
-                    onRunBuild={onRunBuild!} 
-                    onFixBuild={onFixBuild} 
-                    onRunIteration={onRunIteration!}
-                    onRunNextPhase={onRunNextPhase!}
-                    onStop={onStopCurrentAgent!}
-                />
-            );
-        }
-
-        if (activeAgentName === "Visualizer") {
-            return (
-                <SandboxVisualizerView 
-                    workspaceId={workspaceId}
-                    builderData={builderData} 
-                    isAdapting={isAdapting}
-                    onRunAdaptation={onRunAdaptation!}
-                />
-            );
-        }
-
-        return null;
     };
 
     return (

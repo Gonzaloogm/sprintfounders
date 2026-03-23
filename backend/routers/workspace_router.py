@@ -1,7 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import List
-from schemas.workspace import WorkspaceCreate, WorkspaceUpdate, WorkspaceOut, ResearchInput, PivotSuggestion, PivotAccept
+from schemas.workspace import (
+    WorkspaceCreate, WorkspaceUpdate, WorkspaceOut, ResearchInput, 
+    PivotSuggestion, PivotAccept, TelemetryCreate, ProjectEventOut
+)
 from services.workspace_service import WorkspaceService
 from core.database import get_db
 
@@ -50,6 +53,14 @@ async def update_workspace(workspace_id: str, obj_in: WorkspaceUpdate, db: Async
     if not db_obj:
         raise HTTPException(status_code=404, detail=f"Workspace {workspace_id} not found")
     return await WorkspaceService.update(db, db_obj, obj_in)
+
+@router.post("/telemetry", response_model=ProjectEventOut)
+async def log_telemetry(payload: TelemetryCreate, db: AsyncSession = Depends(get_db)):
+    return await WorkspaceService.log_event(db, payload)
+
+@router.get("/workspaces/{workspace_id}/events", response_model=List[ProjectEventOut])
+async def get_workspace_events(workspace_id: str, db: AsyncSession = Depends(get_db)):
+    return await WorkspaceService.get_events(db, workspace_id)
 
 @router.delete("/workspaces/{workspace_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_workspace(workspace_id: str, db: AsyncSession = Depends(get_db)):

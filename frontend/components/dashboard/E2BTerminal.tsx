@@ -99,13 +99,9 @@ export default function E2BTerminal({
                         {activeTab === "preview" && <div className="absolute inset-0 bg-primary-brand/5 blur-sm -z-10" />}
                     </button>
                 </div>
-                <button 
-                    onClick={() => setViewMode(viewMode === "split" ? "tabbed" : "split")}
-                    className={`p-1.5 rounded-lg border transition-all flex items-center gap-2 text-[8px] font-bold uppercase tracking-widest ${viewMode === "split" ? "bg-primary-brand/20 border-primary-brand/30 text-primary-brand" : "text-slate-500 border-white/5 hover:border-white/10"}`}
-                >
-                    <Layout className="size-3" />
-                    {viewMode === "split" ? "Split View" : "Tabs"}
-                </button>
+                <div className="flex px-4 py-2 bg-indigo-500/5 border border-indigo-500/20 rounded-lg m-2">
+                    <span className="text-[8px] font-black text-indigo-400 uppercase tracking-[0.2em]">Enforced Workspace Layout: Split View</span>
+                </div>
             </div>
 
             {/* Split or Tabbed Content */}
@@ -208,10 +204,18 @@ export default function E2BTerminal({
             </div>
 
             {/* Footer Status */}
-            <div className="p-4 bg-black/60 backdrop-blur-md border-t border-white/5 flex items-center justify-between text-[9px] font-mono inner-glow">
-                <div className="flex items-center gap-2 text-slate-600 font-black uppercase tracking-widest">
-                    <span className={`size-1.5 rounded-full animate-pulse-slow ${builderData?.status === "success" ? "bg-green-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" : builderData?.status === "failed" ? "bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.5)]" : "bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.5)]"}`}></span>
-                    <span>{builderData?.status ? `SANDBOX_${builderData.status.toUpperCase()}` : "E2B_SANDBOX_IDLE"}</span>
+            <div className={`p-4 ${builderData?.status === "failed" ? "bg-red-500/10 border-red-500/20" : "bg-black/60"} backdrop-blur-md border-t border-white/5 flex items-center justify-between text-[9px] font-mono inner-glow transition-colors`}>
+                <div className="flex items-center gap-3 text-slate-600 font-black uppercase tracking-widest">
+                    <span className={`size-2 rounded-full animate-pulse-slow ${builderData?.status === "success" ? "bg-green-500 shadow-[0_0_10px_rgba(16,185,129,0.5)]" : builderData?.status === "failed" ? "bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.5)]" : "bg-amber-500 shadow-[0_0_10px_rgba(245,158,11,0.5)]"}`}></span>
+                    <span className={builderData?.status === "failed" ? "text-red-400" : ""}>
+                        {builderData?.status === "failed" ? "CRITICAL_SYSTEM_ERROR: BUILD_FAILED" : builderData?.status ? `SANDBOX_${builderData.status.toUpperCase()}` : "E2B_SANDBOX_IDLE"}
+                    </span>
+                    {builderData?.status === "failed" && (
+                         <>
+                            <div className="w-px h-3 bg-red-500/20 mx-2" />
+                            <span className="text-red-400/60 lowercase italic tracking-normal font-sans">Check console logs for dependency or build errors.</span>
+                         </>
+                    )}
                 </div>
                 <div className="text-slate-700 font-black tracking-widest">
                     V0.1.0-PRO-WSPACE
