@@ -162,6 +162,56 @@ export default function CFOView({
     };
 
     if (isDataMissing) {
+        if (isCFOing) {
+            return (
+                <div className="w-full space-y-6 animate-in fade-in duration-700">
+                    {/* Professional Neural Skeleton Loader */}
+                    <div className="flex justify-center mb-6">
+                        <div className="px-5 py-2 rounded-full border border-emerald-500/20 bg-emerald-500/5 flex items-center gap-3">
+                            <div className="size-2 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_8px_#10b981]" />
+                            <span className="text-[10px] font-black text-emerald-400 uppercase tracking-[0.2em] font-data">Neural Fiscal Stream: Active</span>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        {[1, 2, 3, 4].map((i) => (
+                            <Card key={i} className="bg-white/[0.02] border-white/5 h-32 relative overflow-hidden group">
+                                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-emerald-500/[0.03] to-transparent -translate-x-full animate-progress-indefinite" />
+                                <CardContent className="h-full flex flex-col justify-between p-6">
+                                    <div className="h-2 w-20 bg-white/5 rounded-full" />
+                                    <div className="h-6 w-32 bg-white/10 rounded-lg" />
+                                </CardContent>
+                            </Card>
+                        ))}
+                    </div>
+
+                    <Card className="bg-white/[0.02] border-white/5 h-64 relative overflow-hidden">
+                         <div className="absolute inset-x-0 top-0 h-1 bg-emerald-500/20 overflow-hidden">
+                            <div className="h-full bg-emerald-500 animate-progress-indefinite shadow-[0_0_15px_#10b981]" />
+                        </div>
+                        <div className="flex flex-col items-center justify-center h-full space-y-6">
+                            <div className="flex items-center gap-4">
+                                <RotateCw className="size-6 text-emerald-500 animate-spin" />
+                                <span className="text-sm font-display font-black text-white uppercase tracking-widest italic">Simulating Market Dynamics</span>
+                            </div>
+                            <div className="flex flex-col items-center gap-2">
+                                <span className="text-[9px] font-black text-emerald-400/50 uppercase tracking-[0.3em] font-data animate-pulse">Synchronizing Fiscal Directives</span>
+                                <span className="text-[8px] font-medium text-white/20 uppercase tracking-widest font-sans">Synthesizing {workspaceId.substring(0, 8)}...</span>
+                            </div>
+                        </div>
+                    </Card>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                         {[1, 2, 3].map((i) => (
+                            <div key={i} className="h-48 rounded-2xl bg-white/[0.01] border border-white/5 border-dashed flex flex-col items-center justify-center">
+                                <div className="size-10 rounded-xl bg-white/5 animate-pulse" />
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+        }
+
         return (
             <div className="w-full animate-in fade-in duration-700">
                 <EmptyAgentState 
@@ -170,8 +220,7 @@ export default function CFOView({
                     description="Execute the financial engine to generate unit economics, 12-month revenue projections, and tiered pricing strategies."
                     actionLabel="Run Financial Engine"
                     onAction={onRunCFO}
-                    isBusy={isCFOing}
-                    busyLabel="Simulating Markets..."
+                    isBusy={false}
                     colorClassName="text-emerald-400"
                 />
             </div>

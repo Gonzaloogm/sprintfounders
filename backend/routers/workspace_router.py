@@ -242,3 +242,30 @@ async def run_build_endpoint(workspace_id: str, db: AsyncSession = Depends(get_d
     await db.commit()
     await db.refresh(db_obj)
     return db_obj
+
+@router.patch("/workspaces/{workspace_id}/reset-sprint", response_model=WorkspaceOut)
+async def reset_sprint_endpoint(workspace_id: str, db: AsyncSession = Depends(get_db)):
+    normalized_id = workspace_id.replace('-', '')
+    db_obj = await WorkspaceService.get_by_id(db, normalized_id)
+    if not db_obj:
+        raise HTTPException(status_code=404, detail="Workspace not found")
+    
+    # Nuclear Reset Logic
+    db_obj.is_idea_locked = False
+    db_obj.is_research_validated = False
+    db_obj.is_cfo_validated = False
+    db_obj.is_vc_validated = False
+    db_obj.is_architect_validated = False
+    db_obj.is_uiux_validated = False
+    
+    db_obj.market_research = None
+    db_obj.financial_model = None
+    db_obj.vc_analysis = None
+    # We keep raw_idea but everything else is purged
+    
+    db_obj.current_phase = "RESEARCH"
+    db_obj.active_agent = "Market Research"
+    
+    await db.commit()
+    await db.refresh(db_obj)
+    return db_obj

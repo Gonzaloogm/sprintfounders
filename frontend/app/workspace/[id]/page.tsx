@@ -4,7 +4,7 @@ import React, { useEffect, useState, useRef } from "react";
 import Header from "@/components/dashboard/Header";
 import SprintBoard from "@/components/dashboard/SprintBoard";
 import E2BTerminal from "@/components/dashboard/E2BTerminal";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams, useRouter } from "next/navigation";
 import { Settings as SettingsIcon, Terminal } from "lucide-react";
 import SidebarNav from "@/components/dashboard/SidebarNav";
 import DashboardOverview from "@/components/dashboard/DashboardOverview";
@@ -46,6 +46,8 @@ const SettingsView = () => (
 export default function WorkspacePage() {
     const sprintBoardRef = useRef<{ handleCopy: () => void; handleExport: () => void } | null>(null);
     const params = useParams();
+    const searchParams = useSearchParams();
+    const router = useRouter();
     const id = params?.id as string;
 
     const [workspace, setWorkspace] = useState<Record<string, unknown> | null>(null);
@@ -54,7 +56,25 @@ export default function WorkspacePage() {
     const [isDeliverablesOpen, setIsDeliverablesOpen] = useState(true);
     const [activeDeliverableTab, setActiveDeliverableTab] = useState<"terminal" | "preview">("terminal");
 
-    const [activeAgentName, setActiveAgentName] = useState("Home");
+    const [activeAgentName, setActiveAgentName] = useState(() => searchParams.get('agent') || "Home");
+
+    // Sync state with URL parameter changes
+    useEffect(() => {
+        const agent = searchParams.get('agent') || "Home";
+        if (agent !== activeAgentName) {
+            setActiveAgentName(agent);
+        }
+    }, [searchParams, activeAgentName]);
+
+    // Function to change agent and update URL
+    const handleSetAgent = (name: string) => {
+        setActiveAgentName(name);
+        if (name === "Home") {
+            router.push(`/workspace/${id}`);
+        } else {
+            router.push(`/workspace/${id}?agent=${encodeURIComponent(name)}`);
+        }
+    };
 
     // HITL orchestration states — decoupled for viability gate
     const [isResearching, setIsResearching] = useState(false);
@@ -205,9 +225,10 @@ export default function WorkspacePage() {
                 method: "PATCH",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ 
-                    isIdeaLocked: true,
-                    activeAgent: "Architect",
-                    status: "completed"
+                    is_idea_locked: true,
+                    is_research_validated: true,
+                    active_agent: "Architect",
+                    current_phase: "Phase 4: Architecture"
                 }),
             });
 
@@ -248,43 +269,45 @@ export default function WorkspacePage() {
                     market_research: {},
                     product_architecture: null,
                     financial_model: null,
-                    vc_analysis: null,
-                    ui_ux_design: null,
-                    builder_data: null,
-                    total_viability_score: 0,
+                    vc_analysis: null
                 } as any;
             });
             setActiveAgentName("Market Research");
 
-            // 2. Persist reset to backend via ONE ATOMIC PATCH
-            const resPatch = await fetch(`http://localhost:8000/api/v1/workspaces/${id}`, {
+            // 2. Persist reset to backend via reset-sprint endpoint
+            const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/reset-sprint`, {
                 method: "PATCH",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    is_idea_locked: false,
-                    current_phase: "Phase 1: Market Research",
-                    market_research: {},
-                    financial_model: null,
-                    vc_analysis: null,
-                    ui_ux_design: null,
-                    builder_data: null,
-                }),
+                headers: { "Content-Type": "application/json" }
             });
 
-            if (!resPatch.ok) {
-                const errorData = await resPatch.json().catch(() => ({}));
-                throw new Error(errorData.detail || `Pivot PATCH failed: ${resPatch.status}`);
-            }
-
-            // 3. Re-fetch fresh workspace to guarantee full sync
-            const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}`);
             if (res.ok) {
-                const freshWorkspace = await res.json();
-                setWorkspace(freshWorkspace);
-                console.log("[STATE] Pivot persisted atomically. Fresh workspace fetched from API.");
+                const updated = await res.json();
+                setWorkspace(updated);
+                console.log("[STATE] Strategic Pivot (Reset) persisted.");
             }
         } catch (err) {
             console.error("[STATE] Failed to persist pivot to backend:", err);
+        } finally {
+            setIsWorkspaceBusy(false);
+        }
+    };
+
+    const handleGlobalPivot = async () => {
+        console.log("[STATE] handleGlobalPivot triggered — Atomic Reset Protocol");
+        setIsWorkspaceBusy(true);
+        try {
+            const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/reset-sprint`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" }
+            });
+            if (res.ok) {
+                const updated = await res.json();
+                setWorkspace(updated);
+                setActiveAgentName("Market Research");
+                console.log("[STATE] Global Reset Protocol finalized.");
+            }
+        } catch (error) {
+            console.error("Global Pivot failed:", error);
         } finally {
             setIsWorkspaceBusy(false);
         }
@@ -777,29 +800,29 @@ export default function WorkspacePage() {
 
             <div className="flex flex-1 relative overflow-hidden z-10">
                 <SidebarNav
-                    key={`sidebar-lock-${isIdeaLocked}`}
+                    key={`sidebar-lock-${workspace?.is_idea_locked}`}
                     workspaceId={id}
                     isBusy={isSystemBusy}
                     activeAgentName={activeAgentName}
                     onChangeAgentName={(name) => {
-                        setActiveAgentName(name);
+                        handleSetAgent(name);
                         if (name === "Archives") {
                             setActiveTab("archives");
                         } else {
                             setActiveTab("sprint_board");
                         }
                     }}
-                    marketResearchStatus={marketResearchStatus}
-                    cfoStatus={cfoStatus}
-                    vcSimulatorStatus={vcSimulatorStatus}
-                    isIdeaLocked={isIdeaLocked}
                     isResearchValidated={!!workspace?.is_research_validated}
                     isCFOValidated={!!workspace?.is_cfo_validated}
                     isVCValidated={!!workspace?.is_vc_validated}
                     isArchitectValidated={!!workspace?.is_architect_validated}
                     isUIUXValidated={!!workspace?.is_uiux_validated}
-                    hasProductArchitecture={!!workspace?.product_architecture && Object.keys(workspace.product_architecture).length > 0}
-                    hasUIUXDesign={!!workspace?.ui_ux_design && Object.keys(workspace.ui_ux_design as Record<string, unknown>).length > 0}
+                    market_research={workspace?.market_research}
+                    financial_model={workspace?.financial_model}
+                    vc_analysis={workspace?.vc_analysis}
+                    product_architecture={workspace?.product_architecture}
+                    ui_ux_design={workspace?.ui_ux_design}
+                    currentPhase={workspace?.current_phase as string}
                 />
 
                 <div className="flex-1 flex flex-col relative bg-[#030303]/50 ml-[46px] overflow-hidden">
@@ -808,7 +831,16 @@ export default function WorkspacePage() {
                             {activeAgentName === "Home" ? (
                                 <SummaryView 
                                     workspace={workspace} 
-                                    onContinueSprint={(agentName) => setActiveAgentName(agentName)}
+                                    onContinueSprint={(phase) => {
+                                        let targetAgent = "Market Research";
+                                        if (phase.includes("CFO") || phase.includes("Virtual CFO")) targetAgent = "CFO";
+                                        else if (phase.includes("VC") || phase.includes("Simulator")) targetAgent = "VC Simulator";
+                                        else if (phase.includes("Architect") || phase.includes("Architecture")) targetAgent = "Architect";
+                                        else if (phase.includes("UI/UX")) targetAgent = "UI/UX";
+                                        else if (phase.includes("Builder") || phase.includes("MVP")) targetAgent = "Builder";
+                                        
+                                        handleSetAgent(targetAgent);
+                                    }}
                                 />
                             ) : (
                                 <SprintBoard
@@ -856,6 +888,7 @@ export default function WorkspacePage() {
                                     setIsWorkspaceBusy={setIsWorkspaceBusy}
                                     onProceed={handleProceed}
                                     onReAnalyze={handleReAnalyze}
+                                    onGlobalPivot={handleGlobalPivot}
                                 />
                             )}
                         </div>

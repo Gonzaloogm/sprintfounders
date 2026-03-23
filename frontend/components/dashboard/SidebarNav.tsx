@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
     LayoutGrid,
     Search,
@@ -20,18 +20,18 @@ interface SidebarNavProps {
     workspaceId: string;
     activeAgentName: string;
     onChangeAgentName: (name: string) => void;
-    marketResearchStatus: "pending" | "completed";
-    cfoStatus: "pending" | "completed";
-    vcSimulatorStatus: "pending" | "completed";
-    isIdeaLocked: boolean;
-    hasProductArchitecture: boolean;
-    hasUIUXDesign: boolean;
+    market_research?: any;
+    financial_model?: any;
+    vc_analysis?: any;
+    product_architecture?: any;
+    ui_ux_design?: any;
     isResearchValidated?: boolean;
     isCFOValidated?: boolean;
     isVCValidated?: boolean;
     isArchitectValidated?: boolean;
     isUIUXValidated?: boolean;
     isBusy?: boolean;
+    currentPhase?: string;
 }
 
 interface Agent {
@@ -56,20 +56,25 @@ export default function SidebarNav({
     workspaceId,
     activeAgentName,
     onChangeAgentName,
-    marketResearchStatus,
-    cfoStatus,
-    vcSimulatorStatus,
-    isIdeaLocked,
-    hasProductArchitecture,
-    hasUIUXDesign,
+    market_research,
+    financial_model,
+    vc_analysis,
+    product_architecture,
+    ui_ux_design,
     isResearchValidated,
     isCFOValidated,
     isVCValidated,
     isArchitectValidated,
     isUIUXValidated,
-    isBusy
+    isBusy,
+    currentPhase
 }: SidebarNavProps) {
     const router = useRouter();
+    const searchParams = useSearchParams();
+    const activeAgentParam = searchParams.get('agent');
+    
+    // Determine active name: if param exists, use it. If not, default to "Home".
+    const currentActiveName = activeAgentParam || "Home";
     
     const getGateStatus = (agentId: string) => {
         // RULE 0: Home and Archives are always accessible
@@ -78,39 +83,51 @@ export default function SidebarNav({
         // RULE 1: RESEARCH is always unlocked
         if (agentId === "market_research") return { isLocked: false, message: "" };
 
-        // RULE 2: CFO requires Research Validation
+        // RULE 2: CFO requires Research Data
         if (agentId === "cfo") {
-            if (!isResearchValidated) return { isLocked: true, message: "Awaiting Research Acceptance" };
+            const hasData = !!market_research;
+            const isPhaseReached = currentPhase === "CFO" || currentPhase === "VC" || currentPhase === "ARCHITECT" || currentPhase === "UI/UX" || currentPhase === "BUILDER" || currentPhase === "COMPLETED";
+            if (!hasData && !isResearchValidated && !isPhaseReached) return { isLocked: true, message: "Awaiting Research Acceptance" };
             return { isLocked: false, message: "" };
         }
 
-        // RULE 3: VC Simulator requires CFO Validation
+        // RULE 3: VC Simulator requires Financial Data
         if (agentId === "vc_simulator") {
-            if (!isCFOValidated) return { isLocked: true, message: "Awaiting Financial Acceptance" };
+            const hasData = !!financial_model;
+            const isPhaseReached = currentPhase === "VC" || currentPhase === "ARCHITECT" || currentPhase === "UI/UX" || currentPhase === "BUILDER" || currentPhase === "COMPLETED";
+            if (!hasData && !isCFOValidated && !isPhaseReached) return { isLocked: true, message: "Awaiting Financial Acceptance" };
             return { isLocked: false, message: "" };
         }
 
-        // RULE 4: Architect requires VC Validation
+        // RULE 4: Architect requires VC Analysis Data
         if (agentId === "architect") {
-            if (!isVCValidated) return { isLocked: true, message: "Awaiting VC Strategic Review" };
+            const hasData = !!vc_analysis;
+            const isPhaseReached = currentPhase === "ARCHITECT" || currentPhase === "UI/UX" || currentPhase === "BUILDER" || currentPhase === "COMPLETED";
+            if (!hasData && !isVCValidated && !isPhaseReached) return { isLocked: true, message: "Awaiting VC Strategic Review" };
             return { isLocked: false, message: "" };
         }
         
-        // RULE 5: UI/UX requires Architect Validation
+        // RULE 5: UI/UX requires Architect Data
         if (agentId === "ui_ux") {
-            if (!isArchitectValidated) return { isLocked: true, message: "Awaiting Blueprint Finalization" };
+            const hasData = !!product_architecture;
+            const isPhaseReached = currentPhase === "UI/UX" || currentPhase === "BUILDER" || currentPhase === "COMPLETED";
+            if (!hasData && !isArchitectValidated && !isPhaseReached) return { isLocked: true, message: "Awaiting Blueprint Finalization" };
             return { isLocked: false, message: "" };
         }
         
-        // RULE 6: BUILDER requires UI/UX Validation
+        // RULE 6: BUILDER requires UI/UX Design Data
         if (agentId === "builder") {
-            if (!isUIUXValidated) return { isLocked: true, message: "Awaiting UI Design Sign-off" };
+            const hasData = !!ui_ux_design;
+            const isPhaseReached = currentPhase === "BUILDER" || currentPhase === "COMPLETED";
+            if (!hasData && !isUIUXValidated && !isPhaseReached) return { isLocked: true, message: "Awaiting UI Design Sign-off" };
             return { isLocked: false, message: "" };
         }
 
-        // RULE 7: Visualizer requires UI/UX Validation (same as builder)
+        // RULE 7: Visualizer requires UI/UX Design Data (same as builder)
         if (agentId === "visualizer") {
-            if (!isUIUXValidated) return { isLocked: true, message: "Awaiting UI Design Sign-off" };
+            const hasData = !!ui_ux_design;
+            const isPhaseReached = currentPhase === "BUILDER" || currentPhase === "COMPLETED";
+            if (!hasData && !isUIUXValidated && !isPhaseReached) return { isLocked: true, message: "Awaiting UI Design Sign-off" };
             return { isLocked: false, message: "" };
         }
 
@@ -119,8 +136,8 @@ export default function SidebarNav({
 
     // DEBUG: Force-log every critical state change
     useEffect(() => {
-        console.log(`[SIDEBAR] ws: ${workspaceId} | lock: ${isIdeaLocked} | arch: ${hasProductArchitecture} | ux: ${hasUIUXDesign} | agent: ${activeAgentName}`);
-    }, [workspaceId, isIdeaLocked, hasProductArchitecture, hasUIUXDesign, activeAgentName]);
+        console.log(`[SIDEBAR] ws: ${workspaceId} | market: ${!!market_research} | arch: ${!!product_architecture} | ux: ${!!ui_ux_design} | agent: ${activeAgentName}`);
+    }, [workspaceId, market_research, product_architecture, ui_ux_design, activeAgentName]);
 
     return (
         <aside className="fixed left-0 top-0 w-[46px] bg-[#030303]/80 border-r border-white/5 backdrop-blur-xl flex flex-col items-center py-4 z-40 h-full shrink-0">
@@ -144,11 +161,12 @@ export default function SidebarNav({
                 {AGENTS.map((agent) => {
                     const gate = getGateStatus(agent.id);
                     const isLocked = gate.isLocked;
-                    const isActive = activeAgentName === agent.name;
                     
-                    // SPECIAL GLOW RULE: Only Market Research glows if the idea isn't locked yet.
-                    // Subsequent phases only glow when they are actually the active, authorized flow.
-                    const shouldGlow = isActive && (isIdeaLocked || agent.id === 'market_research');
+                    // Sync with URL parameter
+                    const isActive = currentActiveName === agent.name;
+                    
+                    // High-fidelity active state rules
+                    const shouldGlow = isActive;
 
                     return (
                         <div key={agent.id} className="relative group">
@@ -177,9 +195,9 @@ export default function SidebarNav({
                                 className={cn(
                                     "size-8 rounded-lg flex items-center justify-center transition-all duration-300 relative",
                                     isActive 
-                                        ? "bg-primary-brand/10 text-primary-brand border border-primary-brand/30" 
-                                        : "text-slate-500 hover:text-white hover:bg-white/[0.03] hover:border-white/10 border border-transparent",
-                                    isActive && shouldGlow && "shadow-[0_0_20px_rgba(99,102,241,0.2)]",
+                                        ? "bg-primary-brand/20 text-primary-brand border border-primary-brand/50 opacity-100" 
+                                        : "text-slate-500 hover:text-white hover:bg-white/[0.03] hover:border-white/10 border border-transparent opacity-60",
+                                    isActive && "shadow-[0_0_20px_rgba(0,112,243,0.4)]",
                                     isLocked && "opacity-20 pointer-events-none"
                                 )}
                             >

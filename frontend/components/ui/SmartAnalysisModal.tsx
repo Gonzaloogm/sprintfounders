@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { X, FileText, Info, BarChart3, Printer, Download, Sparkles, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import ReactMarkdown from "react-markdown";
 
 interface SmartAnalysisModalProps {
     isOpen: boolean;
@@ -45,39 +46,6 @@ export default function SmartAnalysisModal({
     const [showTechnical, setShowTechnical] = useState(false);
 
     if (!isOpen) return null;
-
-    // Helper to render content with potential subheaders
-    const renderFormattedContent = (text: string) => {
-        const sections = text.split('\n\n');
-        return sections.map((section, idx) => {
-            if (section.startsWith('### ')) {
-                return (
-                    <h4 key={idx} className="text-white font-black text-sm uppercase tracking-widest mt-8 mb-4 flex items-center gap-2">
-                        <div className="w-1 h-4 bg-primary rounded-full" />
-                        {section.replace('### ', '')}
-                    </h4>
-                );
-            }
-            if (section.startsWith('- ')) {
-                const items = section.split('\n');
-                return (
-                    <ul key={idx} className="space-y-3 my-4">
-                        {items.map((item, i) => (
-                            <li key={i} className="flex gap-3 text-slate-300 text-sm leading-relaxed">
-                                <span className="text-primary mt-1">•</span>
-                                {item.replace('- ', '')}
-                            </li>
-                        ))}
-                    </ul>
-                );
-            }
-            return (
-                <p key={idx} className="text-slate-300 text-base leading-relaxed mb-4 font-medium">
-                    {section}
-                </p>
-            );
-        });
-    };
 
     return (
         <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 md:p-8">
@@ -169,8 +137,17 @@ export default function SmartAnalysisModal({
                         </div>
                     ) : (
                         <div className="max-w-4xl mx-auto animate-in fade-in duration-500">
-                            <div className="prose prose-invert prose-slate max-w-none">
-                                {renderFormattedContent(content)}
+                            <div className="prose prose-invert prose-slate max-w-none prose-headings:text-white prose-headings:font-black prose-headings:uppercase prose-headings:tracking-widest prose-p:text-slate-300 prose-p:leading-relaxed prose-li:text-slate-300">
+                                <ReactMarkdown
+                                    components={{
+                                        h3: ({...props}) => <h3 className="text-xl mt-8 mb-4 border-l-2 border-primary-brand pl-4" {...props} />,
+                                        h4: ({...props}) => <h4 className="text-lg mt-6 mb-3 text-primary-brand/80" {...props} />,
+                                        ul: ({...props}) => <ul className="space-y-2 my-4 list-disc pl-5" {...props} />,
+                                        li: ({...props}) => <li className="pl-2" {...props} />,
+                                    }}
+                                >
+                                    {content}
+                                </ReactMarkdown>
                             </div>
                         </div>
                     )}

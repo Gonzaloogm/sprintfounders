@@ -4,6 +4,7 @@ import { AlertTriangle, ShieldCheck, Lock, Gavel, RefreshCw, Lightbulb, X, Trend
 import SmartAnalysisModal from "@/components/ui/SmartAnalysisModal";
 import { cn } from "@/lib/utils";
 import EmptyAgentState from "./EmptyAgentState";
+import ReactMarkdown from "react-markdown";
 
 interface VCAnalysis {
     vc_score: number;
@@ -27,7 +28,7 @@ interface VCViewProps {
     onRunVCPivot?: () => void;
     onStop: () => void;
     onLockIdea: () => void;
-    onStrategicPivot?: () => void;
+    onGlobalPivot?: () => void;
     hasProceeded?: boolean;
     onSelectAgent?: (name: string) => void;
 }
@@ -50,7 +51,7 @@ export default function VCView({
     onRunVCPivot, 
     onStop,
     onLockIdea,
-    onStrategicPivot,
+    onGlobalPivot,
     hasProceeded,
     onSelectAgent
 }: VCViewProps) {
@@ -115,17 +116,23 @@ export default function VCView({
             <div className="flex justify-center mb-6">
                 <span className={cn(
                     "text-[10px] font-black px-5 py-2 rounded-full border uppercase tracking-[0.2em] font-data flex items-center gap-2.5",
-                    isDataMissing ? "text-amber-400 bg-amber-500/10 border-amber-500/20" : "text-emerald-400 bg-emerald-500/10 border-emerald-500/20"
+                    isDataMissing ? "text-amber-400 bg-amber-500/10 border-amber-500/20" : 
+                    isIdeaLocked ? "text-emerald-400 bg-emerald-500/10 border-emerald-500/20" : "text-blue-400 bg-blue-500/10 border-blue-500/20"
                 )}>
                     {isDataMissing ? (
                         <>
                             <Activity className="size-3.5" />
-                            Simulating Market Resistance
+                            Venture Protocol in Motion
                         </>
-                    ) : (
+                    ) : isIdeaLocked ? (
                         <>
                             <CheckCircle className="size-3.5" />
                             Investment Thesis Validated • Idea Locked
+                        </>
+                    ) : (
+                        <>
+                            <ShieldCheck className="size-3.5" />
+                            Strategic Analysis Complete • Review Pending
                         </>
                     )}
                 </span>
@@ -223,72 +230,54 @@ export default function VCView({
                             <DoorOpen className="size-3 text-emerald-500" />
                             Exit Strategy
                         </h4>
-                        <p className="text-[11px] text-white/50 leading-relaxed">{data.exit_strategy_scenarios || "Simulation pending."}</p>
+                        <div className="text-[11px] text-white/50 leading-relaxed">
+                            {typeof data.exit_strategy_scenarios === 'string' ? (
+                                <ReactMarkdown>{data.exit_strategy_scenarios || "Simulation pending."}</ReactMarkdown>
+                            ) : data.exit_strategy_scenarios ? (
+                                <pre className="whitespace-pre-wrap">{JSON.stringify(data.exit_strategy_scenarios, null, 2)}</pre>
+                            ) : "Simulation pending."}
+                        </div>
                     </Card>
                     <Card className="bg-[#030303]/40 border border-white/5 rounded-2xl p-5 hover:border-white/10 transition-all group font-sans">
                         <h4 className="text-[9px] font-black text-white/30 uppercase tracking-[0.2em] mb-3 flex items-center gap-2">
                             <Handshake className="size-3 text-blue-500" />
                             Syndication Potential
                         </h4>
-                        <p className="text-[11px] text-white/50 leading-relaxed">{data.syndication_potential || "Simulation pending."}</p>
+                        <div className="text-[11px] text-white/50 leading-relaxed">
+                            {typeof data.syndication_potential === 'string' ? (
+                                <ReactMarkdown>{data.syndication_potential || "Simulation pending."}</ReactMarkdown>
+                            ) : data.syndication_potential ? (
+                                <pre className="whitespace-pre-wrap">{JSON.stringify(data.syndication_potential, null, 2)}</pre>
+                            ) : "Simulation pending."}
+                        </div>
                     </Card>
                     <Card className="bg-[#030303]/40 border border-white/5 rounded-2xl p-5 hover:border-white/10 transition-all group font-sans">
                         <h4 className="text-[9px] font-black text-white/30 uppercase tracking-[0.2em] mb-3 flex items-center gap-2">
                             <ShieldAlert className="size-3 text-rose-500" />
                             Diligence Risks
                         </h4>
-                        <p className="text-[11px] text-white/50 leading-relaxed">{data.due_diligence_risks || "Simulation pending."}</p>
+                        <div className="text-[11px] text-white/50 leading-relaxed">
+                            {typeof data.due_diligence_risks === 'string' ? (
+                                <ReactMarkdown>{data.due_diligence_risks || "Simulation pending."}</ReactMarkdown>
+                            ) : data.due_diligence_risks ? (
+                                <pre className="whitespace-pre-wrap">{JSON.stringify(data.due_diligence_risks, null, 2)}</pre>
+                            ) : "Simulation pending."}
+                        </div>
                     </Card>
                 </div>
             </div>
 
-            {/* Action Center */}
-            <div className="flex flex-col items-center justify-center pt-12 border-t border-white/5 mt-8 gap-8 font-sans">
-                {isIdeaLocked ? (
-                    <div className="w-full max-w-lg mx-auto space-y-6 text-center">
+            {/* Action Center - CLEANED UP (Redundant buttons removed) */}
+            <div className="flex flex-col items-center justify-center pt-8 border-t border-white/5 mt-8 gap-8 font-sans">
+                {isIdeaLocked && (
+                    <div className="w-full max-w-lg mx-auto text-center">
                         <span className="inline-flex text-[10px] font-black text-emerald-400 bg-emerald-500/10 px-6 py-2.5 rounded-full border border-emerald-500/20 items-center gap-3 uppercase tracking-[0.2em] font-data">
                             <CheckCircle className="size-4" />
                             Venture Thesis Locked
                         </span>
                     </div>
-                ) : hasProceeded && !isDataMissing ? (
-                    <button onClick={onRunVC} className="text-[10px] text-white/20 hover:text-white/60 transition-all flex items-center gap-2 group uppercase tracking-[0.2em] font-data">
-                        <RefreshCw className="size-3 group-hover:rotate-180 transition-transform duration-700" />
-                        Re-Roast Analysis
-                    </button>
-                ) : !isDataMissing ? (
-                    <div className="flex flex-col items-center gap-6 w-full max-w-lg">
-                        <button
-                            onClick={onLockIdea}
-                            className="w-full h-14 bg-emerald-600 hover:bg-emerald-500 text-white font-black rounded-xl shadow-xl transition-all flex items-center justify-center gap-3 text-[11px] uppercase tracking-[0.2em] font-data border border-emerald-400/30"
-                        >
-                            <Lock className="size-5" />
-                            Lock Idea & Proceed
-                        </button>
-                        <button
-                            onClick={() => setShowPivotModal(true)}
-                            className="w-full h-12 bg-white/5 border border-white/10 hover:bg-rose-500/20 text-white text-[10px] font-black rounded-xl transition-all uppercase tracking-[0.2em] font-data"
-                        >
-                            Initiate Strategic Pivot
-                        </button>
-                    </div>
-                ) : null}
+                )}
             </div>
-
-            {showPivotModal && (
-                <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 font-sans">
-                    <div className="absolute inset-0 bg-black/80 backdrop-blur-xl" onClick={() => setShowPivotModal(false)} />
-                    <div className="bg-[#030303] border border-rose-500/20 rounded-3xl p-8 max-w-md w-full relative z-10 text-center">
-                        <RefreshCw className="size-8 animate-spin-slow text-rose-500 mb-6 mx-auto" />
-                        <h3 className="text-xl font-display font-black text-white mb-2 uppercase tracking-tight">Strategic Pivot</h3>
-                        <p className="text-white/50 text-xs leading-relaxed mb-6 font-sans">Resetting state will unlock previous protocols.</p>
-                        <div className="flex gap-4">
-                            <button onClick={() => setShowPivotModal(false)} className="flex-1 h-12 bg-white/5 border border-white/10 text-white text-[10px] font-black rounded-xl uppercase tracking-widest">Abort</button>
-                            <button onClick={() => { setShowPivotModal(false); onStrategicPivot?.(); }} className="flex-1 h-12 bg-rose-600 text-white text-[10px] font-black rounded-xl uppercase tracking-widest">Confirm Pivot</button>
-                        </div>
-                    </div>
-                </div>
-            )}
         </div>
     );
 }
