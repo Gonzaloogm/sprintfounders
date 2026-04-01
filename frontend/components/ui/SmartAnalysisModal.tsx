@@ -11,8 +11,8 @@ interface SmartAnalysisModalProps {
     icon?: React.ReactNode;
     technicalData?: any;
     subtitle?: string;
-    // Actions for CFO/VC
-    showActions?: boolean;
+    // We keep these props in the interface if SprintBoard passes them, but we ignore them in render.
+    showActions?: boolean; 
     primaryActionLabel?: string;
     primaryActionIcon?: React.ReactNode;
     onLockIdea?: () => void;
@@ -32,18 +32,22 @@ export default function SmartAnalysisModal({
     icon,
     technicalData,
     subtitle,
-    showActions = false,
-    primaryActionLabel = "Lock Idea & Proceed",
-    primaryActionIcon = <Sparkles className="size-4 group-hover:rotate-12 transition-transform" />,
-    onLockIdea,
-    onStrategicPivot,
-    isIdeaLocked,
-    isCFO,
     isVC,
-    vcScore,
-    financialHealth
+    vcScore
 }: SmartAnalysisModalProps) {
     const [showTechnical, setShowTechnical] = useState(false);
+    const [copied, setCopied] = useState(false);
+
+    const handleCopy = async () => {
+        const textToCopy = showTechnical ? JSON.stringify(technicalData, null, 2) : content;
+        try {
+            await navigator.clipboard.writeText(textToCopy);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+        } catch (err) {
+            console.error("Failed to copy:", err);
+        }
+    };
 
     if (!isOpen) return null;
 
@@ -101,11 +105,19 @@ export default function SmartAnalysisModal({
                         
                         <div className="h-8 w-px bg-white/5 mx-2" />
                         
-                        <button className="p-2.5 bg-white/5 border border-white/5 hover:bg-white/10 rounded-xl text-slate-400 hover:text-white transition-all shadow-xl inner-glow" title="Print Analysis">
-                            <Printer className="size-5" />
-                        </button>
-                        <button className="p-2.5 bg-white/5 border border-white/5 hover:bg-white/10 rounded-xl text-slate-400 hover:text-white transition-all shadow-xl inner-glow" title="Download PDF">
-                            <Download className="size-5" />
+                        {/* Copy Content Button */}
+                        <button 
+                            onClick={handleCopy}
+                            className={cn(
+                                "p-2.5 border rounded-xl transition-all shadow-xl inner-glow flex items-center gap-2",
+                                copied 
+                                    ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400" 
+                                    : "bg-white/5 border-white/5 hover:bg-white/10 text-slate-400 hover:text-white"
+                            )} 
+                            title="Copy to Clipboard"
+                        >
+                            {copied ? <Sparkles className="size-4" /> : <FileText className="size-4" />}
+                            <span className="text-[10px] font-bold uppercase tracking-widest">{copied ? "Copied!" : "Copy Text"}</span>
                         </button>
                         
                         <button 
@@ -153,41 +165,20 @@ export default function SmartAnalysisModal({
                     )}
                 </div>
 
-                {/* Footer: Integrated Decision Matrix */}
-                <div className="px-10 py-8 border-t border-white/5 flex items-center justify-between bg-white/5 shrink-0 backdrop-blur-md">
+                {/* Footer: Simple Acknowledgment */}
+                <div className="px-10 py-6 border-t border-white/5 flex items-center justify-between bg-[#0a0a0c] shrink-0 backdrop-blur-md">
                     <div className="flex items-center gap-4 text-slate-500 italic text-sm font-medium">
                         <Info className="size-4" />
-                        {showActions ? "Critical decision-making window active." : "Report generated via LangChain Pipeline."}
+                        Read-only detailed view. Data is securely immutated.
                     </div>
 
                     <div className="flex items-center gap-4">
-                        {showActions && !isIdeaLocked && (
-                            <>
-                                <button
-                                    onClick={onStrategicPivot}
-                                    className="px-8 py-3 bg-red-600/10 hover:bg-red-600 text-white rounded-xl text-xs font-black uppercase tracking-widest transition-all flex items-center gap-2 group active:scale-[0.98] border border-red-500/20 shadow-none inner-glow"
-                                >
-                                    <AlertTriangle className="size-4 group-hover:animate-pulse" />
-                                    Strategic Pivot
-                                </button>
-                                <button
-                                    onClick={onLockIdea}
-                                    className="px-10 py-3 bg-primary-brand hover:bg-indigo-600 text-white rounded-xl text-xs font-black uppercase tracking-widest transition-all flex items-center gap-2 group border border-white/10 shadow-[0_0_20px_rgba(99,102,241,0.3)] inner-glow"
-                                >
-                                    {primaryActionIcon}
-                                    {primaryActionLabel}
-                                </button>
-                            </>
-                        )}
-                        
-                        {(isIdeaLocked || !showActions) && (
-                            <button 
-                                onClick={onClose}
-                                className="px-12 py-3 bg-white/5 hover:bg-white/10 text-white border border-white/10 rounded-2xl text-xs font-black uppercase tracking-widest transition-all inner-glow"
-                            >
-                                Dismiss Report
-                            </button>
-                        )}
+                        <button 
+                            onClick={onClose}
+                            className="px-12 py-3 bg-white/[0.03] hover:bg-white/[0.08] text-white border border-white/10 rounded-xl text-xs font-black uppercase tracking-widest transition-all shadow-none"
+                        >
+                            Cerrar / Entendido
+                        </button>
                     </div>
                 </div>
             </div>

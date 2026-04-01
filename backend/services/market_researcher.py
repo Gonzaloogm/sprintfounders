@@ -116,33 +116,31 @@ _SYSTEM_PROMPT = (
 
 # ─── Agent function ───────────────────────────────────────────────────────────
 
+import asyncio
+
 async def run_market_research(raw_idea: str) -> MarketResearchResult:
     """
     Analyse a raw startup idea and return a structured market research report.
-
-    Args:
-        raw_idea: A plain-text description of the startup idea to evaluate.
-
-    Returns:
-        A fully validated :class:`MarketResearchResult` instance.
-
-    Raises:
-        ValueError: If the API returns an empty response.
-        pydantic.ValidationError: If Gemini returns schema-incompatible JSON.
     """
     api_key = os.getenv("GEMINI_API_KEY")
     client = genai.Client(api_key=api_key)
 
-    response = await client.aio.models.generate_content(
-        model="gemini-2.5-flash",
-        contents=raw_idea,
-        config={
-            "system_instruction": _SYSTEM_PROMPT,
-            "response_mime_type": "application/json",
-            "response_json_schema": MarketResearchResult.model_json_schema(),
-            "temperature": 0.1,
-        },
-    )
+    try:
+        response = await asyncio.wait_for(
+            client.aio.models.generate_content(
+                model="gemini-2.5-flash",
+                contents=raw_idea,
+                config={
+                    "system_instruction": _SYSTEM_PROMPT,
+                    "response_mime_type": "application/json",
+                    "response_json_schema": MarketResearchResult.model_json_schema(),
+                    "temperature": 0.1,
+                },
+            ),
+            timeout=120.0,
+        )
+    except asyncio.TimeoutError:
+        raise ValueError("Market Research Agent timed out after 120 seconds. Please retry.")
 
     if not response.text:
         raise ValueError(

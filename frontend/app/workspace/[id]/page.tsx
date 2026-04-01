@@ -117,7 +117,10 @@ export default function WorkspacePage() {
                 const hasIdea = data.raw_idea && data.raw_idea !== 'New Project' && data.raw_idea !== 'New Project Idea' && data.raw_idea.trim() !== '';
                 const missingResearch = !data.market_research || Object.keys(data.market_research).length === 0;
 
-                if (hasIdea && missingResearch) {
+                // If the user manually aborted, do NOT re-engage the polling loader
+                if (wasAbortedRef.current) {
+                    setIsResearching(false);
+                } else if (hasIdea && missingResearch) {
                     setIsResearching(true);
                     console.log('Backend is processing... Polling again in 3s');
                     timeoutId = setTimeout(checkStatus, 3000);
@@ -162,23 +165,43 @@ export default function WorkspacePage() {
     const vcPivotAbortControllerRef = React.useRef<AbortController | null>(null);
     const buildAbortControllerRef = React.useRef<AbortController | null>(null);
     const uiuxAbortControllerRef = React.useRef<AbortController | null>(null);
+    // Guard flag: prevents the polling loop from re-setting isResearching after a user abort
+    const wasAbortedRef = React.useRef<boolean>(false);
 
     const isSystemBusy = isResearching || isArchitecting || isCFOing || isUIUXing || isVCing || isBuilding || isWorkspaceBusy;
 
+    const [toastMessage, setToastMessage] = useState<string | null>(null);
+    const showToast = (message: string) => {
+        setToastMessage(message);
+        setTimeout(() => setToastMessage(null), 4000);
+    };
+
     // Universal stop: aborts whichever backend agent is currently running
     const handleAbortCurrentAgent = () => {
+        // Set abort guard FIRST to prevent polling loop from re-engaging
+        wasAbortedRef.current = true;
+        researchAbortControllerRef.current?.abort();
+        researchAbortControllerRef.current = null;
         architectAbortControllerRef.current?.abort();
+        architectAbortControllerRef.current = null;
         cfoAbortControllerRef.current?.abort();
+        cfoAbortControllerRef.current = null;
         vcAbortControllerRef.current?.abort();
+        vcAbortControllerRef.current = null;
         vcPivotAbortControllerRef.current?.abort();
+        vcPivotAbortControllerRef.current = null;
         buildAbortControllerRef.current?.abort();
+        buildAbortControllerRef.current = null;
         uiuxAbortControllerRef.current?.abort();
+        uiuxAbortControllerRef.current = null;
+        setIsResearching(false);
         setIsArchitecting(false);
         setIsCFOing(false);
         setIsUIUXing(false);
         setIsVCing(false);
         setIsBuilding(false);
         setIsWorkspaceBusy(false);
+        showToast("Protocol Interrupted - No changes applied");
     };
 
     /* handleCancelResearch is unused */
@@ -202,8 +225,12 @@ export default function WorkspacePage() {
             const data = await res.json();
             setWorkspace(data);
         } catch (error: any) {
-            console.error("UI/UX Agent failed:", error);
-            alert(`UI/UX Master failed: ${error.message || "Unknown error"}. Please ensure the database schema is up to date.`);
+            if (error.name === 'AbortError') {
+                console.log("UI/UX Master cancelled by user.");
+            } else {
+                console.error("UI/UX Agent failed:", error);
+                alert(`UI/UX Master failed: ${error.message || "Unknown error"}. Please ensure the database schema is up to date.`);
+            }
         } finally {
             setIsUIUXing(false);
             setIsWorkspaceBusy(false);
@@ -375,6 +402,8 @@ export default function WorkspacePage() {
 
     // HITL Phase 1: Run Market Research only
     const handleRunResearch = async (idea: string): Promise<void> => {
+        // Reset abort guard so polling can engage normally on a fresh run
+        wasAbortedRef.current = false;
         setIsResearching(true);
         researchAbortControllerRef.current = new AbortController();
         try {
@@ -421,6 +450,7 @@ export default function WorkspacePage() {
 
     // HITL Phase 2: User approved viability → run Product Architect
     const handleRunArchitect = async () => {
+        wasAbortedRef.current = false;
         setIsArchitecting(true);
         setActiveAgentName("Architect"); // Instantly swap UI view
         sessionStorage.setItem(`isArchitecting_${id}`, "true"); // Persist hydration flag
@@ -468,6 +498,7 @@ export default function WorkspacePage() {
 
     // HITL Phase 3: Run Virtual CFO
     const handleRunCFO = async () => {
+        wasAbortedRef.current = false;
         setIsCFOing(true);
         setIsWorkspaceBusy(true);
         setActiveAgentName("CFO");
@@ -504,6 +535,7 @@ export default function WorkspacePage() {
 
     // HITL Phase 4: Run VC Simulator
     const handleRunVC = async () => {
+        wasAbortedRef.current = false;
         setIsVCing(true);
         setIsWorkspaceBusy(true);
         setActiveAgentName("VC Simulator");
@@ -969,7 +1001,15 @@ export default function WorkspacePage() {
                     </footer>
                 </div>
 
-                {/* Terminal removed from global scope */}
+                {/* Global Toast Notification for Aborts */}
+                {toastMessage && (
+                    <div className="fixed bottom-32 left-1/2 -translate-x-1/2 z-[9999] animate-in fade-in slide-in-from-bottom-5 duration-300">
+                        <div className="px-6 py-4 bg-zinc-900 border border-red-500/50 rounded-xl shadow-[0_0_30px_rgba(239,68,68,0.15)] flex items-center gap-3">
+                            <div className="size-2 rounded-full bg-red-500 animate-pulse" />
+                            <span className="text-white font-black text-sm tracking-wide">{toastMessage}</span>
+                        </div>
+                    </div>
+                )}
             </div>
         </div>
     );

@@ -88,6 +88,8 @@ _SYSTEM_PROMPT = (
 
 # ─── Agent Function ───────────────────────────────────────────────────────────
 
+import asyncio
+
 async def run_cfo(raw_idea: str, market_research: dict) -> FinancialModel:
     """
     Analyze a raw idea and market research to define the financial model.
@@ -100,16 +102,22 @@ async def run_cfo(raw_idea: str, market_research: dict) -> FinancialModel:
         f"Market Research:\n{json.dumps(market_research, indent=2)}\n"
     )
 
-    response = await client.aio.models.generate_content(
-        model="gemini-2.5-flash",
-        contents=context,
-        config={
-            "system_instruction": _SYSTEM_PROMPT,
-            "response_mime_type": "application/json",
-            "response_json_schema": FinancialModel.model_json_schema(),
-            "temperature": 0.1,
-        },
-    )
+    try:
+        response = await asyncio.wait_for(
+            client.aio.models.generate_content(
+                model="gemini-2.5-flash",
+                contents=context,
+                config={
+                    "system_instruction": _SYSTEM_PROMPT,
+                    "response_mime_type": "application/json",
+                    "response_json_schema": FinancialModel.model_json_schema(),
+                    "temperature": 0.1,
+                },
+            ),
+            timeout=120.0,
+        )
+    except asyncio.TimeoutError:
+        raise ValueError("CFO Agent timed out after 120 seconds. Please retry.")
 
     if not response.text:
         raise ValueError("Gemini returned an empty response for CFO agent.")

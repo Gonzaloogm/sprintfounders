@@ -73,40 +73,52 @@ async def delete_workspace(workspace_id: str, db: AsyncSession = Depends(get_db)
 
 @router.post("/workspaces/{workspace_id}/research", response_model=WorkspaceOut)
 async def run_research_endpoint(workspace_id: str, payload: ResearchInput, db: AsyncSession = Depends(get_db)):
-    normalized_id = workspace_id.replace('-', '')
-    db_obj = await WorkspaceService.get_by_id(db, normalized_id)
-    if not db_obj:
-        raise HTTPException(status_code=404, detail="Workspace not found")
-    
-    # Update raw_idea if provided in payload
-    if payload.raw_idea and payload.raw_idea.strip() != "":
-        db_obj.raw_idea = payload.raw_idea.strip()
-    
-    if not db_obj.raw_idea or db_obj.raw_idea.strip() == "":
-        raise HTTPException(status_code=400, detail="Project idea (raw_idea) is required to start research")
-    
-    # Update active_agent and current_phase for tracking
-    db_obj.active_agent = "Market Research"
-    db_obj.current_phase = "RESEARCH"
-    
-    result = await run_market_research(db_obj.raw_idea)
-    market_data = result.model_dump()
-    
-    # Calculate viability
-    total_score = market_data["pain_score"] + market_data["saturation_score"] + \
-                  market_data["technical_score"] + market_data["monetization_score"]
-    market_data["viability_score"] = total_score
-    market_data["viability_level"] = "High" if total_score > 75 else ("Moderate" if total_score >= 40 else "Low")
-    
-    db_obj.market_research = market_data
-    db_obj.current_phase = "RESEARCH" 
-    
-    # Automatic Sync Trigger
-    await WorkspaceService.save_version(db, db_obj, rationale="Market Research Protocol Completed")
-    
-    await db.commit()
-    await db.refresh(db_obj)
-    return db_obj
+    try:
+        normalized_id = workspace_id.replace('-', '')
+        db_obj = await WorkspaceService.get_by_id(db, normalized_id)
+        if not db_obj:
+            raise HTTPException(status_code=404, detail="Workspace not found")
+        
+        # Update raw_idea if provided in payload
+        if payload.raw_idea and payload.raw_idea.strip() != "":
+            db_obj.raw_idea = payload.raw_idea.strip()
+        
+        if not db_obj.raw_idea or db_obj.raw_idea.strip() == "":
+            raise HTTPException(status_code=400, detail="Project idea (raw_idea) is required to start research")
+        
+        # Update active_agent and current_phase for tracking
+        db_obj.active_agent = "Market Research"
+        db_obj.current_phase = "RESEARCH"
+        
+        result = await run_market_research(db_obj.raw_idea)
+        market_data = result.model_dump()
+        
+        # Calculate viability
+        total_score = market_data["pain_score"] + market_data["saturation_score"] + \
+                      market_data["technical_score"] + market_data["monetization_score"]
+        market_data["viability_score"] = total_score
+        market_data["viability_level"] = "High" if total_score > 75 else ("Moderate" if total_score >= 40 else "Low")
+        
+        db_obj.market_research = market_data
+        db_obj.current_phase = "RESEARCH" 
+        
+        # Automatic Sync Trigger
+        await WorkspaceService.save_version(db, db_obj, rationale="Market Research Protocol Completed")
+        
+        await db.commit()
+        await db.refresh(db_obj)
+        return db_obj
+    except asyncio.CancelledError:
+        await db.rollback()
+        raise
+    except Exception as exc:
+        await db.rollback()
+        db_obj.active_agent = None
+        try:
+            await db.commit()
+        except Exception:
+            pass
+        raise HTTPException(status_code=500, detail=f"Market Research failed: {str(exc)}")
 
 @router.post("/workspaces/{workspace_id}/auto-pivot", response_model=PivotSuggestion)
 async def auto_pivot_endpoint(workspace_id: str, db: AsyncSession = Depends(get_db)):
@@ -149,110 +161,148 @@ async def save_workspace_version(workspace_id: str, db: AsyncSession = Depends(g
 
 @router.post("/workspaces/{workspace_id}/architect", response_model=WorkspaceOut)
 async def run_architect_endpoint(workspace_id: str, db: AsyncSession = Depends(get_db)):
-    normalized_id = workspace_id.replace('-', '')
-    db_obj = await WorkspaceService.get_by_id(db, normalized_id)
-    if not db_obj:
-        raise HTTPException(status_code=404, detail="Workspace not found")
-    
-    if not db_obj.market_research or not db_obj.vc_analysis:
-        raise HTTPException(status_code=400, detail="Market Research and VC Analysis required before Architect phase")
+    try:
+        normalized_id = workspace_id.replace('-', '')
+        db_obj = await WorkspaceService.get_by_id(db, normalized_id)
+        if not db_obj:
+            raise HTTPException(status_code=404, detail="Workspace not found")
         
-    result = await run_product_architect(db_obj.raw_idea, db_obj.market_research, db_obj.vc_analysis)
-    db_obj.product_architecture = result.model_dump()
-    db_obj.current_phase = "UI/UX"
-    await db.commit()
-    await db.refresh(db_obj)
-    return db_obj
+        if not db_obj.market_research or not db_obj.vc_analysis:
+            raise HTTPException(status_code=400, detail="Market Research and VC Analysis required before Architect phase")
+            
+        result = await run_product_architect(db_obj.raw_idea, db_obj.market_research, db_obj.vc_analysis)
+        db_obj.product_architecture = result.model_dump()
+        db_obj.current_phase = "UI/UX"
+        await db.commit()
+        await db.refresh(db_obj)
+        return db_obj
+    except asyncio.CancelledError:
+        await db.rollback()
+        raise
+    except Exception as exc:
+        await db.rollback()
+        try:
+            await db.commit()
+        except Exception:
+            pass
+        raise HTTPException(status_code=500, detail=f"Architect Agent failed: {str(exc)}")
 
 @router.post("/workspaces/{workspace_id}/cfo", response_model=WorkspaceOut)
 async def run_cfo_endpoint(workspace_id: str, db: AsyncSession = Depends(get_db)):
-    normalized_id = workspace_id.replace('-', '')
-    db_obj = await WorkspaceService.get_by_id(db, normalized_id)
-    if not db_obj:
-        raise HTTPException(status_code=404, detail="Workspace not found")
-    
-    if not db_obj.market_research:
-        raise HTTPException(status_code=400, detail="Market Research required before CFO phase")
+    try:
+        normalized_id = workspace_id.replace('-', '')
+        db_obj = await WorkspaceService.get_by_id(db, normalized_id)
+        if not db_obj:
+            raise HTTPException(status_code=404, detail="Workspace not found")
         
-    result = await run_cfo(db_obj.raw_idea, db_obj.market_research)
-    db_obj.financial_model = result.model_dump()
-    db_obj.current_phase = "VC"
-    
-    # Automatic Sync Trigger
-    await WorkspaceService.save_version(db, db_obj, rationale="CFO Audit Protocol Completed")
-    
-    await db.commit()
-    await db.refresh(db_obj)
-    return db_obj
+        if not db_obj.market_research:
+            raise HTTPException(status_code=400, detail="Market Research required before CFO phase")
+            
+        result = await run_cfo(db_obj.raw_idea, db_obj.market_research)
+        db_obj.financial_model = result.model_dump()
+        db_obj.current_phase = "VC"
+        
+        # Automatic Sync Trigger
+        await WorkspaceService.save_version(db, db_obj, rationale="CFO Audit Protocol Completed")
+        
+        await db.commit()
+        await db.refresh(db_obj)
+        return db_obj
+    except asyncio.CancelledError:
+        await db.rollback()
+        raise
+    except Exception as exc:
+        await db.rollback()
+        try:
+            await db.commit()
+        except Exception:
+            pass
+        raise HTTPException(status_code=500, detail=f"CFO Agent failed: {str(exc)}")
 
 @router.post("/workspaces/{workspace_id}/vc", response_model=WorkspaceOut)
 async def run_vc_endpoint(workspace_id: str, db: AsyncSession = Depends(get_db)):
-    normalized_id = workspace_id.replace('-', '')
-    db_obj = await WorkspaceService.get_by_id(db, normalized_id)
-    if not db_obj:
-        raise HTTPException(status_code=404, detail="Workspace not found")
-    
-    if not db_obj.market_research or not db_obj.financial_model:
-        raise HTTPException(status_code=400, detail="Market Research and Financial Model required before VC phase")
+    try:
+        normalized_id = workspace_id.replace('-', '')
+        db_obj = await WorkspaceService.get_by_id(db, normalized_id)
+        if not db_obj:
+            raise HTTPException(status_code=404, detail="Workspace not found")
         
-    # run_vc is synchronous, use to_thread
-    result = await asyncio.to_thread(run_vc, db_obj.raw_idea, db_obj.market_research, db_obj.financial_model)
-    db_obj.vc_analysis = result # already a dict
-    db_obj.current_phase = "ARCHITECT"
-    await db.commit()
-    await db.refresh(db_obj)
-    return db_obj
+        if not db_obj.market_research or not db_obj.financial_model:
+            raise HTTPException(status_code=400, detail="Market Research and Financial Model required before VC phase")
+            
+        # run_vc is synchronous, use to_thread
+        result = await asyncio.to_thread(run_vc, db_obj.raw_idea, db_obj.market_research, db_obj.financial_model)
+        db_obj.vc_analysis = result # already a dict
+        db_obj.current_phase = "ARCHITECT"
+        await db.commit()
+        await db.refresh(db_obj)
+        return db_obj
+    except asyncio.CancelledError:
+        await db.rollback()
+        raise
 
 @router.post("/workspaces/{workspace_id}/vc-pivot", response_model=WorkspaceOut)
 async def run_vc_pivot_endpoint(workspace_id: str, db: AsyncSession = Depends(get_db)):
-    normalized_id = workspace_id.replace('-', '')
-    db_obj = await WorkspaceService.get_by_id(db, normalized_id)
-    if not db_obj:
-        raise HTTPException(status_code=404, detail="Workspace not found")
-    
-    if not db_obj.market_research or not db_obj.vc_analysis:
-        raise HTTPException(status_code=400, detail="Market Research and VC Analysis required before Pivot")
+    try:
+        normalized_id = workspace_id.replace('-', '')
+        db_obj = await WorkspaceService.get_by_id(db, normalized_id)
+        if not db_obj:
+            raise HTTPException(status_code=404, detail="Workspace not found")
         
-    result = await run_vc_pivot(db_obj.raw_idea, db_obj.market_research, db_obj.vc_analysis)
-    db_obj.market_research = result # Overwrite with pivoted research
-    db_obj.current_phase = "RESEARCH" # Reset to research phase for the new idea
-    await db.commit()
-    await db.refresh(db_obj)
-    return db_obj
+        if not db_obj.market_research or not db_obj.vc_analysis:
+            raise HTTPException(status_code=400, detail="Market Research and VC Analysis required before Pivot")
+            
+        result = await run_vc_pivot(db_obj.raw_idea, db_obj.market_research, db_obj.vc_analysis)
+        db_obj.market_research = result # Overwrite with pivoted research
+        db_obj.current_phase = "RESEARCH" # Reset to research phase for the new idea
+        await db.commit()
+        await db.refresh(db_obj)
+        return db_obj
+    except asyncio.CancelledError:
+        await db.rollback()
+        raise
 
 @router.post("/workspaces/{workspace_id}/uiux", response_model=WorkspaceOut)
 async def run_uiux_endpoint(workspace_id: str, db: AsyncSession = Depends(get_db)):
-    normalized_id = workspace_id.replace('-', '')
-    db_obj = await WorkspaceService.get_by_id(db, normalized_id)
-    if not db_obj:
-        raise HTTPException(status_code=404, detail="Workspace not found")
-    
-    if not db_obj.product_architecture:
-        raise HTTPException(status_code=400, detail="Product Architecture required before UI/UX phase")
+    try:
+        normalized_id = workspace_id.replace('-', '')
+        db_obj = await WorkspaceService.get_by_id(db, normalized_id)
+        if not db_obj:
+            raise HTTPException(status_code=404, detail="Workspace not found")
         
-    result = await run_uiux_agent(db_obj.raw_idea, db_obj.market_research)
-    db_obj.ui_ux_design = result.model_dump()
-    db_obj.current_phase = "BUILDER"
-    await db.commit()
-    await db.refresh(db_obj)
-    return db_obj
+        if not db_obj.product_architecture:
+            raise HTTPException(status_code=400, detail="Product Architecture required before UI/UX phase")
+            
+        result = await run_uiux_agent(db_obj.raw_idea, db_obj.market_research)
+        db_obj.ui_ux_design = result.model_dump()
+        db_obj.current_phase = "BUILDER"
+        await db.commit()
+        await db.refresh(db_obj)
+        return db_obj
+    except asyncio.CancelledError:
+        await db.rollback()
+        raise
 
 @router.post("/workspaces/{workspace_id}/build", response_model=WorkspaceOut)
 async def run_build_endpoint(workspace_id: str, db: AsyncSession = Depends(get_db)):
-    normalized_id = workspace_id.replace('-', '')
-    db_obj = await WorkspaceService.get_by_id(db, normalized_id)
-    if not db_obj:
-        raise HTTPException(status_code=404, detail="Workspace not found")
-    
-    if not db_obj.ui_ux_design:
-        raise HTTPException(status_code=400, detail="UI/UX Design required before Build phase")
+    try:
+        normalized_id = workspace_id.replace('-', '')
+        db_obj = await WorkspaceService.get_by_id(db, normalized_id)
+        if not db_obj:
+            raise HTTPException(status_code=404, detail="Workspace not found")
         
-    result = await BuilderAgent.run_builder(normalized_id, db_obj.raw_idea, db_obj.product_architecture, db_obj.ui_ux_design)
-    db_obj.builder_data = result
-    db_obj.current_phase = "COMPLETED"
-    await db.commit()
-    await db.refresh(db_obj)
-    return db_obj
+        if not db_obj.ui_ux_design:
+            raise HTTPException(status_code=400, detail="UI/UX Design required before Build phase")
+            
+        result = await BuilderAgent.run_builder(normalized_id, db_obj.raw_idea, db_obj.product_architecture, db_obj.ui_ux_design)
+        db_obj.builder_data = result
+        db_obj.current_phase = "COMPLETED"
+        await db.commit()
+        await db.refresh(db_obj)
+        return db_obj
+    except asyncio.CancelledError:
+        await db.rollback()
+        raise
 
 @router.patch("/workspaces/{workspace_id}/reset-sprint", response_model=WorkspaceOut)
 async def reset_sprint_endpoint(workspace_id: str, db: AsyncSession = Depends(get_db)):
