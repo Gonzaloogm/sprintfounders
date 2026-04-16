@@ -60,6 +60,10 @@ async def startup_event():
     await auto_migrate_sqlite()
     print("Neural Tables Synchronized.")
 
+@app.get("/")
+async def root():
+    return {"status": "SprintFounders OS Online", "version": "2.0.0"}
+
 @app.get("/health")
 async def health_check():
     return {"status": "resilient", "version": "2.0.0", "timestamp": "uplink_online"}

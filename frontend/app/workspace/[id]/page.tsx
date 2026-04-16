@@ -209,6 +209,7 @@ export default function WorkspacePage() {
     const handleRunUIUX = async () => {
         setIsWorkspaceBusy(true);
         setIsUIUXing(true);
+        if (uiuxAbortControllerRef.current) uiuxAbortControllerRef.current.abort();
         uiuxAbortControllerRef.current = new AbortController();
 
         try {
@@ -405,6 +406,7 @@ export default function WorkspacePage() {
         // Reset abort guard so polling can engage normally on a fresh run
         wasAbortedRef.current = false;
         setIsResearching(true);
+        if (researchAbortControllerRef.current) researchAbortControllerRef.current.abort();
         researchAbortControllerRef.current = new AbortController();
         try {
             const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/research`, {
@@ -416,6 +418,8 @@ export default function WorkspacePage() {
             if (res.ok) {
                 const data = await res.json();
                 setWorkspace(data);
+                // System Hardening: Force immediate transition to CFO to prevent UI leaks
+                setActiveAgentName("CFO");
             } else {
                 const errorData = await res.json().catch(() => ({}));
                 const errorMessage = errorData.detail || `Market research failed: ${res.status}`;
@@ -465,7 +469,8 @@ export default function WorkspacePage() {
         } catch (error) {
             console.error("Failed to persist phase transition:", error);
         }
-
+        
+        if (architectAbortControllerRef.current) architectAbortControllerRef.current.abort();
         architectAbortControllerRef.current = new AbortController();
         try {
             const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/architect`, {
@@ -502,7 +507,8 @@ export default function WorkspacePage() {
         setIsCFOing(true);
         setIsWorkspaceBusy(true);
         setActiveAgentName("CFO");
-
+        
+        if (cfoAbortControllerRef.current) cfoAbortControllerRef.current.abort();
         cfoAbortControllerRef.current = new AbortController();
         try {
             const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/cfo`, {
@@ -539,7 +545,8 @@ export default function WorkspacePage() {
         setIsVCing(true);
         setIsWorkspaceBusy(true);
         setActiveAgentName("VC Simulator");
-
+        
+        if (vcAbortControllerRef.current) vcAbortControllerRef.current.abort();
         vcAbortControllerRef.current = new AbortController();
         try {
             const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/vc`, {
@@ -570,9 +577,9 @@ export default function WorkspacePage() {
 
     // HITL Phase 4b: VC-Driven Pivot
     const handleRunVCPivot = async () => {
-        setIsVCing(true);
         setIsWorkspaceBusy(true);
-
+        
+        if (vcPivotAbortControllerRef.current) vcPivotAbortControllerRef.current.abort();
         vcPivotAbortControllerRef.current = new AbortController();
         try {
             const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/vc-pivot`, {
@@ -620,7 +627,8 @@ export default function WorkspacePage() {
                 execution_logs: 'Provisioning E2B Cloud Sandbox and installing system dependencies...'
             }
         } : null);
-
+        
+        if (buildAbortControllerRef.current) buildAbortControllerRef.current.abort();
         buildAbortControllerRef.current = new AbortController();
         try {
             const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/build`, {
@@ -665,10 +673,13 @@ export default function WorkspacePage() {
             }
         } : null);
 
+        if (buildAbortControllerRef.current) buildAbortControllerRef.current.abort();
+        buildAbortControllerRef.current = new AbortController();
         try {
             const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/fix`, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" }
+                headers: { "Content-Type": "application/json" },
+                signal: buildAbortControllerRef.current.signal
             });
             if (res.ok) {
                 const data = await res.json();
@@ -678,7 +689,11 @@ export default function WorkspacePage() {
                 console.error("Debugger Fix failed:", errData.detail || "Unknown error");
             }
         } catch (error: any) {
-            console.error("Error running Debugger Fix:", error.message || error);
+            if (error.name === 'AbortError') {
+                console.log("Debugger Fix cancelled by user.");
+            } else {
+                console.error("Error running Debugger Fix:", error.message || error);
+            }
         } finally {
             setIsBuilding(false);
             setIsWorkspaceBusy(false);
@@ -772,20 +787,27 @@ export default function WorkspacePage() {
             }
         } : null);
 
+        if (buildAbortControllerRef.current) buildAbortControllerRef.current.abort();
+        buildAbortControllerRef.current = new AbortController();
         try {
             const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/build/iterate`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ user_prompt: prompt }),
+                signal: buildAbortControllerRef.current.signal
             });
-            const data = await res.json();
+            const data = await res.json().catch(() => ({}));
             if (res.ok) {
                 setWorkspace(data);
             } else {
                 console.error("Iteration failed:", data.detail);
             }
-        } catch (error) {
-            console.error("Error running iteration:", error);
+        } catch (error: any) {
+            if (error.name === 'AbortError') {
+                console.log("Iteration cancelled by user.");
+            } else {
+                console.error("Error running iteration:", error);
+            }
         } finally {
             setIsBuilding(false);
             setIsWorkspaceBusy(false);
@@ -805,19 +827,26 @@ export default function WorkspacePage() {
         setIsBuilding(true);
         setIsWorkspaceBusy(true);
 
+        if (buildAbortControllerRef.current) buildAbortControllerRef.current.abort();
+        buildAbortControllerRef.current = new AbortController();
         try {
             const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/build/next-phase`, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" }
+                headers: { "Content-Type": "application/json" },
+                signal: buildAbortControllerRef.current.signal
             });
-            const data = await res.json();
+            const data = await res.json().catch(() => ({}));
             if (res.ok) {
                 setWorkspace(data);
             } else {
                 console.error("Phased Build failed:", data.detail);
             }
-        } catch (error) {
-            console.error("Error executing next phase:", error);
+        } catch (error: any) {
+            if (error.name === 'AbortError') {
+                console.log("Phased Build cancelled by user.");
+            } else {
+                console.error("Error executing next phase:", error);
+            }
         } finally {
             setIsBuilding(false);
             setIsWorkspaceBusy(false);

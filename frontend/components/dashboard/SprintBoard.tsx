@@ -693,7 +693,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
 
     const renderMarketResearch = () => {
         if (!marketResearch) return (
-            <div className="flex-1 flex flex-col items-center justify-center p-20 space-y-6 animate-pulse bg-white/[0.01] rounded-3xl border border-white/5 m-6">
+            <div className="flex-1 flex flex-col items-center justify-center p-20 space-y-6 animate-pulse bg-zinc-950 rounded-3xl border border-zinc-800 m-6">
                 <div className="size-16 rounded-full border-2 border-primary-brand/20 border-t-primary-brand animate-spin" />
                 <div className="text-center space-y-2">
                     <h3 className="text-white/40 text-[10px] font-black uppercase tracking-[0.3em] font-data">Data Acquisition in Progress</h3>
@@ -707,7 +707,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
         return (
             <div className="grid grid-cols-1 md:grid-cols-12 gap-6 w-full p-6 container mx-auto auto-rows-min">
                 {/* 1. TOP ROW: PRIMARY METRICS (TAM/SAM/SOM & VIABILITY) */}
-                <Card className="md:col-span-8 obsidian-card bg-white/[0.03] border-white/[0.05] backdrop-blur-xl transition-all duration-700 min-h-[300px] flex flex-col group relative overflow-hidden shadow-[0_0_25px_rgba(59,130,246,0.1)] hover:border-blue-500/30">
+                <Card className="md:col-span-8 bg-zinc-950 border-zinc-800 transition-all duration-700 min-h-[300px] flex flex-col group relative overflow-hidden">
                     <div className="absolute top-0 right-0 p-10 opacity-5 -rotate-12 pointer-events-none group-hover:rotate-0 transition-transform duration-1000">
                         <TrendingUp className="size-40" />
                     </div>
@@ -723,7 +723,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                         </div>
                     </CardHeader>
                     <CardContent className="flex-1 flex flex-col pt-4">
-                        <div className="text-[14px] text-white/80 leading-relaxed font-mono drop-shadow-[0_0_10px_rgba(59,130,246,0.5)] mb-8 border-l-2 border-blue-500/40 pl-6 py-2 flex-1 bg-white/[0.01] rounded-r-xl tracking-tight">
+                        <div className="text-[14px] text-white/80 leading-relaxed font-mono mb-8 border-l-2 border-zinc-700 pl-6 py-2 flex-1 bg-white/[0.01] rounded-r-xl tracking-tight">
                             {marketResearch?.market_size_estimation?.summary || marketResearch?.market_size_estimation || "Synthesizing market velocity..."}
                         </div>
                         <div className="flex justify-end pr-2">
@@ -744,7 +744,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                 </Card>
 
                 {/* 2. VIABILITY SCORE (Hero Card) */}
-                <Card className="md:col-span-4 obsidian-card bg-white/[0.03] border-white/[0.05] backdrop-blur-xl transition-all duration-700 min-h-[300px] flex flex-col group relative overflow-hidden shadow-[0_0_30px_rgba(16,185,129,0.05)] md:border-l border-white/5">
+                <Card className="md:col-span-4 bg-zinc-950 border-zinc-800 transition-all duration-700 min-h-[300px] flex flex-col group relative overflow-hidden">
                     <CardHeader className="text-center pt-8">
                         <CardTitle className="text-[11px] font-black text-emerald-500/50 uppercase tracking-[0.4em] font-data mb-2">Neural Viability Index</CardTitle>
                     </CardHeader>
@@ -774,7 +774,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
 
                 {/* NEW ROW: STRATEGIC THESIS & ICP */}
                 {marketResearch?.strategic_thesis && (
-                    <Card className="md:col-span-12 obsidian-card bg-white/[0.03] border-white/[0.05] backdrop-blur-xl transition-all p-6 flex flex-col group relative overflow-hidden">
+                    <Card className="md:col-span-12 bg-zinc-950 border-zinc-800 transition-all p-6 flex flex-col group relative overflow-hidden">
                         <CardHeader className="pb-4">
                             <div className="flex items-center gap-3">
                                 <div className="size-10 rounded-xl bg-purple-500/10 flex items-center justify-center text-purple-400 border border-purple-500/20">
@@ -814,7 +814,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                 )}
 
                 {marketResearch?.icp && (
-                    <Card className="md:col-span-12 obsidian-card bg-white/[0.03] border-white/[0.05] backdrop-blur-xl transition-all p-6 flex flex-col group relative overflow-hidden">
+                    <Card className="md:col-span-12 bg-zinc-950 border-zinc-800 transition-all p-6 flex flex-col group relative overflow-hidden">
                         <CardHeader className="pb-4">
                             <div className="flex items-center gap-3">
                                 <div className="size-10 rounded-xl bg-pink-500/10 flex items-center justify-center text-pink-400 border border-pink-500/20">
@@ -838,7 +838,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                 )}
 
                 {/* 3. MIDDLE ROW: STRATEGIC PILLARS */}
-                <Card className="md:col-span-6 obsidian-card bg-white/[0.03] border-white/[0.05] backdrop-blur-xl hover:border-cyan-500/40 transition-all p-2 flex flex-col group relative overflow-hidden">
+                <Card className="md:col-span-6 bg-zinc-950 border-zinc-800 transition-all p-2 flex flex-col group relative overflow-hidden">
                     <CardHeader className="pb-4">
                         <div className="flex items-center gap-3">
                             <div className="size-10 rounded-xl bg-cyan-500/10 flex items-center justify-center text-cyan-400 border border-cyan-500/20">
@@ -872,7 +872,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                     </CardContent>
                 </Card>
 
-                <Card className="md:col-span-6 obsidian-card bg-white/[0.03] border-white/[0.05] backdrop-blur-xl hover:border-amber-500/40 transition-all p-2 flex flex-col group relative overflow-hidden">
+                <Card className="md:col-span-6 bg-zinc-950 border-zinc-800 transition-all p-2 flex flex-col group relative overflow-hidden">
                     <CardHeader className="pb-4">
                         <div className="flex items-center gap-3">
                             <div className="size-10 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-400 border border-amber-500/20">
@@ -907,7 +907,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                 </Card>
 
                 {/* 4. BOTTOM ROW: COMPETITOR ANALYSIS (Full Width) */}
-                <Card className="md:col-span-12 obsidian-card bg-white/[0.03] border-white/[0.05] backdrop-blur-xl hover:border-white/20 transition-all p-4 flex flex-col">
+                <Card className="md:col-span-12 bg-zinc-950 border-zinc-800 transition-all p-4 flex flex-col">
                     <CardHeader className="border-b border-white/5 pb-6 mb-8 mt-2">
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-4">
@@ -956,7 +956,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                 </Card>
 
                 {/* Global Trends Card */}
-                <Card className="md:col-span-12 obsidian-card bg-white/[0.03] border-white/[0.05] backdrop-blur-xl hover:border-indigo-500/30 transition-all duration-500 group relative overflow-hidden">
+                <Card className="md:col-span-12 bg-zinc-950 border-zinc-800 transition-all duration-500 group relative overflow-hidden">
                     <CardHeader>
                         <div className="flex items-center gap-3 mb-2">
                             <div className="size-8 rounded bg-indigo-500/10 flex items-center justify-center text-indigo-500 border border-indigo-500/20">
@@ -1417,19 +1417,19 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                             rows={1}
                         />
                         {/* Send / Stop toggle */}
-                        {isResearching ? (
+                        {isProcessing ? (
                             <button
                                 onClick={() => onStopCurrentAgent?.()}
-                                className="absolute right-3 bottom-3 size-10 bg-zinc-900 border border-red-900/50 text-red-700 hover:text-red-500 hover:bg-zinc-800 rounded-xl flex items-center justify-center transition-all active:scale-95"
-                                title="Stop Execution"
+                                className="absolute right-3 bottom-3 size-10 bg-zinc-900 border border-zinc-800 text-red-500/80 hover:text-red-500 hover:bg-zinc-850 rounded-xl flex items-center justify-center transition-all active:scale-95 group/stop shadow-lg"
+                                title="Stop Protocol"
                             >
-                                <Square className="size-4 fill-current" />
+                                <div className="size-3.5 bg-red-600 rounded-sm group-hover/stop:bg-red-500 transition-colors shadow-[0_0_12px_rgba(239,68,68,0.4)]" />
                             </button>
                         ) : (
                             <button
                                 onClick={handleSend}
                                 disabled={!messageDraft.trim()}
-                                className="absolute right-3 bottom-3 size-10 bg-[#0070f3] text-white rounded-xl flex items-center justify-center hover:bg-blue-600 disabled:opacity-20 disabled:grayscale transition-all shadow-lg hover:shadow-blue-500/40 active:scale-95"
+                                className="absolute right-3 bottom-3 size-10 bg-zinc-900 border border-zinc-800 text-white rounded-xl flex items-center justify-center hover:bg-zinc-800 disabled:opacity-20 transition-all shadow-lg active:scale-95"
                             >
                                 <Send className="size-5" />
                             </button>

@@ -62,8 +62,7 @@ export default function SummaryView({ workspace, onContinueSprint }: SummaryView
                 
                 {/* ─── SPRINT STATUS HEADER ─── */}
                 <div className="relative group p-1">
-                    <div className="absolute -inset-0.5 bg-gradient-to-r from-primary-brand/20 to-accent-violet/20 rounded-3xl blur opacity-30 group-hover:opacity-100 transition duration-1000"></div>
-                    <div className="relative bg-[#030303]/80 backdrop-blur-2xl border border-white/5 rounded-3xl p-10 flex flex-col md:flex-row items-center justify-between gap-8 overflow-hidden inner-glow">
+                    <div className="relative bg-zinc-950 border border-zinc-800 rounded-3xl p-10 flex flex-col md:flex-row items-center justify-between gap-8 overflow-hidden">
                         <div className="absolute top-0 right-0 p-8 opacity-[0.02] -rotate-12">
                             <LayoutDashboard className="size-64" />
                         </div>
@@ -87,7 +86,7 @@ export default function SummaryView({ workspace, onContinueSprint }: SummaryView
                         </div>
 
                         <div className="w-full md:w-80 flex flex-col gap-4 relative z-10">
-                            <div className="bg-white/[0.03] border border-white/10 rounded-2xl p-6 backdrop-blur-md">
+                            <div className="bg-zinc-950 border border-zinc-800 rounded-2xl p-6">
                                 <div className="flex items-center justify-between mb-2">
                                     <span className="text-white/40 text-[9px] font-black uppercase tracking-widest leading-none">Current Milestone</span>
                                     {workspace?.is_idea_locked ? (
@@ -107,7 +106,7 @@ export default function SummaryView({ workspace, onContinueSprint }: SummaryView
 
                             <button
                                 onClick={() => onContinueSprint(currentPhase)}
-                                className="w-full h-14 bg-white text-black rounded-2xl font-black text-[10px] uppercase tracking-[0.3em] flex items-center justify-center gap-3 hover:scale-[1.02] transition-all active:scale-95 shadow-2xl group/btn"
+                                className="w-full h-14 bg-white text-black rounded-2xl font-black text-[10px] uppercase tracking-[0.3em] flex items-center justify-center gap-3 hover:scale-[1.02] transition-all active:scale-95 group/btn"
                             >
                                 Continue Sprint
                                 <ChevronRight className="size-4 group-hover/btn:translate-x-1 transition-transform" />
@@ -138,7 +137,7 @@ export default function SummaryView({ workspace, onContinueSprint }: SummaryView
                 </div>
 
                 {/* ─── QUICK ACTIONS ─── */}
-                <div className="bg-white/[0.01] border border-white/[0.05] rounded-2xl p-8 flex flex-col md:flex-row items-center justify-between gap-6 border-dashed inner-glow">
+                <div className="bg-zinc-950 border border-zinc-800 rounded-2xl p-8 flex flex-col md:flex-row items-center justify-between gap-6 border-dashed">
                     <div className="flex items-center gap-4">
                         <div className="size-10 rounded-full bg-primary-brand/5 border border-primary-brand/10 flex items-center justify-center text-primary-brand">
                             <Sparkles className="size-5" />
