@@ -230,7 +230,7 @@ export default function WorkspacePage() {
                 console.log("UI/UX Master cancelled by user.");
             } else {
                 console.error("UI/UX Agent failed:", error);
-                alert(`UI/UX Master failed: ${error.message || "Unknown error"}. Please ensure the database schema is up to date.`);
+                alert("ARIA Schema Mismatch - Check backend logs for Pydantic validation errors.");
             }
         } finally {
             setIsUIUXing(false);

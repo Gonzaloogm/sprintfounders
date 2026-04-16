@@ -2,7 +2,7 @@
 
 import React, { useState, forwardRef, useImperativeHandle } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { AlertTriangle, ShieldCheck, TrendingUp, CheckCircle, ChevronRight, Target, BarChart2, Lightbulb, LineChart, DollarSign, Layers, Palette, Code, MonitorPlay, Sparkles, RotateCw, Wand2, Lock, ArrowRight, Loader2, Swords, Search, Hammer, Scale, Send, Square, Users } from "lucide-react";
+import { AlertTriangle, Crosshair, ShieldCheck, TrendingUp, CheckCircle, ChevronRight, Target, BarChart2, Lightbulb, LineChart, DollarSign, Layers, Palette, Code, MonitorPlay, Sparkles, RotateCw, Wand2, Lock, LockKeyhole, ArrowRight, Loader2, Swords, Search, Hammer, Scale, Send, Square, Users } from "lucide-react";
 import CFOView from "./CFOView";
 import VCView from "./VCView";
 import ArchitectureView from "./ArchitectureView";
@@ -703,307 +703,191 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
         );
 
         const hasViability = marketResearch.viability_score !== undefined;
+        
+        // Helper to check for estimated flags
+        const isEstimated = (text: string) => text && text.toLowerCase().includes("estimated:");
 
         return (
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-6 w-full p-6 container mx-auto auto-rows-min">
-                {/* 1. TOP ROW: PRIMARY METRICS (TAM/SAM/SOM & VIABILITY) */}
-                <Card className="md:col-span-8 bg-zinc-950 border-zinc-800 transition-all duration-700 min-h-[300px] flex flex-col group relative overflow-hidden">
-                    <div className="absolute top-0 right-0 p-10 opacity-5 -rotate-12 pointer-events-none group-hover:rotate-0 transition-transform duration-1000">
-                        <TrendingUp className="size-40" />
-                    </div>
-                    <CardHeader className="pb-2">
-                        <div className="flex items-center gap-4 mb-2">
-                            <div className="size-12 rounded-2xl bg-blue-500/10 flex items-center justify-center text-blue-400 border border-blue-500/20 shadow-[0_0_20px_rgba(59,130,246,0.15)]">
-                                <BarChart2 className="w-6 h-6" />
-                            </div>
-                            <div className="flex flex-col">
-                                <CardTitle className="text-2xl font-display uppercase tracking-tight text-white/95">Market Analysis</CardTitle>
-                                <span className="text-[9px] font-black text-blue-500/60 uppercase tracking-[0.3em] font-data">TAM / SAM / SOM Projections</span>
-                            </div>
-                        </div>
-                    </CardHeader>
-                    <CardContent className="flex-1 flex flex-col pt-4">
-                        <div className="text-[14px] text-white/80 leading-relaxed font-mono mb-8 border-l-2 border-zinc-700 pl-6 py-2 flex-1 bg-white/[0.01] rounded-r-xl tracking-tight">
-                            {marketResearch?.market_size_estimation?.summary || marketResearch?.market_size_estimation || "Synthesizing market velocity..."}
-                        </div>
-                        <div className="flex justify-end pr-2">
-                            <button 
-                                onClick={() => setSelectedAnalysis({ 
-                                    title: "Market Size Estimation", 
-                                    content: marketResearch?.market_size_estimation?.full_details || marketResearch?.market_size_estimation || "Detailed analysis pending.", 
-                                    technicalData: { context: "TAM/SAM/SOM Breakdown" },
-                                    icon: <BarChart2 className="w-5 h-5" />
-                                })}
-                                className="px-8 py-3 bg-blue-500/10 border border-blue-500/30 text-blue-400 hover:bg-blue-500 hover:text-white transition-all text-[11px] font-black rounded-xl uppercase tracking-[0.2em] font-data flex items-center gap-3 group/btn shadow-lg"
-                            >
-                                INSPECT DATA
-                                <ChevronRight className="size-4 group-hover/btn:translate-x-1 transition-transform" />
-                            </button>
-                        </div>
-                    </CardContent>
-                </Card>
-
-                {/* 2. VIABILITY SCORE (Hero Card) */}
-                <Card className="md:col-span-4 bg-zinc-950 border-zinc-800 transition-all duration-700 min-h-[300px] flex flex-col group relative overflow-hidden">
-                    <CardHeader className="text-center pt-8">
-                        <CardTitle className="text-[11px] font-black text-emerald-500/50 uppercase tracking-[0.4em] font-data mb-2">Neural Viability Index</CardTitle>
-                    </CardHeader>
-                    <CardContent className="flex-1 flex flex-col items-center justify-center pb-12">
-                        <div className="relative size-40 mb-6 group-hover:scale-105 transition-transform duration-700">
-                            {/* Inner Glow */}
-                            <div className="absolute inset-4 rounded-full bg-emerald-500/5 blur-2xl animate-pulse" />
-                            <svg className="size-full -rotate-90 filter drop-shadow-[0_0_15px_rgba(16,185,129,0.2)]">
-                                <circle cx="80" cy="80" r="72" stroke="currentColor" strokeWidth="8" fill="transparent" className="text-white/[0.02]" />
-                                <circle
-                                    cx="80" cy="80" r="72" stroke="currentColor" strokeWidth="8" fill="transparent"
-                                    strokeDasharray={452}
-                                    strokeDashoffset={452 - (452 * (marketResearch?.viability_score || 0)) / 100}
-                                    strokeLinecap="round"
-                                    className="text-emerald-500 transition-all duration-1000 ease-out"
-                                />
-                            </svg>
-                            <div className="absolute inset-0 flex flex-col items-center justify-center">
-                                <span className="text-5xl font-black text-white font-display tracking-tighter italic drop-shadow-2xl">{marketResearch?.viability_score || 0}%</span>
-                            </div>
-                        </div>
-                        <div className="px-6 py-2 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[11px] font-black uppercase tracking-[0.25em] font-data shadow-lg">
-                            {marketResearch?.viability_level || "CALCULATING..."}
-                        </div>
-                    </CardContent>
-                </Card>
-
-                {/* NEW ROW: STRATEGIC THESIS & ICP */}
-                {marketResearch?.strategic_thesis && (
-                    <Card className="md:col-span-12 bg-zinc-950 border-zinc-800 transition-all p-6 flex flex-col group relative overflow-hidden">
-                        <CardHeader className="pb-4">
-                            <div className="flex items-center gap-3">
-                                <div className="size-10 rounded-xl bg-purple-500/10 flex items-center justify-center text-purple-400 border border-purple-500/20">
-                                    <Target className="w-5 h-5" />
-                                </div>
-                                <CardTitle className="text-lg font-display uppercase tracking-tight text-white/90">Strategic Thesis</CardTitle>
-                            </div>
-                        </CardHeader>
-                        <CardContent className="flex-1 flex flex-col">
-                            {marketResearch.strategic_thesis.length > 500 ? (
-                                <>
-                                    <div className="text-[12px] text-white/60 leading-relaxed font-mono line-clamp-4 mb-4 border-l-2 border-purple-500/30 pl-5 bg-white/[0.01] py-3 rounded-r-lg">
-                                        <ReactMarkdown>{marketResearch.strategic_thesis}</ReactMarkdown>
-                                    </div>
-                                    <div className="flex justify-end">
-                                        <button 
-                                            onClick={() => setSelectedAnalysis({ 
-                                                title: "Strategic Thesis", 
-                                                content: marketResearch.strategic_thesis, 
-                                                technicalData: { context: "Core Value Proposition" },
-                                                icon: <Target className="w-5 h-5 text-purple-500" />
-                                            })}
-                                            className="px-6 py-2 bg-purple-500/10 border border-purple-500/30 text-purple-400 hover:bg-purple-500 hover:text-white transition-all text-[10px] font-black rounded-lg uppercase tracking-[0.2em] font-data flex items-center gap-2 group/btn shadow-lg"
-                                        >
-                                            INSPECT THESIS
-                                            <ChevronRight className="size-3 group-hover/btn:translate-x-1 transition-transform" />
-                                        </button>
-                                    </div>
-                                </>
-                            ) : (
-                                <div className="text-[13px] text-white/70 leading-relaxed font-sans mb-4 border-l-2 border-purple-500/30 pl-5 py-3 rounded-r-lg">
-                                    <ReactMarkdown>{marketResearch.strategic_thesis}</ReactMarkdown>
-                                </div>
-                            )}
-                        </CardContent>
-                    </Card>
-                )}
-
-                {marketResearch?.icp && (
-                    <Card className="md:col-span-12 bg-zinc-950 border-zinc-800 transition-all p-6 flex flex-col group relative overflow-hidden">
-                        <CardHeader className="pb-4">
-                            <div className="flex items-center gap-3">
-                                <div className="size-10 rounded-xl bg-pink-500/10 flex items-center justify-center text-pink-400 border border-pink-500/20">
-                                    <Users className="w-5 h-5" />
-                                </div>
-                                <CardTitle className="text-lg font-display uppercase tracking-tight text-white/90">Ideal Customer Profile (ICP)</CardTitle>
-                            </div>
-                        </CardHeader>
-                        <CardContent className="flex-1 flex flex-col">
-                            <div className="text-[12px] text-white/60 leading-relaxed font-sans mb-4 border-l-2 border-pink-500/30 pl-5 bg-white/[0.01] py-3 rounded-r-lg">
-                                {typeof marketResearch.icp === 'string' ? (
-                                    <ReactMarkdown>{marketResearch.icp}</ReactMarkdown>
-                                ) : marketResearch.icp.summary ? (
-                                    <ReactMarkdown>{marketResearch.icp.summary}</ReactMarkdown>
-                                ) : (
-                                    <pre className="whitespace-pre-wrap font-mono text-[10px]">{JSON.stringify(marketResearch.icp, null, 2)}</pre>
-                                )}
-                            </div>
-                        </CardContent>
-                    </Card>
-                )}
-
-                {/* 3. MIDDLE ROW: STRATEGIC PILLARS */}
-                <Card className="md:col-span-6 bg-zinc-950 border-zinc-800 transition-all p-2 flex flex-col group relative overflow-hidden">
-                    <CardHeader className="pb-4">
+            <div className="flex flex-col gap-6 w-full p-6 container mx-auto auto-rows-min font-sans">
+                {/* SECTION 1: THE VIABILITY RADAR */}
+                <Card className="bg-zinc-950 border-zinc-800 transition-all p-6 relative overflow-hidden group shadow-none">
+                    <CardHeader className="pb-4 border-b border-zinc-800/50 mb-4 px-0 pt-0">
                         <div className="flex items-center gap-3">
-                            <div className="size-10 rounded-xl bg-cyan-500/10 flex items-center justify-center text-cyan-400 border border-cyan-500/20">
-                                <Scale className="w-5 h-5" />
+                            <div className="size-10 rounded-xl bg-zinc-900 flex items-center justify-center text-zinc-300 border border-zinc-800">
+                                <Target className="w-5 h-5" />
                             </div>
-                            <CardTitle className="text-[13px] font-black uppercase tracking-[0.2em] text-cyan-400/90">Regulatory Framework</CardTitle>
+                            <div>
+                                <CardTitle className="text-lg font-black uppercase tracking-tight text-white/90">Viability Radar</CardTitle>
+                                <p className="text-[10px] text-zinc-500 uppercase tracking-widest font-mono mt-1">
+                                    {marketResearch.viability_scoring?.viability_notes || marketResearch.viability_notes}
+                                </p>
+                            </div>
                         </div>
                     </CardHeader>
-                    <CardContent className="flex-1 flex flex-col">
-                        <div className="text-[11px] text-white/50 line-clamp-5 font-mono mb-8 leading-relaxed border-l-2 border-cyan-500/30 pl-5 bg-cyan-500/[0.02] py-2 rounded-r-lg">
-                            {typeof marketResearch?.regulatory_landscape === 'string' ? (
-                                <ReactMarkdown>{marketResearch.regulatory_landscape || "No significant regulatory hurdles found."}</ReactMarkdown>
-                            ) : marketResearch?.regulatory_landscape ? (
-                                <pre className="whitespace-pre-wrap">{JSON.stringify(marketResearch.regulatory_landscape, null, 2)}</pre>
-                            ) : "Evaluating compliance parameters..."}
-                        </div>
-                        <div className="flex justify-end">
-                            <button 
-                                onClick={() => setSelectedAnalysis({ 
-                                    title: "Regulatory Compliance Audit", 
-                                    content: typeof marketResearch?.regulatory_landscape === 'string' ? marketResearch.regulatory_landscape : JSON.stringify(marketResearch?.regulatory_landscape, null, 2), 
-                                    technicalData: { context: "Regulatory Outlook" },
-                                    icon: <Scale className="w-5 h-5 text-cyan-500" />
-                                })}
-                                className="text-[10px] font-black text-cyan-400/70 hover:text-cyan-400 transition-colors uppercase tracking-[0.2em] font-data flex items-center gap-3 group/btn"
-                            >
-                                <span className="border-b border-cyan-500/30 group-hover:border-cyan-500 transition-all">INSPECT COMPLIANCE</span>
-                                <ChevronRight className="size-3 group-hover/btn:translate-x-1 transition-transform" />
-                            </button>
+                    <CardContent className="px-0 pb-0">
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            {[
+                                { label: "Pain", val: marketResearch.viability_scoring?.pain_score, color: "text-rose-500" },
+                                { label: "Saturation", val: marketResearch.viability_scoring?.saturation_score, color: "text-amber-500" },
+                                { label: "Tech Complexity", val: marketResearch.viability_scoring?.technical_score, color: "text-blue-500" },
+                                { label: "Monetization", val: marketResearch.viability_scoring?.monetization_score, color: "text-emerald-500" }
+                            ].map((s, idx) => (
+                                <div key={idx} className="bg-zinc-900/50 border border-zinc-800 rounded-xl p-4 flex flex-col items-center justify-center text-center">
+                                    <span className="text-[10px] uppercase font-bold text-zinc-600 tracking-widest mb-2">{s.label}</span>
+                                    <span className={`text-4xl font-mono font-bold tracking-tighter ${s.color}`}>{s.val !== undefined ? s.val : "-"}</span>
+                                    <span className="text-[9px] text-zinc-700 font-mono mt-1">MAX 25</span>
+                                </div>
+                            ))}
                         </div>
                     </CardContent>
                 </Card>
 
-                <Card className="md:col-span-6 bg-zinc-950 border-zinc-800 transition-all p-2 flex flex-col group relative overflow-hidden">
-                    <CardHeader className="pb-4">
-                        <div className="flex items-center gap-3">
-                            <div className="size-10 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-400 border border-amber-500/20">
-                                <Hammer className="w-5 h-5" />
-                            </div>
-                            <CardTitle className="text-[13px] font-black uppercase tracking-[0.2em] text-amber-400/90">Technical Barriers</CardTitle>
-                        </div>
-                    </CardHeader>
-                    <CardContent className="flex-1 flex flex-col">
-                        <div className="text-[11px] text-white/50 line-clamp-5 font-mono mb-8 leading-relaxed border-l-2 border-amber-500/30 pl-5 bg-amber-500/[0.02] py-2 rounded-r-lg">
-                            {typeof marketResearch?.technical_barriers === 'string' ? (
-                                <ReactMarkdown>{marketResearch.technical_barriers || "Scanning infrastructure constraints..."}</ReactMarkdown>
-                            ) : marketResearch?.technical_barriers ? (
-                                <pre className="whitespace-pre-wrap">{JSON.stringify(marketResearch.technical_barriers, null, 2)}</pre>
-                            ) : "Assessing feasibility metrics..."}
-                        </div>
-                        <div className="flex justify-end">
-                            <button 
-                                onClick={() => setSelectedAnalysis({ 
-                                    title: "Technical Barriers Analysis", 
-                                    content: typeof marketResearch?.technical_barriers === 'string' ? marketResearch.technical_barriers : JSON.stringify(marketResearch?.technical_barriers, null, 2), 
-                                    technicalData: { context: "Feasibility Assessment" },
-                                    icon: <Hammer className="w-5 h-5 text-amber-500" />
-                                })}
-                                className="text-[10px] font-black text-amber-400/70 hover:text-amber-400 transition-colors uppercase tracking-[0.2em] font-data flex items-center gap-3 group/btn"
-                            >
-                                <span className="border-b border-amber-500/30 group-hover:border-amber-500 transition-all">INSPECT BARRIERS</span>
-                                <ChevronRight className="size-3 group-hover/btn:translate-x-1 transition-transform" />
-                            </button>
-                        </div>
-                    </CardContent>
-                </Card>
-
-                {/* 4. BOTTOM ROW: COMPETITOR ANALYSIS (Full Width) */}
-                <Card className="md:col-span-12 bg-zinc-950 border-zinc-800 transition-all p-4 flex flex-col">
-                    <CardHeader className="border-b border-white/5 pb-6 mb-8 mt-2">
+                {/* SECTION 2: THE BOTTOM-UP MATH */}
+                <Card className="bg-zinc-950 border-zinc-800 transition-all p-6 relative overflow-hidden shadow-none">
+                    <CardHeader className="pb-4 border-b border-zinc-800/50 mb-4 px-0 pt-0">
                         <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-4">
-                                <div className="size-10 rounded-xl bg-white/5 flex items-center justify-center text-white/60 border border-white/10 shadow-inner">
-                                    <Swords className="w-5 h-5" />
+                            <div className="flex items-center gap-3">
+                                <div className="size-10 rounded-xl bg-zinc-900 flex items-center justify-center text-zinc-300 border border-zinc-800">
+                                    <BarChart2 className="w-5 h-5" />
                                 </div>
-                                <div className="flex flex-col">
-                                    <CardTitle className="text-xl font-display uppercase tracking-tight text-white/90">Competitive Landscape</CardTitle>
-                                    <span className="text-[9px] font-black text-rose-500/70 uppercase tracking-[0.3em] font-data">Vulnerability & Weakness Mapping active</span>
+                                <div>
+                                    <CardTitle className="text-lg font-black uppercase tracking-tight text-white/90">The Bottom-Up Math</CardTitle>
+                                    <p className="text-[10px] text-zinc-500 uppercase tracking-widest font-mono mt-1">Market Size Derivation</p>
                                 </div>
                             </div>
-                            <div className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-rose-500/10 border border-rose-500/20">
-                                <div className="size-1.5 rounded-full bg-rose-500 animate-pulse" />
-                                <span className="text-[9px] font-black text-rose-400 uppercase tracking-widest font-data">Live intelligence</span>
-                            </div>
-                        </div>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                            {marketResearch?.competitors && marketResearch.competitors.length > 0 ? (
-                                marketResearch.competitors.map((comp: any, idx: number) => (
-                                    <div key={idx} className="bg-white/[0.01] p-6 rounded-2xl border border-white/5 hover:border-rose-500/20 group/comp transition-all flex flex-col min-h-[180px] relative overflow-hidden">
-                                         {/* Red accent on hover */}
-                                        <div className="absolute top-0 left-0 w-1 h-0 bg-rose-500 group-hover/comp:h-full transition-all duration-500" />
-                                        
-                                        <h4 className="font-display font-black text-white text-base uppercase tracking-tight mb-4 border-b border-white/5 pb-3 group-hover/comp:text-rose-400 transition-colors">{comp.name}</h4>
-                                        <div className="flex-1 space-y-4">
-                                            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-500 text-[10px] font-black uppercase tracking-tighter shadow-lg shadow-rose-950/20">
-                                                <AlertTriangle className="size-3.5" />
-                                                STRATEGIC WEAKNESS
-                                            </div>
-                                            <p className="text-[12px] text-rose-500/80 leading-relaxed font-mono line-clamp-5 italic bg-rose-500/5 p-4 rounded-lg border border-rose-500/10 group-hover/comp:text-rose-400 transition-colors">
-                                                {comp.weakness || "Vulnerability mapping in progress..."}
-                                            </p>
-                                        </div>
-                                    </div>
-                                ))
-                            ) : (
-                                <div className="col-span-full py-20 text-center flex flex-col items-center justify-center space-y-4">
-                                    <div className="size-12 rounded-full border-2 border-white/5 border-t-white/20 animate-spin" />
-                                    <span className="text-white/10 text-[11px] uppercase font-black tracking-[0.4em] font-data">Scanning competitive horizon...</span>
+                            {isEstimated(marketResearch.market_size_estimation?.summary || "") && (
+                                <div className="px-3 py-1 bg-amber-500/10 border border-amber-500/30 text-amber-500 text-[9px] font-bold uppercase tracking-widest rounded-md flex items-center gap-2">
+                                    <AlertTriangle className="size-3" /> Low Confidence / Model Derived
                                 </div>
                             )}
+                        </div>
+                    </CardHeader>
+                    <CardContent className="px-0 pb-0">
+                        <div className="text-2xl font-mono text-white font-black tracking-tight mb-4 border-l-2 border-zinc-700 pl-4 py-1">
+                            {marketResearch.market_size_estimation?.summary || marketResearch.market_size_estimation}
+                        </div>
+                        <div className="bg-[#030303] border border-zinc-800/80 p-5 rounded-xl font-mono text-xs text-zinc-400 leading-relaxed whitespace-pre-wrap">
+                            <span className="text-zinc-600 mb-4 block animate-pulse">/* Executing Method: bottom_up_cross_check() */</span>
+                            {marketResearch.market_size_estimation?.full_details || "Derivation logic unavailable."}
                         </div>
                     </CardContent>
                 </Card>
 
-                {/* Global Trends Card */}
-                <Card className="md:col-span-12 bg-zinc-950 border-zinc-800 transition-all duration-500 group relative overflow-hidden">
-                    <CardHeader>
-                        <div className="flex items-center gap-3 mb-2">
-                            <div className="size-8 rounded bg-indigo-500/10 flex items-center justify-center text-indigo-500 border border-indigo-500/20">
-                                <TrendingUp className="w-5 h-5" />
+                {/* SECTION 3: COMPETITIVE TRENCH MAP */}
+                <Card className="bg-zinc-950 border-zinc-800 transition-all p-6 relative overflow-hidden shadow-none">
+                    <CardHeader className="pb-4 border-b border-zinc-800/50 mb-4 px-0 pt-0">
+                        <div className="flex items-center gap-3">
+                            <div className="size-10 rounded-xl bg-zinc-900 flex items-center justify-center text-zinc-300 border border-zinc-800">
+                                <Crosshair className="w-5 h-5" />
                             </div>
-                            <CardTitle className="text-lg font-display uppercase tracking-tight text-indigo-400">Global Trends & Macro Shifts</CardTitle>
+                            <div>
+                                <CardTitle className="text-lg font-black uppercase tracking-tight text-white/90">Competitive Trench Map</CardTitle>
+                                <p className="text-[10px] text-zinc-500 uppercase tracking-widest font-mono mt-1">Niche Startups vs Incumbents</p>
+                            </div>
                         </div>
                     </CardHeader>
-                    <CardContent>
-                        <div className="text-sm text-white/50 line-clamp-2 mb-6 font-sans border-l border-indigo-500/30 pl-4 py-1">
-                            {typeof marketResearch.global_trends === 'string' ? (
-                                <ReactMarkdown>{marketResearch.global_trends || "Market stability projected for current cycle."}</ReactMarkdown>
-                            ) : marketResearch.global_trends ? (
-                                <pre className="whitespace-pre-wrap">{JSON.stringify(marketResearch.global_trends, null, 2)}</pre>
-                            ) : "Market stability projected for current cycle."}
+                    <CardContent className="px-0 pb-0 grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="space-y-4">
+                            <h4 className="text-[10px] font-black text-rose-500 uppercase tracking-widest flex items-center gap-2 border-b border-zinc-800 pb-2">
+                                <Target className="size-3" /> Niche Startups
+                            </h4>
+                            <div className="space-y-3">
+                                {marketResearch.competitors?.filter((c: any) => c.category && c.category.toLowerCase().includes('niche')).map((comp: any, i: number) => (
+                                    <div key={i} className="bg-zinc-900 border border-zinc-800 p-4 rounded-xl">
+                                        <p className="text-white font-bold text-sm mb-2">{comp.name}</p>
+                                        <p className="text-[11px] text-zinc-400 leading-relaxed font-mono"><span className="text-red-400 font-bold uppercase tracking-widest text-[9px] mr-1">Vulnerability:</span> {comp.weakness}</p>
+                                    </div>
+                                ))}
+                            </div>
                         </div>
-                        {marketResearch.global_trends && (
-                            <button 
-                                onClick={() => setSelectedAnalysis({ 
-                                    title: "Global Market Trends", 
-                                    content: typeof marketResearch.global_trends === 'string' ? marketResearch.global_trends : JSON.stringify(marketResearch.global_trends, null, 2), 
-                                    technicalData: { context: "Core Business Model" },
-                                    icon: <TrendingUp className="w-5 h-5 text-indigo-500" />
-                                })}
-                                className="text-[10px] font-black text-indigo-400 hover:text-indigo-300 transition-colors flex items-center gap-2 uppercase tracking-[0.2em] font-data group/btn"
-                            >
-                                View Trend Matrix <ChevronRight className="size-3 group-hover/btn:translate-x-1 transition-transform" />
-                            </button>
+                        <div className="space-y-4">
+                            <h4 className="text-[10px] font-black text-blue-500 uppercase tracking-widest flex items-center gap-2 border-b border-zinc-800 pb-2">
+                                <ShieldCheck className="size-3" /> Incumbent Giants
+                            </h4>
+                            <div className="space-y-3">
+                                {marketResearch.competitors?.filter((c: any) => c.category && c.category.toLowerCase().includes('incumbent')).map((comp: any, i: number) => (
+                                    <div key={i} className="bg-zinc-900 border border-zinc-800 p-4 rounded-xl">
+                                        <p className="text-white font-bold text-sm mb-2">{comp.name}</p>
+                                        <p className="text-[11px] text-zinc-400 leading-relaxed font-mono"><span className="text-red-400 font-bold uppercase tracking-widest text-[9px] mr-1">Vulnerability:</span> {comp.weakness}</p>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                        
+                        {/* Fallback if old schema missing category */}
+                        {marketResearch.competitors && !marketResearch.competitors.some((c: any) => c.category) && (
+                            <div className="col-span-1 md:col-span-2 space-y-3">
+                                {marketResearch.competitors.map((comp: any, i: number) => (
+                                    <div key={i} className="bg-zinc-900 border border-zinc-800 p-4 rounded-xl">
+                                        <p className="text-white font-bold text-sm mb-2">{comp.name}</p>
+                                        <p className="text-[11px] text-zinc-400 leading-relaxed font-mono"><span className="text-red-400 font-bold uppercase tracking-widest text-[9px] mr-1">Vulnerability:</span> {comp.weakness}</p>
+                                    </div>
+                                ))}
+                            </div>
                         )}
                     </CardContent>
                 </Card>
 
+                {/* SECTION 4: TECHNICAL & LEGAL MOATS */}
+                <Card className="bg-zinc-950 border-zinc-800 transition-all p-6 relative overflow-hidden shadow-none">
+                    <CardHeader className="pb-4 border-b border-zinc-800/50 mb-4 px-0 pt-0">
+                        <div className="flex items-center gap-3">
+                            <div className="size-10 rounded-xl bg-zinc-900 flex items-center justify-center text-zinc-300 border border-zinc-800">
+                                <LockKeyhole className="w-5 h-5" />
+                            </div>
+                            <div>
+                                <CardTitle className="text-lg font-black uppercase tracking-tight text-white/90">Critical Constraints</CardTitle>
+                                <p className="text-[10px] text-zinc-500 uppercase tracking-widest font-mono mt-1">Technical Barriers & Regulatory Landscape</p>
+                            </div>
+                        </div>
+                    </CardHeader>
+                    <CardContent className="px-0 pb-0 grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="space-y-4">
+                            <h4 className="text-[10px] font-black text-rose-500 uppercase tracking-widest mb-1 border-b border-zinc-800 pb-2">Technical Moats</h4>
+                            <div className="flex flex-col gap-3">
+                                {typeof marketResearch.technical_barriers === 'object' && marketResearch.technical_barriers !== null
+                                    ? Object.entries(marketResearch.technical_barriers).map(([key, val], i) => (
+                                        <div key={i} className="bg-[#030303] border-l-2 border-zinc-800 p-3 rounded-r-lg">
+                                            <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest block mb-1">{key}</span>
+                                            <span className="text-xs text-zinc-500 leading-relaxed">{val as string}</span>
+                                        </div>
+                                    ))
+                                    : <div className="bg-[#030303] border-l-2 border-zinc-800 p-3"><span className="text-xs text-zinc-500">{marketResearch.technical_barriers}</span></div>
+                                }
+                            </div>
+                        </div>
+                        <div className="space-y-4">
+                            <h4 className="text-[10px] font-black text-amber-500 uppercase tracking-widest mb-1 border-b border-zinc-800 pb-2">Regulatory Liabilities</h4>
+                            <div className="flex flex-col gap-3">
+                                {typeof marketResearch.regulatory_landscape === 'object' && marketResearch.regulatory_landscape !== null
+                                    ? Object.entries(marketResearch.regulatory_landscape).map(([key, val], i) => (
+                                        <div key={i} className="bg-[#030303] border-l-2 border-zinc-800 p-3 rounded-r-lg">
+                                            <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest block mb-1">{key}</span>
+                                            <span className="text-xs text-zinc-500 leading-relaxed">{val as string}</span>
+                                        </div>
+                                    ))
+                                    : <div className="bg-[#030303] border-l-2 border-zinc-800 p-3"><span className="text-xs text-zinc-500">{marketResearch.regulatory_landscape}</span></div>
+                                }
+                            </div>
+                        </div>
+                    </CardContent>
+                </Card>
+
                 {/* ────── VIABILITY GATE ────── */}
-                <div className="md:col-span-12 space-y-6">
+                <div className="mt-4">
                     {hasViability && !financialModel && (
                         <ViabilityGate
                             viabilityScore={marketResearch.viability_score}
                             viabilityLevel={marketResearch.viability_level}
-                            viabilityNotes={marketResearch.viability_notes}
-                            painScore={marketResearch.pain_score}
-                            saturationScore={marketResearch.saturation_score}
-                            technicalScore={marketResearch.technical_score}
-                            monetizationScore={marketResearch.monetization_score}
+                            viabilityNotes={marketResearch.viability_scoring?.viability_notes || marketResearch.viability_notes}
+                            painScore={marketResearch.viability_scoring?.pain_score}
+                            saturationScore={marketResearch.viability_scoring?.saturation_score}
+                            technicalScore={marketResearch.viability_scoring?.technical_score}
+                            monetizationScore={marketResearch.viability_scoring?.monetization_score}
                             isCFOing={isCFOing || false}
                             onProceed={(phase, next) => {
                                 setIsProceeding(true);
-                                onProceed?.(phase, next);
+                                onProceed?.(phase, next); // from outer props
                             }}
                             onAutoPivot={handleAutoPivot}
                             isRefining={isRefining}
@@ -1016,15 +900,12 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                         />
                     )}
 
-                    {/* If Idea is Locked, show the finality badge */}
                     {isIdeaLocked && (
-                        <div className="flex justify-center py-8">
-                            <div className="flex items-center gap-4 bg-emerald-500/10 border border-emerald-500/20 py-4 px-8 rounded-2xl shadow-[0_0_30px_rgba(16,185,129,0.05)]">
-                                <CheckCircle className="size-6 text-emerald-500" />
-                                <div className="flex flex-col">
-                                    <span className="text-xs font-black text-emerald-400 uppercase tracking-[0.2em] font-data">Viability Assessment Finalized</span>
-                                    <span className="text-[10px] text-white/40 uppercase tracking-widest font-sans mt-0.5">Strategic Thesis Sealed • Proceeded to CFO Analysis</span>
-                                </div>
+                        <div className="flex items-center gap-4 bg-zinc-900 border border-zinc-800 p-4 rounded-xl mt-6">
+                            <CheckCircle className="size-5 text-emerald-500" />
+                            <div className="flex flex-col">
+                                <span className="text-[10px] font-black text-white uppercase tracking-[0.2em]">Viability Assessment Finalized</span>
+                                <span className="text-[10px] text-zinc-500 uppercase tracking-widest font-mono mt-0.5">Proceeded to Architecture</span>
                             </div>
                         </div>
                     )}

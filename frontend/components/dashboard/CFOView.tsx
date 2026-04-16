@@ -1,53 +1,25 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import SmartAnalysisModal from "@/components/ui/SmartAnalysisModal";
-import { cn } from "@/lib/utils";
-import { ChevronRight, Lock, RefreshCw, AlertTriangle, X, ShieldCheck, BarChart3, TrendingUp, CheckCircle, RotateCw, Receipt, Wallet, ArrowUpRight, Users, PiggyBank, CheckCircle2, Zap, Crown, Gem, DollarSign } from "lucide-react";
-import EmptyAgentState from "./EmptyAgentState";
+import { X, AlertTriangle, RefreshCw, BarChart2, DollarSign, Activity, Target, ShieldCheck, Flag, ShieldAlert, LineChart } from "lucide-react";
 
 interface PricingTier {
     tier_name: string;
     monthly_price: number;
     key_features: string[];
-}
-
-interface CostEstimates {
-    fixed_costs_monthly: number;
-    variable_costs_per_user: number;
-}
-
-interface BreakEvenMetrics {
-    target_mrr: number;
-    customers_needed: number;
-}
-
-interface UnitEconomics {
-    estimated_cac: number;
-    estimated_ltv: number;
-}
-
-interface FundingRequirements {
-    recommended_seed_round: number;
-    runway_months: number;
-}
-
-interface MonthlyProjection {
-    month: number;
-    projected_revenue: number;
-    projected_expenses: number;
+    revenue_mix_target: number;
 }
 
 interface FinancialModel {
     pricing_tiers: PricingTier[];
-    cost_estimates: CostEstimates;
-    break_even_metrics: BreakEvenMetrics;
-    unit_economics?: UnitEconomics;
-    funding_requirements?: FundingRequirements;
-    twelve_month_projection?: MonthlyProjection[];
-    five_year_projection?: MonthlyProjection[];
-    burn_rate_analysis?: string;
-    detailed_break_even?: string;
+    unit_economics_ledger: Record<string, number>;
+    death_valley_analysis: Record<string, number>;
+    funding_milestones: string[];
+    twelve_month_projection: Record<string, number>[];
+    burn_rate_analysis: string;
+    detailed_break_even: string;
     cfo_summary: string;
+    scenario_base_case_months_runway: number;
+    scenario_slow_growth_months_runway: number;
 }
 
 interface CFOViewProps {
@@ -62,17 +34,6 @@ interface CFOViewProps {
     workspaceId: string;
 }
 
-const defaultFinancialModel: FinancialModel = {
-    cfo_summary: "",
-    pricing_tiers: [],
-    cost_estimates: { fixed_costs_monthly: 0, variable_costs_per_user: 0 },
-    break_even_metrics: { target_mrr: 0, customers_needed: 0 },
-    unit_economics: { estimated_cac: 0, estimated_ltv: 0 },
-    funding_requirements: { recommended_seed_round: 0, runway_months: 0 },
-    twelve_month_projection: [],
-    five_year_projection: []
-};
-
 export default function CFOView({ 
     financialModel, 
     isCFOing, 
@@ -84,481 +45,260 @@ export default function CFOView({
     hasProceeded,
     workspaceId
 }: CFOViewProps) {
-    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [scenario, setScenario] = useState<"Base Case" | "Slow Growth Case">("Base Case");
     const [showWarningModal, setShowWarningModal] = useState(false);
     const [showPivotModal, setShowPivotModal] = useState(false);
-    const [isSimulating, setIsSimulating] = useState(false);
 
-    // Auto-trigger simulation removed per Master Prompt requirement
-    // to enforce manual execution via "RUN FINANCIAL ENGINE".
-
-    const handleRecalculate = async () => {
-        setIsSimulating(true);
-        try {
-            // 1. Clear current model
-            const patchRes = await fetch(`http://localhost:8000/api/v1/workspaces/${workspaceId}`, {
-                method: "PATCH",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ financial_model: null })
-            });
-            
-            if (patchRes.ok) {
-                // 2. Re-trigger simulation
-                await onRunCFO();
-            } else {
-                console.error("Failed to clear financial model");
-            }
-        } catch (error) {
-            console.error("Error during recalculation:", error);
-        } finally {
-            setIsSimulating(false);
+    // Auto-trigger simulation on arrival if no model exists
+    useEffect(() => {
+        if (!financialModel && !isCFOing && !isIdeaLocked) {
+            onRunCFO();
         }
-    };
+    }, [financialModel, isCFOing, isIdeaLocked, onRunCFO]);
 
-    const data = financialModel || defaultFinancialModel;
-    const isDataMissing = !financialModel;
-
-    const getCFOFormattedContent = () => {
-        if (!financialModel) return "";
-        let content = `### Executive Summary\n${financialModel.cfo_summary}\n\n`;
-        
-        if (financialModel.five_year_projection && financialModel.five_year_projection.length > 0) {
-            content += `### 5-Year Cash Flow Projections\n`;
-            financialModel.five_year_projection.forEach(proj => {
-                const label = proj.month % 12 === 0 ? `Year ${proj.month / 12}` : `Month ${proj.month}`;
-                content += `- **${label}**: Revenue $${proj.projected_revenue.toLocaleString()} | Expenses $${proj.projected_expenses.toLocaleString()}\n`;
-            });
-            content += `\n`;
-        }
-
-        if (financialModel.burn_rate_analysis) {
-            content += `### Burn Rate Analysis\n${financialModel.burn_rate_analysis}\n\n`;
-        }
-        
-        if (financialModel.detailed_break_even) {
-            content += `### Detailed Break-Even Rationale\n${financialModel.detailed_break_even}\n\n`;
-        }
-
-        if (financialModel.unit_economics) {
-            content += `### Unit Economics\n`;
-            content += `- **Est. CAC**: $${financialModel.unit_economics.estimated_cac.toLocaleString()}\n`;
-            content += `- **Est. LTV**: $${financialModel.unit_economics.estimated_ltv.toLocaleString()}\n`;
-            content += `- **LTV:CAC Ratio**: ${(financialModel.unit_economics.estimated_ltv / financialModel.unit_economics.estimated_cac).toFixed(2)}x\n\n`;
-        }
-
-        return content;
-    };
-
-    const handleLockAttempt = () => {
-        const projections = data.twelve_month_projection || [];
-        const lastMonth = projections[projections.length - 1];
-        const isProfitableByYearEnd = lastMonth ? (lastMonth.projected_revenue > lastMonth.projected_expenses) : true;
-        
-        const ltvCac = (data.unit_economics?.estimated_ltv || 0) / (data.unit_economics?.estimated_cac || 1);
-        const isUnitEconomicViable = data.unit_economics ? ltvCac >= 3 : true;
-
-        if (!isProfitableByYearEnd || !isUnitEconomicViable) {
-            setShowWarningModal(true);
-        } else {
-            if (onRunVC) onRunVC();
-        }
-    };
-
-    if (isDataMissing) {
-        if (isCFOing) {
-            return (
-                <div className="w-full space-y-6 animate-in fade-in duration-700">
-                    {/* Professional Neural Skeleton Loader */}
-                    <div className="flex justify-center mb-6">
-                        <div className="px-5 py-2 rounded-full border border-emerald-500/20 bg-emerald-500/5 flex items-center gap-3">
-                            <div className="size-2 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_8px_#10b981]" />
-                            <span className="text-[10px] font-black text-emerald-400 uppercase tracking-[0.2em] font-data">Neural Fiscal Stream: Active</span>
-                        </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                        {[1, 2, 3, 4].map((i) => (
-                            <Card key={i} className="bg-white/[0.02] border-white/5 h-32 relative overflow-hidden group">
-                                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-emerald-500/[0.03] to-transparent -translate-x-full animate-progress-indefinite" />
-                                <CardContent className="h-full flex flex-col justify-between p-6">
-                                    <div className="h-2 w-20 bg-white/5 rounded-full" />
-                                    <div className="h-6 w-32 bg-white/10 rounded-lg" />
-                                </CardContent>
-                            </Card>
-                        ))}
-                    </div>
-
-                    <Card className="bg-white/[0.02] border-white/5 h-64 relative overflow-hidden">
-                         <div className="absolute inset-x-0 top-0 h-1 bg-emerald-500/20 overflow-hidden">
-                            <div className="h-full bg-emerald-500 animate-progress-indefinite shadow-[0_0_15px_#10b981]" />
-                        </div>
-                        <div className="flex flex-col items-center justify-center h-full space-y-6">
-                            <div className="flex items-center gap-4">
-                                <RotateCw className="size-6 text-emerald-500 animate-spin" />
-                                <span className="text-sm font-display font-black text-white uppercase tracking-widest italic">Simulating Market Dynamics</span>
-                            </div>
-                            <div className="flex flex-col items-center gap-2">
-                                <span className="text-[9px] font-black text-emerald-400/50 uppercase tracking-[0.3em] font-data animate-pulse">Synchronizing Fiscal Directives</span>
-                                <span className="text-[8px] font-medium text-white/20 uppercase tracking-widest font-sans">Synthesizing {workspaceId.substring(0, 8)}...</span>
-                            </div>
-                        </div>
-                    </Card>
-
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                         {[1, 2, 3].map((i) => (
-                            <div key={i} className="h-48 rounded-2xl bg-white/[0.01] border border-white/5 border-dashed flex flex-col items-center justify-center">
-                                <div className="size-10 rounded-xl bg-white/5 animate-pulse" />
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            );
-        }
-
+    if (!financialModel) {
         return (
-            <div className="w-full animate-in fade-in duration-700">
-                <EmptyAgentState 
-                    icon={DollarSign}
-                    title="Virtual CFO Ready"
-                    description="Execute the financial engine to generate unit economics, 12-month revenue projections, and tiered pricing strategies."
-                    actionLabel="Run Financial Engine"
-                    onAction={onRunCFO}
-                    isBusy={false}
-                    colorClassName="text-emerald-400"
-                />
+            <div className="flex-1 flex flex-col items-center justify-center p-20 space-y-6 animate-pulse bg-zinc-950 rounded-3xl border border-zinc-800 m-6">
+                <div className="size-16 rounded-full border-2 border-emerald-500/20 border-t-emerald-500 animate-spin" />
+                <div className="text-center space-y-2">
+                    <h3 className="text-white/40 text-[10px] font-black uppercase tracking-[0.3em] font-data">Financial Engine Initializing</h3>
+                    <p className="text-white/10 text-[8px] font-bold uppercase tracking-widest">Simulating Neural Market Economics...</p>
+                </div>
             </div>
         );
     }
 
+    const m = financialModel;
+
+    // Chart dimensions
+    const width = 800;
+    const height = 180;
+    const padding = 40;
+    
+    // Safety check for projections
+    const projections = m.twelve_month_projection || [];
+    const maxVal = Math.max(
+        ...projections.map(d => Math.max(d.projected_revenue || 0, d.projected_expenses || 0) * 1.2),
+        1000 // avoid 0 div
+    );
+    
+    // Death Valley params (defaulting safely if not explicit)
+    const dvEntry = m.death_valley_analysis?.month_entry || 3;
+    const dvExit = m.death_valley_analysis?.month_exit || 9;
+
+    const xStep = (width - padding * 2) / Math.max(1, projections.length - 1);
+    const scaleY = (val: number) => height - padding - (val / maxVal) * (height - padding * 2);
+    
+    const revLine = projections.map((d, i) => `${i === 0 ? 'M' : 'L'} ${padding + i * xStep} ${scaleY(d.projected_revenue || 0)}`).join(" ");
+    const expLine = projections.map((d, i) => `${i === 0 ? 'M' : 'L'} ${padding + i * xStep} ${scaleY(d.projected_expenses || 0)}`).join(" ");
+
     return (
-        <div className="w-full space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-10">
-            <SmartAnalysisModal 
-                isOpen={isModalOpen}
-                onClose={() => setIsModalOpen(false)}
-                title="SaaS Financial Audit"
-                content={getCFOFormattedContent()}
-                icon={<BarChart3 className="size-6" />}
-                technicalData={data}
-                subtitle="Chief Financial Officer Perspective"
-                showActions={!isIdeaLocked}
-                primaryActionLabel="PROCEED TO VC SIMULATOR"
-                primaryActionIcon={<TrendingUp className="size-4" />}
-                onLockIdea={handleLockAttempt}
-                onStrategicPivot={() => { setIsModalOpen(false); setShowPivotModal(true); }}
-                isIdeaLocked={isIdeaLocked}
-                isCFO={true}
-            />
-
-            {/* Removed the Pending Placeholder to show dashboard immediately */}
-
-            <div className="flex justify-center mb-6">
-                {hasProceeded ? (
-                    <span className="text-[10px] font-black text-emerald-400 bg-emerald-500/10 px-5 py-2 rounded-full border border-emerald-500/20 flex items-center gap-2.5 uppercase tracking-[0.2em] font-data font-sans">
-                        <CheckCircle className="size-3.5" />
-                        Financials Validated • VC Pipeline Open
-                    </span>
-                ) : (
-                    <span className="text-[10px] font-black text-amber-400 bg-amber-500/10 px-5 py-2 rounded-full border border-amber-500/20 uppercase tracking-[0.2em] font-data font-sans">
-                        {isDataMissing ? "Structural Standby" : "Model Finalized"}
-                    </span>
-                )}
-            </div>
-
-            <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl hover:border-emerald-500/30 transition-all duration-500 group">
-                <CardHeader>
-                    <div className="flex items-center gap-2 mb-2">
-                        <div className="size-8 rounded bg-emerald-500/10 flex items-center justify-center text-emerald-500 border border-emerald-500/20">
-                            <Receipt className="size-5" />
+        <div className="flex flex-col gap-6 w-full p-6 container mx-auto auto-rows-min font-sans bg-black">
+            
+            {/* 1. THE BURN MAP (Line Chart) */}
+            <Card className="bg-zinc-950 border-zinc-800 rounded-2xl overflow-hidden shadow-none">
+                <CardHeader className="border-b border-zinc-800/50 pb-4">
+                    <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                            <div className="size-10 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-300">
+                                <LineChart className="w-5 h-5" />
+                            </div>
+                            <div>
+                                <CardTitle className="text-lg font-black uppercase text-white tracking-tight">The Burn Map</CardTitle>
+                                <p className="text-[10px] text-zinc-500 font-mono tracking-widest uppercase mt-1">12-Month Cumulative Cash Model</p>
+                            </div>
                         </div>
-                        <CardTitle className="text-lg font-display uppercase tracking-tight">CFO Verdict</CardTitle>
                     </div>
                 </CardHeader>
-                <CardContent>
-                    <div className="font-medium italic border-l-2 border-emerald-500 pl-4 space-y-4">
-                        <p className="text-sm text-white/70 leading-relaxed line-clamp-3 font-sans">
-                            {data.cfo_summary}
-                        </p>
-                        {!isDataMissing && (
-                            <button 
-                                onClick={() => setIsModalOpen(true)}
-                                className="text-[10px] font-black text-emerald-400 hover:text-emerald-300 flex items-center gap-2 transition-colors uppercase tracking-[0.2em] font-data font-sans"
-                            >
-                                Read Full Financial Audit
-                                <ChevronRight className="size-3" />
-                            </button>
-                        )}
+                <CardContent className="p-6 relative">
+                    <div className="w-full overflow-x-auto">
+                        <svg width={width} height={height} className="overflow-visible mx-auto font-mono text-[10px] fill-zinc-600">
+                            {/* Death Valley highlight zone */}
+                            <rect 
+                                x={padding + (dvEntry - 1) * xStep} 
+                                y={padding} 
+                                width={Math.max(0, (dvExit - dvEntry) * xStep)} 
+                                height={height - padding * 2} 
+                                className="fill-red-950/30"
+                            />
+                            
+                            {dvEntry < projections.length && (
+                                <text x={padding + (dvEntry - 1) * xStep + 10} y={padding + 20} className="fill-red-500/50 font-bold tracking-widest text-[8px] uppercase">
+                                    DEATH VALLEY 
+                                </text>
+                            )}
+
+                            {/* Base grid */}
+                            <line x1={padding} y1={height - padding} x2={width - padding} y2={height - padding} stroke="#27272a" strokeWidth="1" />
+                            <line x1={padding} y1={padding} x2={padding} y2={height - padding} stroke="#27272a" strokeWidth="1" />
+                            
+                            {/* Lines */}
+                            <path d={expLine} fill="none" stroke="#ef4444" strokeWidth="2" strokeDasharray="4 4" />
+                            <path d={revLine} fill="none" stroke="#10b981" strokeWidth="2" />
+                            
+                            {/* Data Points */}
+                            {projections.map((d, i) => (
+                                <g key={i}>
+                                    <circle cx={padding + i * xStep} cy={scaleY(d.projected_revenue || 0)} r="3" fill="#10b981" />
+                                    <text x={padding + i * xStep} y={height - padding + 15} textAnchor="middle">M{i+1}</text>
+                                </g>
+                            ))}
+                        </svg>
                     </div>
                 </CardContent>
             </Card>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl hover:border-blue-500/30 transition-all duration-500 group">
-                    <CardHeader>
-                        <div className="flex items-center gap-2 mb-2">
-                            <div className="size-8 rounded bg-blue-500/10 flex items-center justify-center text-blue-500 border border-blue-500/20">
-                                <Wallet className="size-5" />
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-6 w-full">
+                
+                {/* 2. PRICING TIERS */}
+                <Card className="md:col-span-8 bg-zinc-950 border-zinc-800 rounded-2xl shadow-none">
+                    <CardHeader className="border-b border-zinc-800/50 pb-4">
+                        <div className="flex items-center gap-3">
+                            <div className="size-10 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-300">
+                                <DollarSign className="w-5 h-5" />
                             </div>
-                            <CardTitle className="text-lg font-display uppercase tracking-tight">Cost Estimates</CardTitle>
+                            <div>
+                                <CardTitle className="text-lg font-black uppercase text-white tracking-tight">Pricing Architecture</CardTitle>
+                                <p className="text-[10px] text-zinc-500 font-mono tracking-widest uppercase mt-1">Tier structuring & Margin</p>
+                            </div>
                         </div>
                     </CardHeader>
-                    <CardContent className="space-y-4">
-                        <div className="bg-[#030303]/40 p-5 rounded-xl border border-white/5 flex justify-between items-center group/item hover:border-blue-500/20 transition-all font-sans">
-                            <span className="text-[10px] text-white/30 font-black uppercase tracking-widest font-data">Fixed Monthly Costs</span>
-                            <span className="text-xl font-bold text-white font-data tracking-tight">${data.cost_estimates.fixed_costs_monthly.toLocaleString()}</span>
-                        </div>
-                        <div className="bg-[#030303]/40 p-5 rounded-xl border border-white/5 flex justify-between items-center group/item hover:border-blue-500/20 transition-all font-sans">
-                            <span className="text-[10px] text-white/30 font-black uppercase tracking-widest font-data">Variable Cost / User</span>
-                            <span className="text-xl font-bold text-white font-data tracking-tight">${data.cost_estimates.variable_costs_per_user.toLocaleString()}</span>
-                        </div>
-                    </CardContent>
-                </Card>
-
-                <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl hover:border-[#7928ca]/30 transition-all duration-500 group">
-                    <CardHeader>
-                        <div className="flex items-center gap-2 mb-2">
-                            <div className="size-8 rounded bg-[#7928ca]/10 flex items-center justify-center text-[#7928ca] border border-[#7928ca]/20">
-                                <ArrowUpRight className="size-5" />
-                            </div>
-                            <CardTitle className="text-lg font-display uppercase tracking-tight">Break-Even Metrics</CardTitle>
-                        </div>
-                    </CardHeader>
-                    <CardContent className="space-y-4 font-sans">
-                        <div className="bg-[#030303]/40 p-5 rounded-xl border border-white/5 flex justify-between items-center group/item hover:border-[#7928ca]/20 transition-all">
-                            <span className="text-[10px] text-white/30 font-black uppercase tracking-widest font-data">Target MRR</span>
-                            <span className="text-xl font-bold text-white font-data tracking-tight">${data.break_even_metrics.target_mrr.toLocaleString()}</span>
-                        </div>
-                        <div className="bg-[#030303]/40 p-5 rounded-xl border border-white/5 flex justify-between items-center group/item hover:border-[#7928ca]/20 transition-all">
-                            <span className="text-[10px] text-white/30 font-black uppercase tracking-widest font-data">Customers Needed</span>
-                            <span className="text-xl font-bold text-white font-data tracking-tight">{data.break_even_metrics.customers_needed.toLocaleString()}</span>
-                        </div>
-                    </CardContent>
-                </Card>
-
-                <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl hover:border-amber-500/30 transition-all duration-500 group">
-                    <CardHeader>
-                        <div className="flex items-center gap-2 mb-2">
-                            <div className="size-8 rounded bg-amber-500/10 flex items-center justify-center text-amber-500 border border-amber-500/20">
-                                <Users className="size-5" />
-                            </div>
-                            <CardTitle className="text-lg font-display uppercase tracking-tight">Unit Economics</CardTitle>
-                        </div>
-                    </CardHeader>
-                    <CardContent className="space-y-4 font-sans">
-                        <div className="bg-[#030303]/40 p-5 rounded-xl border border-white/5 flex justify-between items-center group/item hover:border-amber-500/20 transition-all">
-                            <span className="text-[10px] text-white/30 font-black uppercase tracking-widest font-data">Est. CAC</span>
-                            <span className="text-xl font-bold text-white font-data tracking-tight">
-                                {data.unit_economics?.estimated_cac ? `$${data.unit_economics.estimated_cac.toLocaleString()}` : "N/A"}
-                            </span>
-                        </div>
-                        <div className="bg-[#030303]/40 p-5 rounded-xl border border-white/5 flex justify-between items-center group/item hover:border-amber-500/20 transition-all">
-                            <span className="text-[10px] text-white/30 font-black uppercase tracking-widest font-data">Est. LTV</span>
-                            <span className="text-xl font-bold text-white font-data tracking-tight">
-                                {data.unit_economics?.estimated_ltv ? `$${data.unit_economics.estimated_ltv.toLocaleString()}` : "N/A"}
-                            </span>
-                        </div>
-                        <div className="flex justify-between items-center text-[10px] mt-2 px-1 font-data uppercase tracking-widest">
-                            <span className="text-white/20">LTV:CAC Ratio</span>
-                            <span className={cn("font-black", data.unit_economics?.estimated_cac && data.unit_economics?.estimated_ltv ? (data.unit_economics.estimated_ltv / data.unit_economics.estimated_cac >= 3 ? 'text-emerald-400' : 'text-amber-400') : 'text-white/20')}>
-                                {data.unit_economics?.estimated_cac && data.unit_economics?.estimated_ltv
-                                    ? `${(data.unit_economics.estimated_ltv / data.unit_economics.estimated_cac).toFixed(1)}x`
-                                    : "N/A"}
-                            </span>
-                        </div>
-                    </CardContent>
-                </Card>
-
-                <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl hover:border-rose-500/30 transition-all duration-500 group">
-                    <CardHeader>
-                        <div className="flex items-center gap-2 mb-2">
-                            <div className="size-8 rounded bg-rose-500/10 flex items-center justify-center text-rose-500 border border-rose-500/20">
-                                <PiggyBank className="size-5" />
-                            </div>
-                            <CardTitle className="text-lg font-display uppercase tracking-tight">Funding Requirements</CardTitle>
-                        </div>
-                    </CardHeader>
-                    <CardContent className="space-y-4 font-sans">
-                        <div className="bg-[#030303]/40 p-5 rounded-xl border border-white/5 flex justify-between items-center group/item hover:border-rose-500/20 transition-all">
-                            <span className="text-[10px] text-white/30 font-black uppercase tracking-widest font-data">Seed Round</span>
-                            <span className="text-xl font-bold text-white font-data tracking-tight">
-                                {data.funding_requirements?.recommended_seed_round ? `$${data.funding_requirements.recommended_seed_round.toLocaleString()}` : "N/A"}
-                            </span>
-                        </div>
-                        <div className="bg-[#030303]/40 p-5 rounded-xl border border-white/5 flex justify-between items-center relative overflow-hidden group/item hover:border-rose-500/20 transition-all">
-                            <div className="relative z-10 flex w-full justify-between items-center">
-                                <span className="text-[10px] text-white/30 font-black uppercase tracking-widest font-data">Runway</span>
-                                <span className="text-xl font-bold text-white font-data tracking-tight">
-                                    {data.funding_requirements?.runway_months ? `${data.funding_requirements.runway_months} Months` : "N/A"}
-                                </span>
-                            </div>
-                            <div className="absolute left-0 bottom-0 h-0.5 bg-rose-500/20 transition-all duration-1000 shadow-[0_0_10px_rgba(244,63,94,0.3)]" style={{ width: `${Math.min(((data.funding_requirements?.runway_months || 0) / 24) * 100, 100)}%` }}></div>
-                        </div>
-                    </CardContent>
-                </Card>
-
-                {/* Burn Rate & Break-Even rationale cards */}
-                {data.burn_rate_analysis && !isDataMissing && (
-                    <Card className="bg-white/[0.02] border-amber-500/20 text-white shadow-xl md:col-span-2 border-dashed">
-                        <CardHeader>
-                            <div className="flex items-center gap-2 mb-1">
-                                <AlertTriangle className="size-4 text-amber-500 font-sans" />
-                                <CardTitle className="text-sm uppercase tracking-widest font-black text-amber-500/80">Burn Rate & Break-Even Rationale</CardTitle>
-                            </div>
-                        </CardHeader>
-                        <CardContent>
-                            <p className="text-xs text-slate-400 leading-relaxed italic font-sans">
-                                {data.burn_rate_analysis.substring(0, 300)}...
-                            </p>
-                            <button 
-                                onClick={() => setIsModalOpen(true)}
-                                className="mt-3 text-[10px] font-black uppercase text-amber-500 tracking-[0.2em] hover:text-amber-400 flex items-center gap-2 font-sans"
-                            >
-                                Open Full Simulation <ChevronRight className="size-3" />
-                            </button>
-                        </CardContent>
-                    </Card>
-                )}
-            </div>
-
-            <h3 className="text-white text-lg font-display uppercase tracking-tight mt-12 mb-6 flex items-center gap-3">
-                <div className="size-1 bg-[#0070f3] h-6 rounded-full shadow-[0_0_10px_#0070f3]" />
-                12-Month Projection
-            </h3>
-
-            <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl overflow-hidden border-white/5 bg-white/[0.01]">
-                <div className="overflow-x-auto">
-                    <table className="w-full text-[11px] text-left">
-                        <thead className="bg-white/[0.02] text-white/30 uppercase font-data tracking-widest border-b border-white/5">
-                            <tr className="font-sans">
-                                <th className="px-8 py-5 font-black">Period</th>
-                                <th className="px-8 py-5 font-black text-right">Revenue</th>
-                                <th className="px-8 py-5 font-black text-right">Burn Rate</th>
-                                <th className="px-8 py-5 font-black text-right">Net Liquidity</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-white/[0.03] font-sans">
-                            {(data.twelve_month_projection || []).length > 0 ? (
-                                data.twelve_month_projection!.map((proj) => {
-                                    const net = proj.projected_revenue - proj.projected_expenses;
-                                    return (
-                                        <tr key={proj.month} className="hover:bg-white/[0.03] transition-colors group">
-                                            <td className="px-8 py-5 font-data font-black text-white/50 uppercase tracking-widest group-hover:text-white transition-colors">Mo. {proj.month.toString().padStart(2, '0')}</td>
-                                            <td className="px-8 py-5 text-right font-data font-black text-emerald-400 group-hover:drop-shadow-[0_0_8px_rgba(52,211,153,0.3)] transition-all">${proj.projected_revenue.toLocaleString()}</td>
-                                            <td className="px-8 py-5 text-right font-data font-black text-rose-400/70 group-hover:text-rose-400 transition-colors">${proj.projected_expenses.toLocaleString()}</td>
-                                            <td className={cn(
-                                                "px-8 py-5 text-right font-data font-black tracking-tight text-sm",
-                                                net >= 0 ? "text-emerald-500" : "text-white/20"
-                                            )}>
-                                                {net >= 0 ? '+' : '-'}${Math.abs(net).toLocaleString()}
-                                            </td>
-                                        </tr>
-                                    );
-                                })
-                            ) : (
-                                <tr>
-                                    <td colSpan={4} className="px-8 py-10 text-center text-white/20 uppercase tracking-[0.2em] font-data font-black italic">
-                                        Data Stream Interrupted: Model Missing
-                                    </td>
-                                </tr>
-                            )}
-                        </tbody>
-                    </table>
-                </div>
-            </Card>
-
-            <h3 className="text-white text-lg font-display uppercase tracking-tight mt-12 mb-6 flex items-center gap-3">
-                <div className="size-1 bg-emerald-500 h-6 rounded-full shadow-[0_0_10px_#10b981]" />
-                Pricing Strategy
-            </h3>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 font-sans">
-                {data.pricing_tiers.length > 0 ? (
-                    data.pricing_tiers.map((tier, idx) => {
-                        const tierIcons = [<Zap key="z" className="size-4" />, <Crown key="c" className="size-4" />, <Gem key="g" className="size-4" />];
-                        const icon = tierIcons[idx % tierIcons.length];
-                        return (
-                            <Card key={idx} className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl hover:-translate-y-1 hover:border-emerald-500/30 transition-all duration-500 flex flex-col group">
-                                <CardHeader className="text-center border-b border-white/5 bg-white/[0.01] py-8">
-                                    <div className="flex justify-center mb-3">
-                                        <div className="size-8 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-500 border border-emerald-500/20">
-                                            {icon}
-                                        </div>
+                    <CardContent className="p-6">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            {m.pricing_tiers?.map((t, idx) => (
+                                <div key={idx} className="bg-zinc-900/50 border border-zinc-800 rounded-xl p-5 flex flex-col hover:border-zinc-700 transition-colors">
+                                    <div className="flex items-center justify-between mb-2">
+                                        <h4 className="font-bold text-white text-sm uppercase">{t.tier_name}</h4>
+                                        <span className="text-[9px] px-2 py-1 bg-zinc-800 text-zinc-400 rounded-md uppercase font-bold tracking-widest">
+                                            TRGT: {t.revenue_mix_target}%
+                                        </span>
                                     </div>
-                                    <CardTitle className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] font-data mb-4">{tier.tier_name}</CardTitle>
-                                    <div className="flex items-baseline justify-center gap-1">
-                                        <span className="text-4xl font-black text-white font-display tracking-tight">${tier.monthly_price}</span>
-                                        <span className="text-[10px] font-bold text-white/30 uppercase tracking-widest font-data">/mo</span>
+                                    <div className="text-3xl font-mono font-black text-emerald-400 mb-6 drop-shadow-[0_0_10px_rgba(16,185,129,0.1)]">
+                                        ${t.monthly_price}
+                                        <span className="text-sm text-zinc-600">/mo</span>
                                     </div>
-                                </CardHeader>
-                                <CardContent className="pt-8 flex-1">
-                                    <ul className="space-y-4">
-                                        {tier.key_features.map((feature, fIdx) => (
-                                            <li key={fIdx} className="flex items-start gap-3 text-[11px] text-white/50 group/item">
-                                                <CheckCircle2 className="size-4 text-emerald-500 mt-0.5 shrink-0 group-hover/item:scale-125 transition-transform" />
-                                                <span className="leading-tight font-sans group-hover/item:text-white/80 transition-colors">{feature}</span>
-                                            </li>
+                                    <div className="space-y-3 flex-1">
+                                        {t.key_features.map((f, i) => (
+                                            <div key={i} className="flex gap-2">
+                                                <Target className="size-3 text-zinc-500 mt-0.5 shrink-0" />
+                                                <span className="text-xs text-zinc-400 font-mono line-clamp-2 leading-relaxed">{f}</span>
+                                            </div>
                                         ))}
-                                    </ul>
-                                </CardContent>
-                            </Card>
-                        );
-                    })
-                ) : (
-                    <div className="md:col-span-3 py-10 text-center text-white/10 uppercase tracking-widest text-[10px] font-black border border-dashed border-white/5 rounded-2xl h-64 flex flex-col items-center justify-center gap-4">
-                        <div className="size-10 rounded-xl bg-white/[0.03] border border-white/10 flex items-center justify-center">
-                            <RotateCw className="size-5 text-white/20 animate-pulse" />
+                                    </div>
+                                </div>
+                            ))}
                         </div>
-                        Awaiting Tier Generation
-                    </div>
-                )}
+                    </CardContent>
+                </Card>
+
+                {/* 3. SCENARIO TOGGLE */}
+                <Card className="md:col-span-4 bg-zinc-950 border-zinc-800 rounded-2xl shadow-none">
+                    <CardHeader className="border-b border-zinc-800/50 pb-4">
+                        <div className="flex flex-col gap-3">
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-3">
+                                    <div className="size-10 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-300">
+                                        <Activity className="w-5 h-5" />
+                                    </div>
+                                    <CardTitle className="text-lg font-black uppercase text-white tracking-tight">Runway Scenarios</CardTitle>
+                                </div>
+                            </div>
+                            <div className="flex mt-2 bg-zinc-900 rounded-lg p-1">
+                                <button 
+                                    className={`flex-1 py-2 rounded-md text-[10px] font-bold tracking-widest uppercase transition-all ${scenario === 'Base Case' ? 'bg-zinc-800 text-white' : 'text-zinc-500 hover:text-zinc-300'}`}
+                                    onClick={() => setScenario("Base Case")}
+                                >
+                                    Base Case
+                                </button>
+                                <button 
+                                    className={`flex-1 py-2 rounded-md text-[10px] font-bold tracking-widest uppercase transition-all ${scenario === 'Slow Growth Case' ? 'bg-amber-950 text-amber-500' : 'text-zinc-500 hover:text-zinc-300'}`}
+                                    onClick={() => setScenario("Slow Growth Case")}
+                                >
+                                    Slow Growth
+                                </button>
+                            </div>
+                        </div>
+                    </CardHeader>
+                    <CardContent className="p-6 flex flex-col items-center justify-center">
+                        <div className="text-[10px] text-zinc-500 uppercase tracking-widest font-mono mb-2">Estimated Runway Remaining</div>
+                        <div className={`text-6xl font-mono font-black tracking-tighter mb-4 ${scenario === "Base Case" ? "text-emerald-500" : "text-amber-500"}`}>
+                            {scenario === "Base Case" ? m.scenario_base_case_months_runway : m.scenario_slow_growth_months_runway}
+                            <span className="text-xl text-zinc-600 block text-center mt-1">MONTHS</span>
+                        </div>
+                        <p className="text-[10px] text-zinc-500 text-center font-mono leading-relaxed px-4 border-l-2 border-zinc-800 py-1">
+                            {scenario === "Base Case" ? "Based on targeted user acquisition assumptions." : "Stress-tested assuming 50% slower traction."}
+                        </p>
+                    </CardContent>
+                </Card>
+
             </div>
 
-            {/* CFO Feasibility Warning Modal — Only in DOM pre-lock */}
-            {!isIdeaLocked && showWarningModal && (
-                <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 font-sans">
-                    <div 
-                        className="absolute inset-0 bg-black/80 backdrop-blur-xl animate-in fade-in duration-500"
-                        onClick={() => setShowWarningModal(false)}
-                    />
-                    <div className="bg-[#030303] border border-white/5 rounded-3xl shadow-[0_0_50px_rgba(0,0,0,1)] max-w-md w-full relative z-10 animate-in zoom-in-95 duration-300 p-1">
-                        <div className="bg-gradient-to-b from-white/[0.05] to-transparent rounded-[22px] p-8">
-                            <div className="flex justify-between items-start mb-8">
-                                <div className="size-14 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500 shadow-[0_0_20px_rgba(245,158,11,0.1)]">
-                                    <AlertTriangle className="size-7" />
-                                </div>
-                                <button onClick={() => setShowWarningModal(false)} className="text-white/20 hover:text-white transition-colors p-2 hover:bg-white/5 rounded-full">
-                                    <X className="size-5" />
-                                </button>
+            {/* 4. ASSUMPTIONS & MOATS */}
+            <Card className="bg-zinc-950 border-zinc-800 rounded-2xl shadow-none">
+                <CardHeader className="border-b border-zinc-800/50 pb-4">
+                    <div className="flex items-center gap-3">
+                        <div className="size-10 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-300">
+                            <ShieldCheck className="w-5 h-5" />
+                        </div>
+                        <div>
+                            <CardTitle className="text-lg font-black uppercase text-white tracking-tight">Core Financial Thesis</CardTitle>
+                            <p className="text-[10px] text-zinc-500 font-mono tracking-widest uppercase mt-1">Assumptions & Strategy</p>
+                        </div>
+                    </div>
+                </CardHeader>
+                <CardContent className="p-0">
+                    <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-zinc-800/50">
+                        <div className="p-6">
+                            <h4 className="text-[10px] font-black text-rose-500 uppercase tracking-widest mb-4">Unit Economics Assumptions</h4>
+                            <div className="space-y-4">
+                                {m.unit_economics_ledger && Object.entries(m.unit_economics_ledger).map(([k, v], i) => (
+                                    <div key={i} className="flex items-center justify-between group">
+                                        <div className="flex flex-col">
+                                            <span className="font-mono text-zinc-300 text-xs font-bold uppercase">{k.replace(/_/g, ' ')}</span>
+                                            {/* Hover tooltip for assumption context */}
+                                            <span className="text-[9px] text-zinc-600 mt-1 opacity-0 group-hover:opacity-100 transition-opacity whitespace-pre-wrap">
+                                                {m.detailed_break_even ? "Based on " + m.detailed_break_even.slice(0, 60) + "..." : "Algorithmic assumption applied"}
+                                            </span>
+                                        </div>
+                                        <span className="font-mono text-emerald-400 font-bold text-sm tracking-tight">{v}</span>
+                                    </div>
+                                ))}
                             </div>
-                            <h3 className="text-2xl font-display font-black text-white mb-3 uppercase tracking-tight">Financial Warning</h3>
-                            <p className="text-white/50 text-xs leading-relaxed mb-10 font-sans uppercase tracking-widest leading-loose">
-                                Warning: Marginal unit economics or negative year-end cash flow detected. Consider a Strategic Pivot to refine the business model before proceeding to the VC Simulator.
-                            </p>
-                            <div className="flex flex-col gap-3">
-                                <button 
-                                    onClick={() => {
-                                        setShowWarningModal(false);
-                                        setShowPivotModal(true);
-                                    }}
-                                    className="w-full h-12 bg-white/5 border border-white/10 hover:bg-white/10 text-white text-[10px] font-black rounded-xl transition-all uppercase tracking-[0.2em] font-data"
-                                >
-                                    Initiate Pivot
-                                </button>
-                                <button 
-                                    onClick={() => {
-                                        setShowWarningModal(false);
-                                        if (onRunVC) onRunVC();
-                                    }}
-                                    className="w-full h-14 bg-amber-600 hover:bg-amber-500 border border-amber-400/50 text-white text-[10px] font-black rounded-xl transition-all shadow-[0_0_20px_rgba(217,119,6,0.2)] active:scale-[0.98] uppercase tracking-[0.2em] font-data"
-                                >
-                                    Proceed Despite Risk
-                                </button>
+                        </div>
+                        <div className="p-6">
+                            <h4 className="text-[10px] font-black text-amber-500 uppercase tracking-widest mb-4">Funding Milestones</h4>
+                            <div className="space-y-3">
+                                {m.funding_milestones?.map((flag, i) => (
+                                    <div key={i} className="bg-[#030303] border border-zinc-800/50 p-3 flex gap-3 rounded-lg">
+                                        <Flag className="size-4 text-zinc-600 shrink-0 mt-0.5" />
+                                        <span className="text-xs font-mono leading-relaxed text-zinc-400">{flag}</span>
+                                    </div>
+                                ))}
                             </div>
                         </div>
                     </div>
-                </div>
-            )}
-
-            {/* Strategic Pivot Confirmation Modal — Only in DOM pre-lock */}
+                    <div className="p-6 bg-[#030303] border-t border-zinc-800/50">
+                        <h4 className="text-[10px] font-black text-blue-500 uppercase tracking-widest mb-2">CFO Verdict</h4>
+                        <p className="text-xs font-sans leading-relaxed text-zinc-400 border-l-2 border-zinc-800 pl-4">
+                            {m.cfo_summary}
+                        </p>
+                    </div>
+                </CardContent>
+            </Card>
+            
+            {/* Proceed Actions */}
+            <div className="flex justify-end pt-4">
+                <button 
+                    onClick={() => {
+                        if (onRunVC) onRunVC();
+                    }}
+                    className="px-8 py-3 bg-white text-black font-black uppercase tracking-widest text-[11px] rounded-xl hover:bg-zinc-200 transition-colors shadow-[0_0_30px_rgba(255,255,255,0.1)] active:scale-[0.98]"
+                >
+                    PROCEED TO BOARD SIMULATION
+                </button>
+            </div>
+            
+            {/* Strategic Pivot Confirmation Modal */}
             {!isIdeaLocked && showPivotModal && (
                 <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 font-sans">
                     <div 
@@ -582,7 +322,7 @@ export default function CFOView({
                             <div className="flex gap-4">
                                 <button 
                                     onClick={() => setShowPivotModal(false)}
-                                    className="flex-1 h-12 bg-white/5 border border-white/10 hover:bg-white/10 text-white text-[10px] font-black rounded-xl transition-all uppercase tracking-[0.2em] font-data"
+                                    className="flex-1 h-12 bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-white text-[10px] font-black rounded-xl transition-all uppercase tracking-[0.2em] font-data"
                                 >
                                     Abort
                                 </button>

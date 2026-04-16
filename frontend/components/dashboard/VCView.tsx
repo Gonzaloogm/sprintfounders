@@ -1,19 +1,34 @@
 import React, { useState } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { AlertTriangle, ShieldCheck, Lock, Gavel, RefreshCw, Lightbulb, X, TrendingUp, ChevronRight, CheckCircle, Activity, Check, Circle, Flame, RotateCw, ThumbsDown, DoorOpen, Handshake, ShieldAlert, HelpCircle } from "lucide-react";
-import SmartAnalysisModal from "@/components/ui/SmartAnalysisModal";
-import { cn } from "@/lib/utils";
+import { AlertTriangle, ShieldCheck, DoorOpen, Target, CheckCircle, RefreshCw, X, ShieldAlert, Crosshair, HelpCircle } from "lucide-react";
 import EmptyAgentState from "./EmptyAgentState";
-import ReactMarkdown from "react-markdown";
+import { cn } from "@/lib/utils";
+
+interface DueDiligenceRisk {
+    risk_category: string;
+    risk_description: string;
+    probability: string;
+    deal_breaker_potential: string;
+    mitigation_signal: string;
+}
+
+interface ExitScenario {
+    exit_type: string;
+    acquirer_profile: string;
+    trigger_conditions: string;
+    valuation_multiple: string;
+    vc_return_math: string;
+}
 
 interface VCAnalysis {
     vc_score: number;
+    score_breakdown: Record<string, number>;
+    critical_questions: string[];
     the_bull_case: string;
     the_bear_case: string;
-    critical_questions: string[];
-    exit_strategy_scenarios?: string;
-    syndication_potential?: string;
-    due_diligence_risks?: string;
+    exit_scenarios: ExitScenario[];
+    syndication_potential: Record<string, string>;
+    due_diligence_risks: DueDiligenceRisk[];
 }
 
 interface VCViewProps {
@@ -33,14 +48,6 @@ interface VCViewProps {
     onSelectAgent?: (name: string) => void;
 }
 
-const defaultVCAnalysis: VCAnalysis = {
-    vc_score: 0,
-    the_bull_case: "",
-    the_bear_case: "",
-    critical_questions: [],
-    syndication_potential: ""
-};
-
 export default function VCView({ 
     vcAnalysis, 
     isVCing, 
@@ -56,16 +63,8 @@ export default function VCView({
     onSelectAgent
 }: VCViewProps) {
     const [showPivotModal, setShowPivotModal] = useState(false);
-    const [analysisModal, setAnalysisModal] = useState<{ isOpen: boolean; title: string; content: string; icon: React.ReactNode }>({
-        isOpen: false,
-        title: "",
-        content: "",
-        icon: null
-    });
 
     const hasMarketResearch = !!(marketResearch?.icp || (marketResearch && Object.keys(marketResearch).length > 0));
-    const data = vcAnalysis || defaultVCAnalysis;
-    const isDataMissing = !vcAnalysis;
 
     if (!hasMarketResearch) {
         return (
@@ -83,11 +82,11 @@ export default function VCView({
         );
     }
 
-    if (isDataMissing) {
+    if (!vcAnalysis) {
         return (
             <div className="w-full animate-in fade-in duration-700">
                 <EmptyAgentState 
-                    icon={Flame}
+                    icon={Target}
                     title="VC Simulator Ready"
                     description="Execute the VC Roast to evaluate market fit, investment potential, and identify critical due diligence risks."
                     actionLabel="Run VC Roast"
@@ -100,184 +99,253 @@ export default function VCView({
         );
     }
 
+    const m = vcAnalysis;
+    
+    // Safety Fallback for nested elements during schema transition
+    const displayScoreBreakdown = m.score_breakdown || {};
+    const displayQuestions = m.critical_questions || [];
+    const displayExits = m.exit_scenarios || [];
+
     return (
-        <div className="w-full space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-16 font-sans">
-            <SmartAnalysisModal 
-                isOpen={analysisModal.isOpen}
-                onClose={() => setAnalysisModal(prev => ({ ...prev, isOpen: false }))}
-                title={analysisModal.title}
-                content={analysisModal.content}
-                icon={analysisModal.icon}
-                technicalData={data}
-                showActions={false}
-                primaryActionLabel="CLOSE"
-            />
-
-            <div className="flex justify-center mb-6">
-                <span className={cn(
-                    "text-[10px] font-black px-5 py-2 rounded-full border uppercase tracking-[0.2em] font-data flex items-center gap-2.5",
-                    isDataMissing ? "text-amber-400 bg-amber-500/10 border-amber-500/20" : 
-                    isIdeaLocked ? "text-emerald-400 bg-emerald-500/10 border-emerald-500/20" : "text-blue-400 bg-blue-500/10 border-blue-500/20"
-                )}>
-                    {isDataMissing ? (
-                        <>
-                            <Activity className="size-3.5" />
-                            Venture Protocol in Motion
-                        </>
-                    ) : isIdeaLocked ? (
-                        <>
-                            <CheckCircle className="size-3.5" />
-                            Investment Thesis Validated • Idea Locked
-                        </>
-                    ) : (
-                        <>
-                            <ShieldCheck className="size-3.5" />
-                            Strategic Analysis Complete • Review Pending
-                        </>
-                    )}
-                </span>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-6 w-full auto-rows-min">
-                {/* Score Card */}
-                <Card className="md:col-span-4 bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-3xl shadow-2xl group hover:border-rose-500/30 transition-all duration-500 overflow-hidden relative">
-                    <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
-                        <TrendingUp className="size-24" />
+        <div className="flex flex-col gap-6 w-full p-6 container mx-auto auto-rows-min font-sans bg-black">
+            
+            {/* SECTION 1: SCORE & BREAKDOWN */}
+            <Card className="bg-zinc-950 border-zinc-800 rounded-2xl overflow-hidden shadow-none">
+                <CardHeader className="border-b border-zinc-800/50 pb-4 flex flex-row items-center justify-between">
+                    <div className="flex items-center gap-3">
+                        <div className="size-10 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-300">
+                            <Target className="w-5 h-5" />
+                        </div>
+                        <div>
+                            <CardTitle className="text-lg font-black uppercase text-white tracking-tight">Venture Score</CardTitle>
+                            <p className="text-[10px] text-zinc-500 font-mono tracking-widest uppercase mt-1">Funding Probability Index</p>
+                        </div>
                     </div>
-                    <CardHeader className="text-center pb-2">
-                        <CardTitle className="text-[10px] font-black text-white/40 uppercase tracking-[0.3em] font-data">VC Conviction Score</CardTitle>
-                    </CardHeader>
-                    <CardContent className="flex flex-col items-center justify-center py-6">
-                        <div className="relative size-40 flex items-center justify-center">
-                            <svg className="size-full -rotate-90 transform">
-                                <circle cx="80" cy="80" r="70" stroke="currentColor" strokeWidth="8" fill="transparent" className="text-white/[0.03]" />
-                                <circle
-                                    cx="80" cy="80" r="70" stroke="currentColor" strokeWidth="8" fill="transparent"
-                                    strokeDasharray={440}
-                                    strokeDashoffset={440 - (440 * data.vc_score) / 100}
-                                    className={cn(
-                                        "transition-all duration-1000 ease-out",
-                                        data.vc_score >= 80 ? "text-emerald-500" : data.vc_score >= 50 ? "text-amber-500" : "text-rose-500"
-                                    )}
-                                />
-                            </svg>
-                            <div className="absolute inset-0 flex flex-col items-center justify-center">
-                                <span className="text-6xl font-black text-white font-display tracking-tighter">{data.vc_score}</span>
-                                <span className={cn(
-                                    "text-[9px] font-bold uppercase tracking-widest",
-                                    data.vc_score >= 80 ? "text-emerald-400" : data.vc_score >= 50 ? "text-amber-400" : "text-rose-400"
-                                )}>
-                                    {data.vc_score >= 80 ? "Fundable" : data.vc_score >= 50 ? "Marginal" : "High Risk"}
-                                </span>
-                            </div>
+                    {/* Badge Logic */}
+                    {m.vc_score > 75 && (
+                        <div className="px-3 py-1 bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 text-[10px] font-black tracking-widest uppercase rounded">
+                            FUNDABLE THESIS
                         </div>
-                    </CardContent>
-                </Card>
-
-                {/* Bull & Bear Case */}
-                <div className="md:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-3xl shadow-2xl group hover:border-emerald-500/30 transition-all duration-500">
-                        <CardHeader>
-                            <div className="flex items-center gap-2">
-                                <TrendingUp className="size-4 text-emerald-500" />
-                                <CardTitle className="text-[10px] font-black text-emerald-500 uppercase tracking-widest font-data">The Bull Case</CardTitle>
-                            </div>
-                        </CardHeader>
-                        <CardContent>
-                            <p className="text-xs text-white/70 leading-relaxed italic font-sans italic">&quot;{data.the_bull_case}&quot;</p>
-                        </CardContent>
-                    </Card>
-
-                    <Card className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-3xl shadow-2xl group hover:border-rose-500/30 transition-all duration-500">
-                        <CardHeader>
-                            <div className="flex items-center gap-2">
-                                <ThumbsDown className="size-4 text-rose-500" />
-                                <CardTitle className="text-[10px] font-black text-rose-500 uppercase tracking-widest font-data">The Bear Case</CardTitle>
-                            </div>
-                        </CardHeader>
-                        <CardContent>
-                            <p className="text-xs text-white/70 leading-relaxed italic font-sans italic">&quot;{data.the_bear_case}&quot;</p>
-                        </CardContent>
-                    </Card>
-                </div>
-
-                {/* Due Diligence Questions */}
-                <Card className="md:col-span-12 bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-3xl shadow-2xl group hover:border-blue-500/30 transition-all duration-500">
-                    <CardHeader className="border-b border-white/5 pb-4">
-                        <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-2">
-                                <HelpCircle className="size-4 text-blue-400" />
-                                <CardTitle className="text-[10px] font-black text-blue-400 uppercase tracking-widest font-data">Critical Due Diligence Questions</CardTitle>
-                            </div>
+                    )}
+                    {m.vc_score < 40 && (
+                        <div className="px-3 py-1 bg-rose-500/10 border border-rose-500/30 text-rose-500 text-[10px] font-black tracking-widest uppercase rounded">
+                            HIGH EXECUTION RISK
                         </div>
-                    </CardHeader>
-                    <CardContent className="pt-6">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            {data.critical_questions.map((q, i) => (
-                                <div key={i} className="flex gap-4 p-4 rounded-xl bg-white/[0.01] border border-white/5 hover:bg-white/[0.03] transition-all group/q">
-                                    <span className="text-blue-500 font-black font-data text-xs mt-0.5">{i + 1}.</span>
-                                    <p className="text-[11px] text-white/60 group-hover/q:text-white/90 transition-colors font-sans leading-relaxed">{q}</p>
+                    )}
+                </CardHeader>
+                <CardContent className="p-6">
+                    <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-center">
+                        <div className="flex flex-col items-center justify-center border-r border-zinc-800/50 pr-6">
+                            <div className="text-[10px] font-bold tracking-widest uppercase text-zinc-500 mb-2">Aggregate Score</div>
+                            <div className="text-7xl font-mono font-black tracking-tighter text-white">
+                                {m.vc_score}
+                            </div>
+                            <div className="text-[10px] font-mono tracking-widest text-zinc-600 mt-1">OUT OF 100</div>
+                        </div>
+                        <div className="lg:col-span-3 grid grid-cols-2 md:grid-cols-4 gap-4">
+                            {Object.entries(displayScoreBreakdown).map(([key, val], idx) => (
+                                <div key={idx} className="bg-zinc-900/50 border border-zinc-800 p-4 rounded-xl flex flex-col items-center justify-center">
+                                    <span className="text-[9px] font-bold uppercase text-zinc-500 tracking-widest text-center h-8 flex items-center">{key}</span>
+                                    <span className="text-2xl font-mono font-black text-zinc-300 mt-2">{val}</span>
+                                    <span className="text-[8px] font-mono uppercase text-zinc-600 mt-1">/ 25</span>
                                 </div>
                             ))}
+                            {Object.keys(displayScoreBreakdown).length === 0 && (
+                                <div className="col-span-4 text-center text-zinc-600 text-xs font-mono py-4">Score breakdown legacy mode active.</div>
+                            )}
                         </div>
+                    </div>
+                </CardContent>
+            </Card>
+
+            {/* SECTION 2: THE CRITICAL 3 */}
+            <Card className="bg-zinc-950 border-zinc-800 rounded-2xl overflow-hidden shadow-none">
+                <CardHeader className="border-b border-zinc-800/50 pb-4">
+                    <div className="flex items-center gap-3">
+                        <div className="size-10 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-300">
+                            <HelpCircle className="w-5 h-5" />
+                        </div>
+                        <div>
+                            <CardTitle className="text-lg font-black uppercase text-white tracking-tight">The Critical 3</CardTitle>
+                            <p className="text-[10px] text-zinc-500 font-mono tracking-widest uppercase mt-1">Founders' Immediate To-Do List</p>
+                        </div>
+                    </div>
+                </CardHeader>
+                <CardContent className="p-6">
+                    <div className="space-y-4">
+                        {displayQuestions.map((q, i) => (
+                            <blockquote key={i} className="border-l-4 border-zinc-700 bg-[#030303] p-5 rounded-r-lg">
+                                <p className="text-sm font-bold text-white leading-relaxed">
+                                    <span className="text-zinc-500 font-mono mr-2">{i+1}.</span>
+                                    {q}
+                                </p>
+                            </blockquote>
+                        ))}
+                    </div>
+                </CardContent>
+            </Card>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
+                {/* BULL CASE */}
+                <Card className="bg-zinc-950 border-zinc-800 rounded-2xl shadow-none">
+                    <CardHeader className="border-b border-zinc-800/50 pb-4">
+                        <div className="flex items-center gap-3">
+                            <div className="size-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-500">
+                                <Crosshair className="w-4 h-4" />
+                            </div>
+                            <CardTitle className="text-sm font-black uppercase text-emerald-500 tracking-tight">The Bull Case (100x)</CardTitle>
+                        </div>
+                    </CardHeader>
+                    <CardContent className="p-6">
+                        <p className="text-xs text-zinc-300 leading-relaxed font-sans">{m.the_bull_case}</p>
                     </CardContent>
                 </Card>
 
-                {/* Strategy Details */}
-                <div className="md:col-span-12 grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <Card className="bg-[#030303]/40 border border-white/5 rounded-2xl p-5 hover:border-white/10 transition-all group font-sans">
-                        <h4 className="text-[9px] font-black text-white/30 uppercase tracking-[0.2em] mb-3 flex items-center gap-2">
-                            <DoorOpen className="size-3 text-emerald-500" />
-                            Exit Strategy
-                        </h4>
-                        <div className="text-[11px] text-white/50 leading-relaxed">
-                            {typeof data.exit_strategy_scenarios === 'string' ? (
-                                <ReactMarkdown>{data.exit_strategy_scenarios || "Simulation pending."}</ReactMarkdown>
-                            ) : data.exit_strategy_scenarios ? (
-                                <pre className="whitespace-pre-wrap">{JSON.stringify(data.exit_strategy_scenarios, null, 2)}</pre>
-                            ) : "Simulation pending."}
+                {/* SECTION 3: BEAR CASE WARNING */}
+                <Card className="bg-red-950/20 border-red-900/40 rounded-2xl shadow-none relative overflow-hidden">
+                    <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
+                        <AlertTriangle className="size-32" />
+                    </div>
+                    <CardHeader className="border-b border-red-900/30 pb-4 relative z-10">
+                        <div className="flex items-center gap-3">
+                            <div className="size-8 rounded-lg bg-red-500/10 flex items-center justify-center text-red-500">
+                                <AlertTriangle className="w-4 h-4" />
+                            </div>
+                            <CardTitle className="text-sm font-black uppercase text-red-500 tracking-tight">The Bear Case (Fatal Flaw)</CardTitle>
                         </div>
-                    </Card>
-                    <Card className="bg-[#030303]/40 border border-white/5 rounded-2xl p-5 hover:border-white/10 transition-all group font-sans">
-                        <h4 className="text-[9px] font-black text-white/30 uppercase tracking-[0.2em] mb-3 flex items-center gap-2">
-                            <Handshake className="size-3 text-blue-500" />
-                            Syndication Potential
-                        </h4>
-                        <div className="text-[11px] text-white/50 leading-relaxed">
-                            {typeof data.syndication_potential === 'string' ? (
-                                <ReactMarkdown>{data.syndication_potential || "Simulation pending."}</ReactMarkdown>
-                            ) : data.syndication_potential ? (
-                                <pre className="whitespace-pre-wrap">{JSON.stringify(data.syndication_potential, null, 2)}</pre>
-                            ) : "Simulation pending."}
-                        </div>
-                    </Card>
-                    <Card className="bg-[#030303]/40 border border-white/5 rounded-2xl p-5 hover:border-white/10 transition-all group font-sans">
-                        <h4 className="text-[9px] font-black text-white/30 uppercase tracking-[0.2em] mb-3 flex items-center gap-2">
-                            <ShieldAlert className="size-3 text-rose-500" />
-                            Diligence Risks
-                        </h4>
-                        <div className="text-[11px] text-white/50 leading-relaxed">
-                            {typeof data.due_diligence_risks === 'string' ? (
-                                <ReactMarkdown>{data.due_diligence_risks || "Simulation pending."}</ReactMarkdown>
-                            ) : data.due_diligence_risks ? (
-                                <pre className="whitespace-pre-wrap">{JSON.stringify(data.due_diligence_risks, null, 2)}</pre>
-                            ) : "Simulation pending."}
-                        </div>
-                    </Card>
-                </div>
+                    </CardHeader>
+                    <CardContent className="p-6 relative z-10">
+                        <p className="text-xs text-red-400/90 leading-relaxed font-sans font-bold">{m.the_bear_case}</p>
+                    </CardContent>
+                </Card>
             </div>
 
-            {/* Action Center - CLEANED UP (Redundant buttons removed) */}
-            <div className="flex flex-col items-center justify-center pt-8 border-t border-white/5 mt-8 gap-8 font-sans">
-                {isIdeaLocked && (
-                    <div className="w-full max-w-lg mx-auto text-center">
-                        <span className="inline-flex text-[10px] font-black text-emerald-400 bg-emerald-500/10 px-6 py-2.5 rounded-full border border-emerald-500/20 items-center gap-3 uppercase tracking-[0.2em] font-data">
-                            <CheckCircle className="size-4" />
-                            Venture Thesis Locked
-                        </span>
+            {/* SECTION 4: EXIT & RETURNS */}
+            <Card className="bg-zinc-950 border-zinc-800 rounded-2xl overflow-hidden shadow-none">
+                <CardHeader className="border-b border-zinc-800/50 pb-4">
+                    <div className="flex items-center gap-3">
+                        <div className="size-10 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-300">
+                            <DoorOpen className="w-5 h-5" />
+                        </div>
+                        <div>
+                            <CardTitle className="text-lg font-black uppercase text-white tracking-tight">Exit Strategy & Returns</CardTitle>
+                            <p className="text-[10px] text-zinc-500 font-mono tracking-widest uppercase mt-1">Acquirer Profiles & ARR Triggers</p>
+                        </div>
+                    </div>
+                </CardHeader>
+                <CardContent className="p-0">
+                    <div className="grid grid-cols-1 divide-y divide-zinc-800/50">
+                        {displayExits.length > 0 ? displayExits.map((exit, idx) => (
+                            <div key={idx} className="p-6 grid grid-cols-1 md:grid-cols-4 gap-6 items-start hover:bg-zinc-900/30 transition-colors">
+                                <div className="space-y-1 md:col-span-1">
+                                    <h4 className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">Exit Type</h4>
+                                    <p className="text-xs font-bold text-white uppercase">{exit.exit_type}</p>
+                                </div>
+                                <div className="space-y-1 md:col-span-1">
+                                    <h4 className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">Acquirer</h4>
+                                    <p className="text-xs text-zinc-400 line-clamp-2">{exit.acquirer_profile}</p>
+                                </div>
+                                <div className="space-y-1 md:col-span-1">
+                                    <h4 className="text-[10px] font-bold uppercase tracking-widest text-cyan-500/70">Trigger Conditions</h4>
+                                    <p className="text-[11px] font-mono text-cyan-400/90">{exit.trigger_conditions}</p>
+                                </div>
+                                <div className="space-y-2 md:col-span-1 bg-[#030303] border border-zinc-800 p-3 rounded-lg">
+                                    <div className="flex justify-between items-center">
+                                        <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest">Valuation</span>
+                                        <span className="text-xs font-mono font-bold text-white">{exit.valuation_multiple}</span>
+                                    </div>
+                                    <div className="flex justify-between items-center">
+                                        <span className="text-[9px] font-bold text-emerald-500/70 uppercase tracking-widest">VC Return</span>
+                                        <span className="text-xs font-mono font-bold text-emerald-400">{exit.vc_return_math}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        )) : (
+                            <div className="p-6">
+                                {m.exit_strategy_scenarios ? (
+                                    <div className="text-xs text-zinc-400 leading-relaxed font-sans p-4 border-l-2 border-zinc-800 bg-[#030303]">
+                                        {m.exit_strategy_scenarios}
+                                    </div>
+                                ) : (
+                                    <div className="text-center text-xs font-mono text-zinc-600 py-4">No structured exit data available for this thesis.</div>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                </CardContent>
+            </Card>
+            
+            {/* Action Bar */}
+            <div className="flex justify-end pt-4 gap-4">
+                {!isIdeaLocked ? (
+                    <>
+                        <button 
+                            onClick={() => setShowPivotModal(true)}
+                            className="px-6 py-3 bg-red-950/20 text-red-500 font-black uppercase tracking-widest text-[11px] rounded-xl hover:bg-red-900/30 border border-red-900/30 transition-colors active:scale-[0.98]"
+                        >
+                            STRATEGIC PIVOT
+                        </button>
+                        <button 
+                            onClick={() => onLockIdea?.()}
+                            className="px-6 py-3 bg-emerald-500/10 text-emerald-500 font-black uppercase tracking-widest text-[11px] rounded-xl hover:bg-emerald-500 hover:text-black border border-emerald-500/30 transition-colors shadow-[0_0_30px_rgba(16,185,129,0.1)] active:scale-[0.98] flex items-center gap-2"
+                        >
+                            <ShieldCheck className="size-4" />
+                            SEAL THESIS & LOCK IDEA
+                        </button>
+                    </>
+                ) : (
+                    <div className="flex items-center gap-4 bg-zinc-900 border border-zinc-800 p-4 rounded-xl">
+                        <CheckCircle className="size-5 text-emerald-500" />
+                        <div className="flex flex-col">
+                            <span className="text-[10px] font-black text-white uppercase tracking-[0.2em]">Platform Locked</span>
+                            <span className="text-[10px] text-zinc-500 uppercase tracking-widest font-mono mt-0.5">Proceed to Product Design</span>
+                        </div>
                     </div>
                 )}
             </div>
+
+            {/* Pivot Confirmation Modal */}
+            {!isIdeaLocked && showPivotModal && (
+                <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 font-sans">
+                    <div 
+                        className="absolute inset-0 bg-black/80 backdrop-blur-xl animate-in fade-in duration-500"
+                        onClick={() => setShowPivotModal(false)}
+                    />
+                    <div className="bg-[#030303] border border-red-500/20 rounded-3xl shadow-[0_0_50px_rgba(220,38,38,0.1)] max-w-md w-full relative z-10 animate-in zoom-in-95 duration-300 p-1">
+                        <div className="bg-gradient-to-b from-red-500/[0.05] to-transparent rounded-[22px] p-8 text-center">
+                            <div className="flex justify-center mb-8">
+                                <div className="size-16 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-500 shadow-[0_0_25px_rgba(220,38,38,0.2)]">
+                                    <RefreshCw className="size-8 animate-spin-slow" />
+                                </div>
+                            </div>
+                            <h3 className="text-2xl font-display font-black text-white mb-2 uppercase tracking-tight">Strategic Pivot</h3>
+                            <p className="text-[10px] text-red-500 font-data font-black uppercase tracking-[0.3em] mb-6">Security Override: State Reset</p>
+                            
+                            <p className="text-white/50 text-xs leading-relaxed mb-10 font-sans px-4">
+                                This protocol will reset the core idea scope based on VC pushback. Previous phases will be re-opened for modification.
+                            </p>
+                            
+                            <div className="flex gap-4">
+                                <button 
+                                    onClick={() => setShowPivotModal(false)}
+                                    className="flex-1 h-12 bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-white text-[10px] font-black rounded-xl transition-all uppercase tracking-[0.2em] font-data"
+                                >
+                                    Cancel
+                                </button>
+                                <button 
+                                    onClick={() => {
+                                        setShowPivotModal(false);
+                                        onGlobalPivot?.();
+                                    }}
+                                    className="flex-1 h-12 bg-red-600 hover:bg-red-500 border border-red-400/50 text-white text-[10px] font-black rounded-xl transition-all shadow-[0_0_20px_rgba(220,38,38,0.3)] active:scale-[0.98] uppercase tracking-[0.2em] font-data"
+                                >
+                                    Confirm Pivot
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

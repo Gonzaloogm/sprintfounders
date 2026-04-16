@@ -273,7 +273,7 @@ async def run_uiux_endpoint(workspace_id: str, db: AsyncSession = Depends(get_db
         if not db_obj.product_architecture:
             raise HTTPException(status_code=400, detail="Product Architecture required before UI/UX phase")
             
-        result = await run_uiux_agent(db_obj.raw_idea, db_obj.market_research)
+        result = await run_uiux_agent(db_obj.raw_idea, db_obj.market_research, db_obj.product_architecture)
         db_obj.ui_ux_design = result.model_dump()
         db_obj.current_phase = "BUILDER"
         await db.commit()
