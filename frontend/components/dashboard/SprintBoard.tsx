@@ -1387,12 +1387,23 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
             {/* Input Area / Sealed Phase Recovery */}
             {isIdeaLocked ? (
                 <div className="h-24 p-4 border-t border-white/5 bg-[#030303]/90 backdrop-blur-xl z-50 shrink-0 w-full flex items-center">
-                    <div className="max-w-4xl mx-auto w-full flex items-center justify-center gap-4 bg-emerald-500/10 border border-emerald-500/20 py-3 px-6 rounded-2xl shadow-[0_0_30px_rgba(16,185,129,0.05)] animate-in fade-in slide-in-from-bottom-2 duration-500">
-                        <Lock className="size-5 text-emerald-500" />
-                        <div className="flex flex-col">
-                            <span className="text-[10px] font-black text-emerald-400 uppercase tracking-[0.2em] font-data">Ideation Phase Sealed</span>
-                            <span className="text-[9px] text-white/40 uppercase tracking-widest font-sans mt-0.5">Specifications Frozen • Investment Thesis Validated</span>
+                    <div className="max-w-4xl mx-auto w-full flex items-center justify-between gap-4 bg-zinc-950 border border-zinc-800 py-3 px-6 rounded-2xl transition-all">
+                        <div className="flex items-center gap-4">
+                            <Lock className="size-5 text-emerald-500" />
+                            <div className="flex flex-col">
+                                <span className="text-[10px] font-black text-white uppercase tracking-[0.2em] font-data">Ideation Phase Sealed</span>
+                                <span className="text-[9px] text-white/40 uppercase tracking-widest font-sans mt-0.5">Specifications Frozen • Ready for Execution</span>
+                            </div>
                         </div>
+                        {isProcessing && (
+                            <button
+                                onClick={() => onStopCurrentAgent?.()}
+                                className="size-10 bg-zinc-950 border border-red-900/30 text-red-500 hover:border-red-900/50 hover:bg-zinc-900 rounded-xl flex items-center justify-center transition-all active:scale-95 group/stop shrink-0"
+                                title="Stop Protocol"
+                            >
+                                <div className="size-4 bg-red-600 rounded-sm group-hover/stop:bg-red-500 transition-colors" />
+                            </button>
+                        )}
                     </div>
                 </div>
             ) : activeAgentName === "Market Research" && !!rawIdea && (
@@ -1420,10 +1431,10 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                         {isProcessing ? (
                             <button
                                 onClick={() => onStopCurrentAgent?.()}
-                                className="absolute right-3 bottom-3 size-10 bg-zinc-900 border border-zinc-800 text-red-500/80 hover:text-red-500 hover:bg-zinc-850 rounded-xl flex items-center justify-center transition-all active:scale-95 group/stop shadow-lg"
+                                className="absolute right-3 bottom-3 size-10 bg-zinc-950 border border-red-900/30 text-red-500 hover:border-red-900/50 hover:bg-zinc-900 rounded-xl flex items-center justify-center transition-all active:scale-95 group/stop"
                                 title="Stop Protocol"
                             >
-                                <div className="size-3.5 bg-red-600 rounded-sm group-hover/stop:bg-red-500 transition-colors shadow-[0_0_12px_rgba(239,68,68,0.4)]" />
+                                <div className="size-4 bg-red-600 rounded-sm group-hover/stop:bg-red-500 transition-colors" />
                             </button>
                         ) : (
                             <button
@@ -1443,21 +1454,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                 </div>
             )}
 
-            {/* Matte Kill Switch — only for agents that don't have a chat bar (all except Research) */}
-            {(isArchitecting || isUIUXing || isCFOing || isVCing || isBuilding || isRefining || isAcceptingPivot) && (
-                <div className="absolute left-6 bottom-6 z-[9990] animate-in fade-in duration-300">
-                    <div className="flex items-center gap-3">
-                        <button
-                            onClick={() => onStopCurrentAgent?.()}
-                            className="flex items-center justify-center size-10 bg-zinc-900 border border-red-900/50 rounded-lg hover:bg-zinc-800 transition-colors group cursor-pointer"
-                            title="Stop Execution"
-                        >
-                            <div className="size-3.5 bg-red-800/80 rounded-sm group-hover:bg-red-500 transition-colors" />
-                        </button>
-                        <span className="text-[10px] font-bold font-mono text-zinc-500 uppercase tracking-widest">[ STOP PROTOCOL ]</span>
-                    </div>
-                </div>
-            )}
+
 
         </main>
     );

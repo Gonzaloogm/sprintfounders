@@ -89,13 +89,8 @@ export default function CFOView({
     const [showPivotModal, setShowPivotModal] = useState(false);
     const [isSimulating, setIsSimulating] = useState(false);
 
-    // Auto-trigger simulation if model is missing
-    React.useEffect(() => {
-        if (!financialModel && !isCFOing) {
-            console.log("[CFO] auto-triggering simulation...");
-            onRunCFO();
-        }
-    }, [financialModel, isCFOing, onRunCFO]);
+    // Auto-trigger simulation removed per Master Prompt requirement
+    // to enforce manual execution via "RUN FINANCIAL ENGINE".
 
     const handleRecalculate = async () => {
         setIsSimulating(true);
