@@ -3,33 +3,9 @@
 import React from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Palette, Type, Layout, Terminal, Sparkles, RefreshCw, LockKeyhole, ShieldCheck, ArrowRight, Activity, Gauge, List, Database, Map } from "lucide-react";
+import { UIUXDesign } from "@/types/workspace";
 
-interface UserFlowStep {
-    trigger: string;
-    persona: string;
-    happy_path: string[];
-    exit_condition: string;
-}
 
-interface ViewSpecification {
-    view_name: string;
-    layout_type: string;
-    priority_widgets: string[];
-    data_sources: string[];
-}
-
-interface UIUXDesign {
-    theme_name: string;
-    concept: string;
-    color_palette: Record<string, string>;
-    typography: Record<string, string>;
-    user_flows?: UserFlowStep[];
-    view_blueprints?: ViewSpecification[];
-    // Legacy support
-    component_specs?: Record<string, string>;
-    tailwind_tokens?: Record<string, any>;
-    layout_rules?: any;
-}
 
 interface UIUXMasterViewProps {
     uiUXDesign?: UIUXDesign;
@@ -52,7 +28,9 @@ const defaultUIUXDesign: UIUXDesign = {
     typography: {
         headings: "Inter",
         body: "Inter"
-    }
+    },
+    user_flows: [],
+    view_blueprints: []
 };
 
 export default function UIUXMasterView({ uiUXDesign, productArchitecture, isUIUXing, onRunUIUX, onStop, onSelectAgent }: UIUXMasterViewProps) {
@@ -242,7 +220,7 @@ export default function UIUXMasterView({ uiUXDesign, productArchitecture, isUIUX
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         {/* Token Board */}
                         <div className="bg-zinc-950 border border-zinc-800 p-4 rounded-xl font-mono text-[10px]">
-                            <p className="text-zinc-500 mb-3">/* Style Constants */</p>
+                            <p className="text-zinc-500 mb-3">{"/* Style Constants */"}</p>
                             {data.typography && (
                                 <div className="mb-4 space-y-1">
                                     <p className="text-indigo-400"><span className="text-pink-500">const</span> HEADINGS = <span className="text-green-400">"{data.typography.headings}"</span>;</p>

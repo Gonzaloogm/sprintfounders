@@ -130,14 +130,14 @@ export const ArchivesView = ({
                         )}
                     </div>
                     <div className="flex p-1 bg-white/[0.02] border border-white/5 rounded-lg">
-                        <button 
+                        <button
                             onClick={() => setActiveTab('versions')}
                             className={cn(
                                 "flex-1 py-1.5 rounded-md text-[9px] font-black uppercase tracking-widest transition-all",
                                 activeTab === 'versions' ? "bg-white/5 text-white shadow-lg" : "text-white/30 hover:text-white/50"
                             )}
                         >Versions</button>
-                        <button 
+                        <button
                             onClick={() => setActiveTab('pulse')}
                             className={cn(
                                 "flex-1 py-1.5 rounded-md text-[9px] font-black uppercase tracking-widest transition-all",
@@ -161,7 +161,7 @@ export const ArchivesView = ({
                                         <History className="size-8 mx-auto" />
                                     </div>
                                     <p className="text-[10px] uppercase font-black tracking-widest leading-relaxed">
-                                        Initial Sprint Protocol Active<br/>
+                                        Initial Sprint Protocol Active<br />
                                         <span className="text-white/20 font-bold mt-2 inline-block">No iterations recorded yet.</span>
                                     </p>
                                 </div>
@@ -348,14 +348,14 @@ export const ArchivesView = ({
                                             {tech}
                                         </span>
                                     )) || (
-                                        <p className="text-white/20 text-[9px] font-black uppercase tracking-[0.2em]">Architecture Pending</p>
-                                    )}
+                                            <p className="text-white/20 text-[9px] font-black uppercase tracking-[0.2em]">Architecture Pending</p>
+                                        )}
                                 </div>
                             </div>
                         </div>
                     </div>
                 ) : activeTab === 'pulse' ? (
-                     <div className="max-w-4xl mx-auto py-12 space-y-10 animate-in fade-in duration-500">
+                    <div className="max-w-4xl mx-auto py-12 space-y-10 animate-in fade-in duration-500">
                         {projectEvents.length > 0 ? (
                             projectEvents.map((log, idx) => (
                                 <div key={idx} className="flex gap-10 group">
@@ -384,7 +384,7 @@ export const ArchivesView = ({
                                 <p className="text-[10px] font-black uppercase tracking-[0.4em] italic leading-relaxed"> No real-time neural activity captured in current session.</p>
                             </div>
                         )}
-                     </div>
+                    </div>
                 ) : (
                     <div className="h-full flex flex-col items-center justify-center text-center opacity-20">
                         <div className="size-32 bg-white/[0.02] border border-white/10 rounded-full flex items-center justify-center mb-10 inner-glow">

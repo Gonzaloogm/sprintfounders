@@ -13,49 +13,14 @@ import json
 from dotenv import load_dotenv
 from google import genai
 from pydantic import BaseModel
+from schemas.agent_results import ProductArchitectureResult
 
 load_dotenv()
 
 
 # ─── Output Schema ────────────────────────────────────────────────────────────
 
-class RoadmapPhase(BaseModel):
-    """A single phase in the development roadmap."""
-    phase_name: str
-    duration: str
-    key_tasks: list[str]
 
-
-class DataSchemaColumn(BaseModel):
-    name: str
-    type: str
-    is_primary_key: bool = False
-    is_foreign_key: bool = False
-    description: str
-
-
-class DataSchemaTable(BaseModel):
-    table_name: str
-    columns: list[DataSchemaColumn]
-    description: str
-
-
-class MVPScopeDetail(BaseModel):
-    """MVP scope split into a headline summary and full technical spec."""
-    summary: str
-    """A crisp 1-2 sentence elevator pitch of the MVP. Max 40 words."""
-    full_details: str
-    """Full 2-3 paragraph technical specification: core features, data flows, and constraints."""
-
-
-class ProductArchitectureResult(BaseModel):
-    """
-    Structured deliverable produced by the Product Architect Agent.
-    """
-    mvp_scope: MVPScopeDetail
-    tech_stack: list[str]
-    roadmap: list[RoadmapPhase]
-    data_schema: list[DataSchemaTable]
 
 
 # ─── System Prompt ────────────────────────────────────────────────────────────

@@ -8,39 +8,9 @@ import {
 import SmartAnalysisModal from "@/components/ui/SmartAnalysisModal";
 import EmptyAgentState from "./EmptyAgentState";
 import { cn } from "@/lib/utils";
+import { ProductArchitecture } from "@/types/workspace";
 
-interface DataSchemaColumn {
-    name: string;
-    type: string;
-    is_primary_key?: boolean;
-    is_foreign_key?: boolean;
-    description: string;
-}
 
-interface DataSchemaTable {
-    table_name: string;
-    columns: DataSchemaColumn[];
-    description: string;
-}
-
-interface MVPScopeDetail {
-    summary: string;
-    full_details: string;
-}
-
-interface RoadmapPhase {
-    phase_name: string;
-    duration: string;
-    key_tasks: string[];
-}
-
-interface ProductArchitecture {
-    mvp_scope: MVPScopeDetail | string;
-    tech_stack: string[];
-    roadmap: RoadmapPhase[];
-    infrastructure?: string;
-    data_schema?: DataSchemaTable[];
-}
 
 interface ArchitectureViewProps {
     productArchitecture?: ProductArchitecture;

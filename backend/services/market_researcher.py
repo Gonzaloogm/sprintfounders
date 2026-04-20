@@ -23,53 +23,13 @@ from dotenv import load_dotenv
 from google import genai
 
 from pydantic import BaseModel
+from schemas.agent_results import MarketResearchResult
 load_dotenv()  # load GEMINI_API_KEY (and other vars) from backend/.env
 
 
 # ─── Output schema ────────────────────────────────────────────────────────────
 
-class Competitor(BaseModel):
-    """A direct or indirect competitor identified in the market analysis."""
-    name: str
-    category: str
-    weakness: str
 
-
-class ICPDetail(BaseModel):
-    """Ideal Customer Profile split into a headline summary and full analysis."""
-    summary: str
-    """One crisp sentence: WHO the customer is and WHAT specific pain they have."""
-    full_details: str
-    """Full demographic, psychographic, and behavioral deep-dive persona."""
-
-
-class MarketSizeDetail(BaseModel):
-    """Market size split into a headline number and the full estimation rationale."""
-    summary: str
-    """One headline sentence with the top-line TAM estimate (e.g., '$2B TAM, growing 18% YoY')."""
-    full_details: str
-    """Full TAM/SAM/SOM formula breakdown with mathematical rationale."""
-
-
-class ViabilityScoring(BaseModel):
-    pain_score: int
-    saturation_score: int
-    technical_score: int
-    monetization_score: int
-    viability_notes: str
-
-class MarketResearchResult(BaseModel):
-    """
-    Structured deliverable produced by the Market Research Agent.
-    """
-    icp: ICPDetail
-    market_size_estimation: MarketSizeDetail
-    competitors: list[Competitor]
-    strategic_differentiators: list[str]
-    technical_barriers: dict[str, str]
-    regulatory_landscape: dict[str, str]
-    global_trends: list[str]
-    viability_scoring: ViabilityScoring
 
 
 # ─── System prompt ────────────────────────────────────────────────────────────

@@ -1,6 +1,7 @@
 import os
 from typing import Dict, Any, List
 from pydantic import BaseModel, Field
+from schemas.agent_results import VCAnalysisResult
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_google_genai import ChatGoogleGenerativeAI
 from dotenv import load_dotenv
@@ -9,37 +10,8 @@ load_dotenv()
 
 # ─── Schema Definition ───────────────────────────────────────────────────────
 
-class DueDiligenceRisk(BaseModel):
-    risk_category: str
-    risk_description: str
-    probability: str
-    deal_breaker_potential: str
-    mitigation_signal: str
 
-class ExitScenario(BaseModel):
-    exit_type: str
-    acquirer_profile: str
-    trigger_conditions: str
-    valuation_multiple: str
-    vc_return_math: str
 
-class VCAnalysisResult(BaseModel):
-    """
-    Intimidating structured deliverable produced by the VC Simulator.
-    """
-    vc_score: int = Field(description="Funding probability score from 0 to 100.")
-    score_breakdown: Dict[str, int] = Field(
-        description="The 4 sub-scores: 'Team Signal', 'Market Timing', 'Moat Durability', 'Financial Architecture' out of 25 each."
-    )
-    critical_questions: List[str] = Field(
-        default=["What is the primary technical risk?", "How scalable is the current unit economics?", "What is the defensible moat?"],
-        description="Array of Exactly 3 tough, specific questions the founders must answer."
-    )
-    the_bull_case: str = Field(description="Max 2 sentences on why this could be a unicorn.")
-    the_bear_case: str = Field(description="Max 2 sentences on why this will fail.")
-    exit_scenarios: List[ExitScenario] = Field(description="Analysis of potential M&A or IPO scenarios.")
-    syndication_potential: Dict[str, str] = Field(description="Evaluation of which other VCs would likely co-invest.")
-    due_diligence_risks: List[DueDiligenceRisk] = Field(description="Analysis of red flags during a formal audit.")
 
 
 # ─── Prompt & Persona ────────────────────────────────────────────────────────

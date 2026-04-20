@@ -822,7 +822,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                 return (
                     <div className="space-y-6">
                         <CFOView 
-                            workspaceId={workspaceId}
+
                             financialModel={financialModel} 
                             isCFOing={!!isCFOing} 
                             isIdeaLocked={isIdeaLocked}

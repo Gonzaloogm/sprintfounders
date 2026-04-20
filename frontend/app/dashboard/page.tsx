@@ -84,9 +84,10 @@ export default function DashboardPage() {
                 const data = await res.json();
                 setWorkspaces(data || []);
                 setError(null);
-            } catch (err: any) {
+            } catch (err) {
+                const message = err instanceof Error ? err.message : "Failed to load workspaces via Sovereign Uplink.";
                 console.error("Error fetching workspaces:", err);
-                setError(err.message || "Failed to load workspaces via Sovereign Uplink.");
+                setError(message);
                 // Try to recover from previous supabase state if needed (optional)
             } finally {
                 setIsLoading(false);
@@ -107,8 +108,9 @@ export default function DashboardPage() {
             if (!res.ok) throw new Error("Failed to create workspace.");
             const data = await res.json();
             router.push(`/workspace/${data.id}`);
-        } catch (err: any) {
-            setError(err.message || "Something went wrong.");
+        } catch (err) {
+            const message = err instanceof Error ? err.message : "Something went wrong.";
+            setError(message);
             setIsCreating(false);
         }
     };
@@ -124,8 +126,9 @@ export default function DashboardPage() {
             });
             if (!res.ok) throw new Error("Failed to delete.");
             setWorkspaces(prev => prev.filter(w => w.id !== id));
-        } catch (err: any) {
-            setError(err.message || "Failed to delete.");
+        } catch (err) {
+            const message = err instanceof Error ? err.message : "Failed to delete.";
+            setError(message);
         } finally {
             setDeletingId(null);
         }

@@ -3,41 +3,15 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { AlertTriangle, ShieldCheck, DoorOpen, Target, CheckCircle, RefreshCw, X, ShieldAlert, Crosshair, HelpCircle } from "lucide-react";
 import EmptyAgentState from "./EmptyAgentState";
 import { cn } from "@/lib/utils";
+import { VCAnalysis, MarketResearch } from "@/types/workspace";
 
-interface DueDiligenceRisk {
-    risk_category: string;
-    risk_description: string;
-    probability: string;
-    deal_breaker_potential: string;
-    mitigation_signal: string;
-}
 
-interface ExitScenario {
-    exit_type: string;
-    acquirer_profile: string;
-    trigger_conditions: string;
-    valuation_multiple: string;
-    vc_return_math: string;
-}
-
-interface VCAnalysis {
-    vc_score: number;
-    score_breakdown: Record<string, number>;
-    critical_questions: string[];
-    the_bull_case: string;
-    the_bear_case: string;
-    exit_scenarios: ExitScenario[];
-    syndication_potential: Record<string, string>;
-    due_diligence_risks: DueDiligenceRisk[];
-}
 
 interface VCViewProps {
     vcAnalysis?: VCAnalysis;
     isVCing: boolean;
     isWorkspaceBusy: boolean;
-    marketResearch?: {
-        icp?: any;
-    };
+    marketResearch?: MarketResearch;
     isIdeaLocked?: boolean;
     onRunVC: () => void;
     onRunVCPivot?: () => void;
@@ -158,9 +132,6 @@ export default function VCView({
                 </CardContent>
             </Card>
 
-            {/* SECTION 2: THE CRITICAL 3 */}
-             </Card>
-
             {/* SECTION 2.5: DUE DILIGENCE RISKS */}
             <Card className="bg-zinc-950 border-zinc-800 rounded-2xl overflow-hidden shadow-none">
                 <CardHeader className="border-b border-zinc-800/50 pb-4">
@@ -279,13 +250,7 @@ export default function VCView({
                             </div>
                         )) : (
                             <div className="p-6">
-                                {m.exit_strategy_scenarios ? (
-                                    <div className="text-xs text-zinc-400 leading-relaxed font-sans p-4 border-l-2 border-zinc-800 bg-[#030303]">
-                                        {m.exit_strategy_scenarios}
-                                    </div>
-                                ) : (
-                                    <div className="text-center text-xs font-mono text-zinc-600 py-4">No structured exit data available for this thesis.</div>
-                                )}
+                                <div className="text-center text-xs font-mono text-zinc-600 py-4">No structured exit data available for this thesis.</div>
                             </div>
                         )}
                     </div>

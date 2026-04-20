@@ -12,33 +12,15 @@ import json
 from dotenv import load_dotenv
 from google import genai
 from pydantic import BaseModel
+from schemas.agent_results import FinancialModel
 
 load_dotenv()
 
 
 # ─── Output Schema ────────────────────────────────────────────────────────────
 
-class PricingTier(BaseModel):
-    tier_name: str
-    monthly_price: float
-    key_features: list[str]
-    revenue_mix_target: float
+# Models imported from schemas.agent_results
 
-class FinancialModel(BaseModel):
-    """
-    Structured deliverable produced by the Virtual CFO Agent.
-    """
-    pricing_tiers: list[PricingTier]
-    unit_economics_ledger: dict[str, float]
-    death_valley_analysis: dict[str, float]
-    survival_levers: list[str]
-    funding_milestones: list[str]
-    twelve_month_projection: list[dict[str, float]]
-    burn_rate_analysis: str
-    detailed_break_even: str
-    cfo_summary: str
-    scenario_base_case_months_runway: float
-    scenario_slow_growth_months_runway: float
 
 
 # ─── System Prompt ────────────────────────────────────────────────────────────

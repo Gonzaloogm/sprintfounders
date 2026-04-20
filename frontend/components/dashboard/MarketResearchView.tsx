@@ -3,10 +3,11 @@
 import React from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Target, BarChart2, Crosshair, LockKeyhole, ShieldCheck, AlertTriangle } from "lucide-react";
+import { MarketResearch, FinancialModel } from "@/types/workspace";
 
 interface MarketResearchViewProps {
-    marketResearch: any;
-    financialModel?: any;
+    marketResearch: MarketResearch;
+    financialModel?: FinancialModel;
     isIdeaLocked?: boolean;
     onProceed?: (phase: string, next: string) => void;
     onAutoPivot: () => void;
@@ -58,7 +59,7 @@ export default function MarketResearchView({
                         <div>
                             <CardTitle className="text-lg font-black uppercase tracking-tight text-white/90">Viability Assessment</CardTitle>
                             <p className="text-[10px] text-zinc-500 uppercase tracking-widest font-mono mt-1">
-                                {marketResearch.viability_scoring?.viability_notes || marketResearch.viability_notes}
+                                {marketResearch.viability_scoring?.viability_notes}
                             </p>
                         </div>
                     </div>
@@ -103,7 +104,7 @@ export default function MarketResearchView({
                 </CardHeader>
                 <CardContent className="px-0 pb-0">
                     <div className="text-2xl font-mono text-white font-black tracking-tight mb-4 border-l-2 border-zinc-700 pl-4 py-1">
-                        {marketResearch.market_size_estimation?.summary || marketResearch.market_size_estimation}
+                        {marketResearch.market_size_estimation?.summary}
                     </div>
                     <div className="bg-[#030303] border border-zinc-800 p-5 rounded-xl font-mono text-xs text-zinc-400 leading-relaxed whitespace-pre-wrap">
                         {marketResearch.market_size_estimation?.full_details || "Estimation details unavailable."}
@@ -165,7 +166,7 @@ export default function MarketResearchView({
                                 <p className="text-[9px] font-bold text-zinc-500 uppercase mb-1">{k}</p>
                                 <p className="text-[11px] text-zinc-400 leading-relaxed">{v}</p>
                             </div>
-                        )) : <p className="text-xs text-zinc-500 italic">{marketResearch.technical_barriers}</p>}
+                        )) : <p className="text-xs text-zinc-500 italic">No technical barriers identified.</p>}
                     </div>
                 </Card>
 
@@ -177,7 +178,7 @@ export default function MarketResearchView({
                                 <p className="text-[9px] font-bold text-zinc-500 uppercase mb-1">{k}</p>
                                 <p className="text-[11px] text-zinc-400 leading-relaxed">{v}</p>
                             </div>
-                        )) : <p className="text-xs text-zinc-500 italic">{marketResearch.regulatory_landscape}</p>}
+                        )) : <p className="text-xs text-zinc-500 italic">No regulatory constraints identified.</p>}
                     </div>
                 </Card>
 
@@ -189,7 +190,7 @@ export default function MarketResearchView({
                                 <div className="size-1.5 rounded-full bg-emerald-500/40 mt-1.5 shrink-0" />
                                 <p className="text-[11px] text-zinc-400 leading-relaxed">{t}</p>
                             </div>
-                        )) : <p className="text-xs text-zinc-500 italic">{marketResearch.global_trends}</p>}
+                        )) : <p className="text-xs text-zinc-500 italic">No global trends identified.</p>}
                     </div>
                 </Card>
             </div>

@@ -10,31 +10,13 @@ from typing import Dict, Any, List
 from google import genai
 import os
 from pydantic import BaseModel, Field
+from schemas.agent_results import DesignSystemResult
 
 # Set up logging
 logger = logging.getLogger(__name__)
 
-class ViewSpecification(BaseModel):
-    view_name: str
-    layout_type: str  # Layout, Gauge, List
-    priority_widgets: List[str]
-    data_sources: List[str]
 
-class UserFlowStep(BaseModel):
-    trigger: str
-    persona: str
-    happy_path: List[str]
-    exit_condition: str
 
-class DesignSystemResult(BaseModel):
-    theme_name: str
-    concept: str
-    color_palette: Dict[str, str]
-    typography: Dict[str, str]
-    user_flows: List[UserFlowStep]
-    view_blueprints: List[ViewSpecification]
-    tailwind_tokens: Dict[str, Any]
-    component_specs: Dict[str, str]
 
 _UIUX_SYSTEM_PROMPT = (
     "You are ARIA — Adaptive Reasoning Interface Architect — a Lead Principal Designer embedded in a world-class product studio. "

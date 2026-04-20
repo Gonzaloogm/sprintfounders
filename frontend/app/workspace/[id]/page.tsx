@@ -11,6 +11,7 @@ import DashboardOverview from "@/components/dashboard/DashboardOverview";
 import SummaryView from "@/components/dashboard/SummaryView";
 import { ArchivesView, Snapshot } from "@/components/dashboard/ArchivesView";
 import { useTelemetry } from "@/lib/hooks/useTelemetry";
+import { Workspace } from "@/types/workspace";
 
 
 const SettingsView = () => (
@@ -52,10 +53,10 @@ export default function WorkspacePage() {
     const router = useRouter();
     const id = params?.id as string;
 
-    const [workspace, setWorkspace] = useState<Record<string, unknown> | null>(null);
+    const [workspace, setWorkspace] = useState<Workspace | null>(null);
     const [loading, setLoading] = useState(true);
     const [activeTab, setActiveTab] = useState("sprint_board");
-    
+
     const [activeAgentName, setActiveAgentName] = useState(() => searchParams.get('agent') || "Home");
 
     // Sync state with URL parameter changes
@@ -145,18 +146,19 @@ export default function WorkspacePage() {
         return () => clearTimeout(timeoutId);
     }, [id, activeAgentName, workspace?.is_idea_locked]);
 
-    const researchData = workspace?.market_research as { icp?: any; viability_score?: number } | undefined;
-    const marketResearchStatus = researchData?.icp && (researchData?.viability_score ?? 0) > 0 ? "completed" : "pending";
+    const marketResearchStatus = 
+        workspace?.market_research?.icp && 
+        (workspace?.market_research?.viability_scoring?.pain_score ?? 0) > 0 ? "completed" : "pending";
     const cfoStatus = workspace?.financial_model ? "completed" : "pending";
     const vcSimulatorStatus = workspace?.vc_analysis ? "completed" : "pending";
-    const isIdeaLocked = !!workspace?.is_idea_locked || 
-        !!(workspace?.current_phase && 
-         !(workspace.current_phase as string).includes("Phase 1") && 
-         !(workspace.current_phase as string).includes("Phase 2") && 
-         !(workspace.current_phase as string).includes("Phase 3") &&
-         workspace.current_phase !== "Market Research" &&
-         workspace.current_phase !== "CFO" &&
-         workspace.current_phase !== "VC Simulator");
+    const isIdeaLocked = !!workspace?.is_idea_locked ||
+        !!(workspace?.current_phase &&
+            !(workspace.current_phase as string).includes("Phase 1") &&
+            !(workspace.current_phase as string).includes("Phase 2") &&
+            !(workspace.current_phase as string).includes("Phase 3") &&
+            workspace.current_phase !== "Market Research" &&
+            workspace.current_phase !== "CFO" &&
+            workspace.current_phase !== "VC Simulator");
 
     const researchAbortControllerRef = React.useRef<AbortController | null>(null);
     const architectAbortControllerRef = React.useRef<AbortController | null>(null);
@@ -225,8 +227,9 @@ export default function WorkspacePage() {
 
             const data = await res.json();
             setWorkspace(data);
-        } catch (error: any) {
-            if (error.name === 'AbortError') {
+        } catch (error) {
+            const message = error instanceof Error ? error.message : "UI/UX Agent failed";
+            if (error instanceof Error && error.name === 'AbortError') {
                 console.log("UI/UX Master cancelled by user.");
             } else {
                 console.error("UI/UX Agent failed:", error);
@@ -241,9 +244,9 @@ export default function WorkspacePage() {
     const handleLockState = async () => {
         console.log("[STATE] handleLockState triggered — Atomic Lock Sequence");
         // 1. Immediate local state: user sees transition instantly
-        setWorkspace(prev => {
+        setWorkspace((prev: Workspace | null) => {
             if (!prev) { console.error("[STATE] handleLockState: No workspace found."); return prev; }
-            return { ...prev, is_idea_locked: true, current_phase: "Phase 4: Architecture" } as any;
+            return { ...prev, is_idea_locked: true, current_phase: "Phase 4: Architecture" };
         });
         setActiveAgentName("Architect");
 
@@ -252,7 +255,7 @@ export default function WorkspacePage() {
             const resPatch = await fetch(`http://localhost:8000/api/v1/workspaces/${id}`, {
                 method: "PATCH",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ 
+                body: JSON.stringify({
                     is_idea_locked: true,
                     is_research_validated: true,
                     active_agent: "Architect",
@@ -293,17 +296,17 @@ export default function WorkspacePage() {
         setIsWorkspaceBusy(true);
         try {
             // 1. Immediate local state: user sees reset instantly
-            setWorkspace(prev => {
+            setWorkspace((prev: Workspace | null) => {
                 if (!prev) { console.error("[STATE] handleStrategicPivot: No workspace found."); return prev; }
                 return {
                     ...prev,
                     is_idea_locked: false,
                     current_phase: "Phase 1: Market Research",
-                    market_research: {},
-                    product_architecture: null,
-                    financial_model: null,
-                    vc_analysis: null
-                } as any;
+                    market_research: undefined,
+                    product_architecture: undefined,
+                    financial_model: undefined,
+                    vc_analysis: undefined
+                };
             });
             setActiveAgentName("Market Research");
 
@@ -377,14 +380,14 @@ export default function WorkspacePage() {
             if (res.ok) {
                 const updatedWorkspace = await res.json();
                 setWorkspace(updatedWorkspace);
-                
+
                 const ideaStr = snapshot.raw_idea || snapshot.idea || "Unknown Version";
                 logEvent({
                     workspace_id: id,
                     type: "Rollback Protocol Active",
                     message: `System state restored to: ${typeof ideaStr === 'string' ? ideaStr.slice(0, 50) : 'version snapshot'}...`
                 });
-                
+
                 setActiveTab("sprint_board");
                 if (updatedWorkspace.is_idea_locked) setActiveAgentName("Architect");
                 else if (updatedWorkspace.vc_analysis) setActiveAgentName("VC Simulator");
@@ -417,8 +420,8 @@ export default function WorkspacePage() {
             });
             if (res.ok) {
                 const data = await res.json();
+                console.log("[ARCHITECT] Data Contract Validated. Pain Score:", data.viability_scoring?.pain_score);
                 setWorkspace(data);
-                // System Hardening: Force immediate transition to CFO to prevent UI leaks
                 setActiveAgentName("CFO");
             } else {
                 const errorData = await res.json().catch(() => ({}));
@@ -428,25 +431,26 @@ export default function WorkspacePage() {
                 if (res.status === 400) {
                     console.warn("Guardrail Validation Blocked:", errorMessage);
                     const err = new Error(errorMessage);
-                    (err as any).isValidation = true;
+                    (err as Error & { isValidation?: boolean }).isValidation = true;
                     throw err;
                 }
 
                 console.error(errorMessage);
                 throw new Error("An unexpected error occurred during research.");
             }
-        } catch (error: any) {
-            if (error.name === 'AbortError') {
+        } catch (error) {
+            const err = error as Error & { isValidation?: boolean; response?: unknown };
+            if (err.name === 'AbortError') {
                 console.log("Market research cancelled by user.");
                 return;
             }
-            if (!error.isValidation) {
-                console.error("Error running market research:", error.message || error);
-                if (error.response) {
-                    console.error("Backend Error Data:", error.response);
+            if (!err.isValidation) {
+                console.error("Error running market research:", err.message || err);
+                if (err.response) {
+                    console.error("Backend Error Data:", err.response);
                 }
             }
-            throw error;
+            throw err;
         } finally {
             setIsResearching(false);
         }
@@ -469,7 +473,7 @@ export default function WorkspacePage() {
         } catch (error) {
             console.error("Failed to persist phase transition:", error);
         }
-        
+
         if (architectAbortControllerRef.current) architectAbortControllerRef.current.abort();
         architectAbortControllerRef.current = new AbortController();
         try {
@@ -489,8 +493,8 @@ export default function WorkspacePage() {
             } else {
                 console.error("Product architect failed");
             }
-        } catch (error: any) {
-            if (error.name === 'AbortError') {
+        } catch (error) {
+            if (error instanceof Error && error.name === 'AbortError') {
                 console.log("Product architecture cancelled by user.");
             } else {
                 console.error("Error running product architect:", error);
@@ -507,7 +511,7 @@ export default function WorkspacePage() {
         setIsCFOing(true);
         setIsWorkspaceBusy(true);
         setActiveAgentName("CFO");
-        
+
         if (cfoAbortControllerRef.current) cfoAbortControllerRef.current.abort();
         cfoAbortControllerRef.current = new AbortController();
         try {
@@ -527,8 +531,8 @@ export default function WorkspacePage() {
             } else {
                 console.error("Virtual CFO failed");
             }
-        } catch (error: any) {
-            if (error.name === 'AbortError') {
+        } catch (error) {
+            if (error instanceof Error && error.name === 'AbortError') {
                 console.log("Virtual CFO cancelled by user.");
             } else {
                 console.error("Error running Virtual CFO:", error);
@@ -545,7 +549,7 @@ export default function WorkspacePage() {
         setIsVCing(true);
         setIsWorkspaceBusy(true);
         setActiveAgentName("VC Simulator");
-        
+
         if (vcAbortControllerRef.current) vcAbortControllerRef.current.abort();
         vcAbortControllerRef.current = new AbortController();
         try {
@@ -563,11 +567,12 @@ export default function WorkspacePage() {
                 console.error("VC Error Detail:", errorMessage);
                 throw new Error(errorMessage);
             }
-        } catch (error: any) {
-            if (error.name === 'AbortError') {
+        } catch (error) {
+            const err = error as Error;
+            if (err.name === 'AbortError') {
                 console.log("VC Simulator cancelled by user.");
             } else {
-                console.error("Error running VC Simulator:", error.message || error);
+                console.error("Error running VC Simulator:", err.message || err);
             }
         } finally {
             setIsVCing(false);
@@ -578,7 +583,7 @@ export default function WorkspacePage() {
     // HITL Phase 4b: VC-Driven Pivot
     const handleRunVCPivot = async () => {
         setIsWorkspaceBusy(true);
-        
+
         if (vcPivotAbortControllerRef.current) vcPivotAbortControllerRef.current.abort();
         vcPivotAbortControllerRef.current = new AbortController();
         try {
@@ -601,11 +606,12 @@ export default function WorkspacePage() {
                 const errData = await res.json().catch(() => ({}));
                 console.error("VC Pivot failed:", errData.detail || "Unknown error");
             }
-        } catch (error: any) {
-            if (error.name === 'AbortError') {
+        } catch (error) {
+            const err = error as Error;
+            if (err.name === 'AbortError') {
                 console.log("VC Pivot cancelled by user.");
             } else {
-                console.error("Error running VC Pivot:", error.message || error);
+                console.error("Error running VC Pivot:", err.message || err);
             }
         } finally {
             setIsVCing(false);
@@ -619,15 +625,15 @@ export default function WorkspacePage() {
         setIsWorkspaceBusy(true);
         setActiveAgentName("Builder");
 
-        setWorkspace(prev => prev ? {
+        setWorkspace((prev: Workspace | null) => prev ? {
             ...prev,
             builder_data: {
-                ...((prev.builder_data as any) || {}),
+                ...(prev.builder_data || {}),
                 status: 'building',
                 execution_logs: 'Provisioning E2B Cloud Sandbox and installing system dependencies...'
             }
         } : null);
-        
+
         if (buildAbortControllerRef.current) buildAbortControllerRef.current.abort();
         buildAbortControllerRef.current = new AbortController();
         try {
@@ -647,8 +653,8 @@ export default function WorkspacePage() {
             } else {
                 console.error("MVP Build failed");
             }
-        } catch (error: any) {
-            if (error.name === 'AbortError') {
+        } catch (error) {
+            if (error instanceof Error && error.name === 'AbortError') {
                 console.log("MVP Build cancelled by user.");
             } else {
                 console.error("Error running MVP Build:", error);
@@ -664,10 +670,10 @@ export default function WorkspacePage() {
         setIsWorkspaceBusy(true);
         setActiveAgentName("Builder");
 
-        setWorkspace(prev => prev ? {
+        setWorkspace((prev: Workspace | null) => prev ? {
             ...prev,
             builder_data: {
-                ...((prev.builder_data as any) || {}),
+                ...(prev.builder_data || {}),
                 status: 'building',
                 execution_logs: 'Debugger Agent analyzing crash logs and applying surgical fixes...'
             }
@@ -688,11 +694,12 @@ export default function WorkspacePage() {
                 const errData = await res.json().catch(() => ({}));
                 console.error("Debugger Fix failed:", errData.detail || "Unknown error");
             }
-        } catch (error: any) {
-            if (error.name === 'AbortError') {
+        } catch (error) {
+            const err = error as Error;
+            if (err.name === 'AbortError') {
                 console.log("Debugger Fix cancelled by user.");
             } else {
-                console.error("Error running Debugger Fix:", error.message || error);
+                console.error("Error running Debugger Fix:", err.message || err);
             }
         } finally {
             setIsBuilding(false);
@@ -711,10 +718,10 @@ export default function WorkspacePage() {
                 "UI/UX": "ui_ux_design",
             };
             const field = fieldMap[agent];
-            
+
             // 1. Clear locally
-            setWorkspace(prev => prev ? { ...prev, [field]: null } : null);
-            
+            setWorkspace((prev: Workspace | null) => prev ? { ...prev, [field]: undefined } : null);
+
             // 2. Clear on backend
             await fetch(`http://localhost:8000/api/v1/workspaces/${id}`, {
                 method: "PATCH",
@@ -754,7 +761,7 @@ export default function WorkspacePage() {
             const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}`, {
                 method: "PATCH",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ 
+                body: JSON.stringify({
                     [field]: true,
                     active_agent: nextAgent,
                     current_phase: nextAgent // Ensure DB phase matches navigation
@@ -765,7 +772,7 @@ export default function WorkspacePage() {
                 const updated = await res.json();
                 setWorkspace(updated);
                 setActiveAgentName(nextAgent);
-                
+
                 // 2. Immediate router push for state isolation
                 router.push(`/workspace/${id}?agent=${encodeURIComponent(nextAgent)}`);
                 console.log(`Phase transition: ${currentPhase} -> ${nextAgent}`);
@@ -778,10 +785,10 @@ export default function WorkspacePage() {
     };
 
     const handleRunIteration = async (prompt: string) => {
-        setWorkspace(prev => prev ? {
+        setWorkspace((prev: Workspace | null) => prev ? {
             ...prev,
             builder_data: {
-                ...((prev.builder_data as any) || {}),
+                ...(prev.builder_data || {}),
                 status: 'building',
                 execution_logs: 'Modifying MVP source code and rebooting sandbox...'
             }
@@ -815,7 +822,7 @@ export default function WorkspacePage() {
     };
 
     const handleRunNextPhase = async () => {
-        setWorkspace((prev: any) => prev ? {
+        setWorkspace((prev: Workspace | null) => prev ? {
             ...prev,
             builder_data: {
                 ...(prev.builder_data || {}),
@@ -875,7 +882,7 @@ export default function WorkspacePage() {
                 onCopy={() => sprintBoardRef.current?.handleCopy()}
                 onExport={() => sprintBoardRef.current?.handleExport()}
                 onUpdateName={async (newName) => {
-                    setWorkspace((prev: Record<string, unknown> | null) => prev ? { ...prev, name: newName } : null);
+                    setWorkspace((prev: Workspace | null) => prev ? { ...prev, name: newName } : null);
                     try {
                         const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}`, {
                             method: "PATCH",
@@ -920,8 +927,8 @@ export default function WorkspacePage() {
                     {activeTab === "sprint_board" && (
                         <div className="h-full flex flex-col">
                             {activeAgentName === "Home" ? (
-                                <SummaryView 
-                                    workspace={workspace} 
+                                <SummaryView
+                                    workspace={workspace}
                                     onContinueSprint={(phase) => {
                                         let targetAgent = "Market Research";
                                         if (phase.includes("CFO") || phase.includes("Virtual CFO")) targetAgent = "CFO";
@@ -929,7 +936,7 @@ export default function WorkspacePage() {
                                         else if (phase.includes("Architect") || phase.includes("Architecture")) targetAgent = "Architect";
                                         else if (phase.includes("UI/UX")) targetAgent = "UI/UX";
                                         else if (phase.includes("Builder") || phase.includes("MVP")) targetAgent = "Builder";
-                                        
+
                                         handleSetAgent(targetAgent);
                                     }}
                                 />
@@ -945,7 +952,7 @@ export default function WorkspacePage() {
                                     vcAnalysis={workspace?.vc_analysis}
                                     uiUXDesign={workspace?.ui_ux_design}
                                     builderData={workspace?.builder_data}
-                                    ideaHistory={workspace?.idea_history as Record<string, unknown>[]}
+                                    ideaHistory={workspace?.idea_history || []}
                                     isResearching={isResearching}
                                     isArchitecting={isArchitecting}
                                     isUIUXing={isUIUXing}
@@ -994,7 +1001,7 @@ export default function WorkspacePage() {
                         />
                     )}
                     {activeTab === "settings" && <SettingsView />}
-                    
+
                     <footer className="h-8 bg-[#030303]/80 border-t border-white/[0.05] flex items-center justify-between px-6 z-30 shrink-0 backdrop-blur-xl">
                         <div className="flex items-center gap-6">
                             <div className="flex items-center gap-2">

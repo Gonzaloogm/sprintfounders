@@ -1,6 +1,13 @@
 from pydantic import BaseModel, Field, ConfigDict
 from datetime import datetime
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any, List
+from .agent_results import (
+    MarketResearchResult,
+    FinancialModel,
+    VCAnalysisResult,
+    ProductArchitectureResult,
+    DesignSystemResult
+)
 
 class WorkspaceBase(BaseModel):
     name: str = Field(default="Unnamed Project", max_length=255)
@@ -24,11 +31,11 @@ class WorkspaceUpdate(BaseModel):
     is_idea_locked: Optional[bool] = None
     active_agent: Optional[str] = None
     current_phase: Optional[str] = None
-    market_research: Optional[Dict[str, Any]] = None
-    financial_model: Optional[Dict[str, Any]] = None
-    vc_analysis: Optional[Dict[str, Any]] = None
-    product_architecture: Optional[Dict[str, Any]] = None
-    ui_ux_design: Optional[Dict[str, Any]] = None
+    market_research: Optional[MarketResearchResult] = None
+    financial_model: Optional[FinancialModel] = None
+    vc_analysis: Optional[VCAnalysisResult] = None
+    product_architecture: Optional[ProductArchitectureResult] = None
+    ui_ux_design: Optional[DesignSystemResult] = None
     builder_data: Optional[Dict[str, Any]] = None
     
     is_research_validated: Optional[bool] = None
@@ -44,11 +51,11 @@ class WorkspaceOut(WorkspaceBase):
     id: str
     created_at: datetime
     updated_at: datetime
-    market_research: Optional[Dict[str, Any]] = None
-    financial_model: Optional[Dict[str, Any]] = None
-    vc_analysis: Optional[Dict[str, Any]] = None
-    product_architecture: Optional[Dict[str, Any]] = None
-    ui_ux_design: Optional[Dict[str, Any]] = None
+    market_research: Optional[MarketResearchResult] = None
+    financial_model: Optional[FinancialModel] = None
+    vc_analysis: Optional[VCAnalysisResult] = None
+    product_architecture: Optional[ProductArchitectureResult] = None
+    ui_ux_design: Optional[DesignSystemResult] = None
     builder_data: Optional[Dict[str, Any]] = None
     idea_history: list = []
     

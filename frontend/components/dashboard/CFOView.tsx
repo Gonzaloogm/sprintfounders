@@ -1,27 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { X, AlertTriangle, RefreshCw, BarChart2, DollarSign, Activity, Target, ShieldCheck, Flag, ShieldAlert, LineChart } from "lucide-react";
-
-interface PricingTier {
-    tier_name: string;
-    monthly_price: number;
-    key_features: string[];
-    revenue_mix_target: number;
-}
-
-interface FinancialModel {
-    pricing_tiers: PricingTier[];
-    unit_economics_ledger: Record<string, number>;
-    death_valley_analysis: Record<string, number>;
-    survival_levers: string[];
-    funding_milestones: string[];
-    twelve_month_projection: Record<string, number>[];
-    burn_rate_analysis: string;
-    detailed_break_even: string;
-    cfo_summary: string;
-    scenario_base_case_months_runway: number;
-    scenario_slow_growth_months_runway: number;
-}
+import { DollarSign, Target, ShieldCheck, LineChart, RefreshCw, Activity } from "lucide-react";
+import { FinancialModel } from "@/types/workspace";
 
 interface CFOViewProps {
     financialModel?: FinancialModel;
@@ -31,20 +11,16 @@ interface CFOViewProps {
     onStop: () => void;
     onRunVC?: () => void;
     onStrategicPivot?: () => void;
-    hasProceeded?: boolean;
-    workspaceId: string;
 }
 
-export default function CFOView({ 
-    financialModel, 
-    isCFOing, 
+export default function CFOView({
+    financialModel,
+    isCFOing,
     isIdeaLocked,
-    onRunCFO, 
+    onRunCFO,
     onStop,
     onRunVC,
-    onStrategicPivot,
-    hasProceeded,
-    workspaceId
+    onStrategicPivot
 }: CFOViewProps) {
     const [scenario, setScenario] = useState<"Base Case" | "Slow Growth Case">("Base Case");
     const [showWarningModal, setShowWarningModal] = useState(false);
@@ -75,27 +51,27 @@ export default function CFOView({
     const width = 800;
     const height = 180;
     const padding = 40;
-    
+
     // Safety check for projections
     const projections = m.twelve_month_projection || [];
     const maxVal = Math.max(
         ...projections.map(d => Math.max(d.projected_revenue || 0, d.projected_expenses || 0) * 1.2),
         1000 // avoid 0 div
     );
-    
+
     // Death Valley params (defaulting safely if not explicit)
     const dvEntry = m.death_valley_analysis?.month_entry || 3;
     const dvExit = m.death_valley_analysis?.month_exit || 9;
 
     const xStep = (width - padding * 2) / Math.max(1, projections.length - 1);
     const scaleY = (val: number) => height - padding - (val / maxVal) * (height - padding * 2);
-    
+
     const revLine = projections.map((d, i) => `${i === 0 ? 'M' : 'L'} ${padding + i * xStep} ${scaleY(d.projected_revenue || 0)}`).join(" ");
     const expLine = projections.map((d, i) => `${i === 0 ? 'M' : 'L'} ${padding + i * xStep} ${scaleY(d.projected_expenses || 0)}`).join(" ");
 
     return (
         <div className="flex flex-col gap-6 w-full p-6 container mx-auto auto-rows-min font-sans bg-black">
-            
+
             {/* 1. THE BURN MAP (Line Chart) */}
             <Card className="bg-zinc-950 border-zinc-800 rounded-2xl overflow-hidden shadow-none">
                 <CardHeader className="border-b border-zinc-800/50 pb-4">
@@ -115,33 +91,33 @@ export default function CFOView({
                     <div className="w-full overflow-x-auto">
                         <svg width={width} height={height} className="overflow-visible mx-auto font-mono text-[10px] fill-zinc-600">
                             {/* Death Valley highlight zone */}
-                            <rect 
-                                x={padding + (dvEntry - 1) * xStep} 
-                                y={padding} 
-                                width={Math.max(0, (dvExit - dvEntry) * xStep)} 
-                                height={height - padding * 2} 
+                            <rect
+                                x={padding + (dvEntry - 1) * xStep}
+                                y={padding}
+                                width={Math.max(0, (dvExit - dvEntry) * xStep)}
+                                height={height - padding * 2}
                                 className="fill-red-950/30"
                             />
-                            
+
                             {dvEntry < projections.length && (
                                 <text x={padding + (dvEntry - 1) * xStep + 10} y={padding + 20} className="fill-red-500/50 font-bold tracking-widest text-[8px] uppercase">
-                                    DEATH VALLEY 
+                                    DEATH VALLEY
                                 </text>
                             )}
 
                             {/* Base grid */}
                             <line x1={padding} y1={height - padding} x2={width - padding} y2={height - padding} stroke="#27272a" strokeWidth="1" />
                             <line x1={padding} y1={padding} x2={padding} y2={height - padding} stroke="#27272a" strokeWidth="1" />
-                            
+
                             {/* Lines */}
                             <path d={expLine} fill="none" stroke="#ef4444" strokeWidth="2" strokeDasharray="4 4" />
                             <path d={revLine} fill="none" stroke="#10b981" strokeWidth="2" />
-                            
+
                             {/* Data Points */}
                             {projections.map((d, i) => (
                                 <g key={i}>
                                     <circle cx={padding + i * xStep} cy={scaleY(d.projected_revenue || 0)} r="3" fill="#10b981" />
-                                    <text x={padding + i * xStep} y={height - padding + 15} textAnchor="middle">M{i+1}</text>
+                                    <text x={padding + i * xStep} y={height - padding + 15} textAnchor="middle">M{i + 1}</text>
                                 </g>
                             ))}
                         </svg>
@@ -150,7 +126,7 @@ export default function CFOView({
             </Card>
 
             <div className="grid grid-cols-1 md:grid-cols-12 gap-6 w-full">
-                
+
                 {/* 2. PRICING TIERS */}
                 <Card className="md:col-span-8 bg-zinc-950 border-zinc-800 rounded-2xl shadow-none">
                     <CardHeader className="border-b border-zinc-800/50 pb-4">
@@ -205,13 +181,13 @@ export default function CFOView({
                                 </div>
                             </div>
                             <div className="flex mt-2 bg-zinc-900 rounded-lg p-1">
-                                <button 
+                                <button
                                     className={`flex-1 py-2 rounded-md text-[10px] font-bold tracking-widest uppercase transition-all ${scenario === 'Base Case' ? 'bg-zinc-800 text-white' : 'text-zinc-500 hover:text-zinc-300'}`}
                                     onClick={() => setScenario("Base Case")}
                                 >
                                     Base Case
                                 </button>
-                                <button 
+                                <button
                                     className={`flex-1 py-2 rounded-md text-[10px] font-bold tracking-widest uppercase transition-all ${scenario === 'Slow Growth Case' ? 'bg-amber-950 text-amber-500' : 'text-zinc-500 hover:text-zinc-300'}`}
                                     onClick={() => setScenario("Slow Growth Case")}
                                 >
@@ -266,7 +242,7 @@ export default function CFOView({
                                 ))}
                             </div>
                         </div>
-                         <div className="p-6">
+                        <div className="p-6">
                             <h4 className="text-[10px] font-black text-amber-500 uppercase tracking-widest mb-4">Survival Levers (Runway Extension)</h4>
                             <div className="space-y-3">
                                 {m.survival_levers?.map((lever, i) => (
@@ -291,10 +267,10 @@ export default function CFOView({
                     </div>
                 </CardContent>
             </Card>
-            
+
             {/* Proceed Actions */}
             <div className="flex justify-end pt-4">
-                <button 
+                <button
                     onClick={() => {
                         if (onRunVC) onRunVC();
                     }}
@@ -303,15 +279,15 @@ export default function CFOView({
                     PROCEED TO BOARD SIMULATION
                 </button>
             </div>
-            
+
             {/* Strategic Pivot Confirmation Modal */}
             {!isIdeaLocked && showPivotModal && (
                 <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 font-sans">
-                    <div 
+                    <div
                         className="absolute inset-0 bg-black/80 backdrop-blur-xl animate-in fade-in duration-500"
                         onClick={() => setShowPivotModal(false)}
                     />
-                     <div className="bg-[#030303] border border-amber-500/20 rounded-3xl max-w-md w-full relative z-10 animate-in zoom-in-95 duration-300 p-1">
+                    <div className="bg-[#030303] border border-amber-500/20 rounded-3xl max-w-md w-full relative z-10 animate-in zoom-in-95 duration-300 p-1">
                         <div className="bg-gradient-to-b from-amber-500/[0.05] to-transparent rounded-[22px] p-8 text-center">
                             <div className="flex justify-center mb-8">
                                 <div className="size-16 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500">
@@ -320,19 +296,19 @@ export default function CFOView({
                             </div>
                             <h3 className="text-2xl font-display font-black text-white mb-2 uppercase tracking-tight">Strategic Pivot</h3>
                             <p className="text-[10px] text-amber-500 font-data font-black uppercase tracking-[0.3em] mb-6">Security Override: State Reset</p>
-                            
+
                             <p className="text-white/50 text-xs leading-relaxed mb-10 font-sans px-4">
                                 This protocol will <span className="text-white font-bold">reset the core idea lock</span>. Previous phases will be re-opened for modification while preserving research integrity.
                             </p>
-                            
+
                             <div className="flex gap-4">
-                                <button 
+                                <button
                                     onClick={() => setShowPivotModal(false)}
                                     className="flex-1 h-12 bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-white text-[10px] font-black rounded-xl transition-all uppercase tracking-[0.2em] font-data"
                                 >
                                     Abort
                                 </button>
-                                <button 
+                                <button
                                     onClick={() => {
                                         setShowPivotModal(false);
                                         onStrategicPivot?.();
