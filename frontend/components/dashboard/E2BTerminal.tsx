@@ -139,7 +139,7 @@ export default function E2BTerminal({
                                         <p className="text-slate-400 font-mono">Ready for E2B Sandbox Execution...</p>
                                         <p className="text-slate-500 mt-4 leading-relaxed italic font-mono">
                                             &gt; System standing by... Awaiting MVP Builder execution.
-                                            <span className="inline-block w-2 h-4 bg-green-500/50 ml-1 animate-pulse align-middle"></span>
+                                            <span className="inline-block w-2 h-4 bg-green-500/50 ml-1 align-middle"></span>
                                         </p>
                                     </>
                                 )}
@@ -172,7 +172,7 @@ export default function E2BTerminal({
                                 </div>
                                 <button
                                     onClick={() => setIsPreviewActive(true)}
-                                    className="flex items-center gap-2 px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-bold rounded-lg transition-all shadow-lg shadow-emerald-500/20 active:scale-95"
+                                    className="flex items-center gap-2 px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-bold rounded-lg transition-all shadow-none active:scale-95"
                                 >
                                     <MonitorPlay className="size-3.5" />
                                     Power On Live Preview
@@ -206,7 +206,7 @@ export default function E2BTerminal({
             {/* Footer Status */}
             <div className={`p-4 ${builderData?.status === "failed" ? "bg-red-500/10 border-red-500/20" : "bg-black/60"} backdrop-blur-md border-t border-white/5 flex items-center justify-between text-[9px] font-mono inner-glow transition-colors`}>
                 <div className="flex items-center gap-3 text-slate-600 font-black uppercase tracking-widest">
-                    <span className={`size-2 rounded-full animate-pulse-slow ${builderData?.status === "success" ? "bg-green-500 shadow-[0_0_10px_rgba(16,185,129,0.5)]" : builderData?.status === "failed" ? "bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.5)]" : "bg-amber-500 shadow-[0_0_10px_rgba(245,158,11,0.5)]"}`}></span>
+                    <span className={`size-2 rounded-full ${builderData?.status === "success" ? "bg-green-500" : builderData?.status === "failed" ? "bg-red-500" : "bg-amber-500"}`}></span>
                     <span className={builderData?.status === "failed" ? "text-red-400" : ""}>
                         {builderData?.status === "failed" ? "CRITICAL_SYSTEM_ERROR: BUILD_FAILED" : builderData?.status ? `SANDBOX_${builderData.status.toUpperCase()}` : "E2B_SANDBOX_IDLE"}
                     </span>

@@ -105,7 +105,7 @@ export default function MVPBuilderView({
                         <Library className="size-4" />
                     </button>
                     <span className={`text-[10px] font-mono px-3 py-1 rounded-md border uppercase tracking-widest flex items-center gap-2 ${hasResults ? 'text-indigo-400 bg-indigo-400/10 border-indigo-400/20' : 'text-slate-500 bg-[#16161a]/60 border-white/5'}`}>
-                        <div className={`size-1.5 rounded-full ${hasResults ? 'bg-indigo-400 animate-pulse' : 'bg-slate-600'}`} />
+                        <div className={`size-1.5 rounded-full ${hasResults ? 'bg-indigo-400' : 'bg-slate-600'}`} />
                         {hasResults ? "System Live • Enterprise Build" : "Engine Standby"}
                     </span>
                     {isBuilding && (
@@ -127,7 +127,7 @@ export default function MVPBuilderView({
                          <button
                             onClick={onRunNextPhase}
                             disabled={isBuilding}
-                            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-[10px] font-black rounded-lg transition-all flex items-center gap-2 uppercase tracking-widest shadow-lg shadow-indigo-600/20 active:scale-95"
+                            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-[10px] font-black rounded-lg transition-all flex items-center gap-2 uppercase tracking-widest shadow-none active:scale-95"
                         >
                             <SkipForward className="size-4" />
                             Execute Phase {currentPhaseIndex + 1}
@@ -190,7 +190,7 @@ export default function MVPBuilderView({
                             </div>
                             <div className="flex items-center gap-4">
                                 <span className="text-[9px] font-mono text-slate-600 uppercase tracking-[0.2em] font-bold">Source Control • High-Fi</span>
-                                <div className="size-2 rounded-full bg-emerald-500/50 animate-pulse border border-emerald-500/20" />
+                                <div className="size-2 rounded-full bg-emerald-500/50 border border-emerald-500/20" />
                             </div>
                         </div>
                         <div className="flex-1 overflow-auto relative group custom-scrollbar bg-black/40">
@@ -265,7 +265,7 @@ export default function MVPBuilderView({
                                             onRunIteration(iterationPrompt);
                                             setIterationPrompt("");
                                         }}
-                                        className="w-full py-4 bg-amber-600 hover:bg-amber-500 disabled:opacity-30 text-white font-black rounded-xl transition-all flex items-center justify-center gap-2 uppercase tracking-widest text-[10px] shadow-xl shadow-amber-900/20"
+                                        className="w-full py-4 bg-amber-600 hover:bg-amber-500 disabled:opacity-30 text-white font-black rounded-xl transition-all flex items-center justify-center gap-2 uppercase tracking-widest text-[10px] shadow-none"
                                     >
                                         {isBuilding ? <Loader2 className="animate-spin size-4" /> : <Send className="size-4" />}
                                         Execute Directive
@@ -278,7 +278,7 @@ export default function MVPBuilderView({
             ) : (
                 <div className="max-w-4xl mx-auto py-12">
                     <Card className="bg-[#030303]/80 backdrop-blur-2xl border border-white/5 rounded-2xl shadow-2xl p-12 flex flex-col items-center text-center overflow-hidden relative">
-                         <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-amber-500/50 to-transparent animate-pulse" />
+                         <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-amber-500/50 to-transparent" />
                          
                          <div className="size-20 rounded-2xl bg-amber-500/10 flex items-center justify-center text-amber-500 mb-8 inner-glow border border-amber-500/20">
                             <Terminal className="size-10" />
@@ -292,7 +292,7 @@ export default function MVPBuilderView({
                         <button
                             onClick={onRunBuild}
                             disabled={isBuilding}
-                            className="px-12 py-6 bg-amber-600 hover:bg-amber-500 text-white font-black rounded-2xl transition-all active:scale-95 flex items-center gap-4 group uppercase tracking-[0.3em] text-xs shadow-2xl shadow-amber-900/40"
+                            className="px-12 py-6 bg-amber-600 hover:bg-amber-500 text-white font-black rounded-2xl transition-all active:scale-95 flex items-center gap-4 group uppercase tracking-[0.3em] text-xs shadow-none"
                         >
                             {isBuilding ? <Loader2 className="animate-spin size-5" /> : <Rocket className="size-5" />}
                             {isBuilding ? "Scaffolding Architecture..." : "Initialize High-Fi Build"}

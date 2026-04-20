@@ -31,6 +31,7 @@ class FinancialModel(BaseModel):
     pricing_tiers: list[PricingTier]
     unit_economics_ledger: dict[str, float]
     death_valley_analysis: dict[str, float]
+    survival_levers: list[str]
     funding_milestones: list[str]
     twelve_month_projection: list[dict[str, float]]
     burn_rate_analysis: str
@@ -146,9 +147,10 @@ _SYSTEM_PROMPT = (
     "  - ENTRY POINT: In which month does the startup enter the Death Valley? (When cumulative burn exceeds 50% of seed round)\n"
     "  - DEPTH: What is the maximum monthly burn rate at the valley's deepest point?\n"
     "  - EXIT POINT: In which month does cash-flow positivity first appear, under the BASE CASE scenario?\n"
-    "  - SURVIVAL STRATEGIES: Name 3 specific, actionable levers the founders can pull to extend runway:\n"
-    "    Example levers: 'Delay first engineering hire by 2 months (+$12K runway)', "
-    "    'Annual prepay incentive converts 20% of monthly customers to upfront cash', "
+    "  - SURVIVAL STRATEGIES: Name 3 specific, actionable levers the founders can pull to extend runway.\n"
+    "    These must be returned in the survival_levers array.\n"
+    "    Example levers: 'Delay first engineering hire by 2 months (+$12K runway)', \n"
+    "    'Annual prepay incentive converts 20% of monthly customers to upfront cash', \n"
     "    'Apply to AWS Activate for $25K in cloud credits'\n"
     "  - SCENARIO ANALYSIS: Model a 'slow growth' scenario (50% of projected customer acquisition rate) "
     "    and state at what month the company runs out of cash under that scenario.\n\n"

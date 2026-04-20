@@ -258,10 +258,10 @@ export default function UIUXMasterView({ uiUXDesign, productArchitecture, isUIUX
                         </div>
 
                         {/* Readiness */}
-                        <div className="bg-emerald-950/10 border border-emerald-900/30 p-6 rounded-xl flex flex-col justify-center items-center text-center">
-                            <ShieldCheck className="size-8 text-emerald-500 mb-3" />
+                        <div className="bg-zinc-900/50 border border-zinc-800 p-6 rounded-xl flex flex-col justify-center items-center text-center">
+                            <ShieldCheck className="size-8 text-zinc-600 mb-3" />
                             <p className="text-xs font-bold text-white uppercase tracking-widest mb-1">Architecture Compiled</p>
-                            <p className="text-[10px] text-emerald-500/60 font-mono">User flows and view blueprints are ready for Builder extraction.</p>
+                            <p className="text-[10px] text-zinc-500 font-mono">User flows and view blueprints are ready for Builder extraction.</p>
                         </div>
                     </div>
                 </div>

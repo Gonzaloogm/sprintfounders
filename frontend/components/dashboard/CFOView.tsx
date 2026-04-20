@@ -13,6 +13,7 @@ interface FinancialModel {
     pricing_tiers: PricingTier[];
     unit_economics_ledger: Record<string, number>;
     death_valley_analysis: Record<string, number>;
+    survival_levers: string[];
     funding_milestones: string[];
     twelve_month_projection: Record<string, number>[];
     burn_rate_analysis: string;
@@ -58,7 +59,7 @@ export default function CFOView({
 
     if (!financialModel) {
         return (
-            <div className="flex-1 flex flex-col items-center justify-center p-20 space-y-6 animate-pulse bg-zinc-950 rounded-3xl border border-zinc-800 m-6">
+            <div className="flex-1 flex flex-col items-center justify-center p-20 space-y-6 bg-zinc-950 rounded-3xl border border-zinc-800 m-6">
                 <div className="size-16 rounded-full border-2 border-emerald-500/20 border-t-emerald-500 animate-spin" />
                 <div className="text-center space-y-2">
                     <h3 className="text-white/40 text-[10px] font-black uppercase tracking-[0.3em] font-data">Financial Engine Initializing</h3>
@@ -173,7 +174,7 @@ export default function CFOView({
                                             TRGT: {t.revenue_mix_target}%
                                         </span>
                                     </div>
-                                    <div className="text-3xl font-mono font-black text-emerald-400 mb-6 drop-shadow-[0_0_10px_rgba(16,185,129,0.1)]">
+                                    <div className="text-3xl font-mono font-black text-emerald-400 mb-6">
                                         ${t.monthly_price}
                                         <span className="text-sm text-zinc-600">/mo</span>
                                     </div>
@@ -265,15 +266,20 @@ export default function CFOView({
                                 ))}
                             </div>
                         </div>
-                        <div className="p-6">
-                            <h4 className="text-[10px] font-black text-amber-500 uppercase tracking-widest mb-4">Funding Milestones</h4>
+                         <div className="p-6">
+                            <h4 className="text-[10px] font-black text-amber-500 uppercase tracking-widest mb-4">Survival Levers (Runway Extension)</h4>
                             <div className="space-y-3">
-                                {m.funding_milestones?.map((flag, i) => (
-                                    <div key={i} className="bg-[#030303] border border-zinc-800/50 p-3 flex gap-3 rounded-lg">
-                                        <Flag className="size-4 text-zinc-600 shrink-0 mt-0.5" />
-                                        <span className="text-xs font-mono leading-relaxed text-zinc-400">{flag}</span>
+                                {m.survival_levers?.map((lever, i) => (
+                                    <div key={i} className="bg-emerald-950/10 border border-emerald-500/20 p-3 flex gap-3 rounded-lg">
+                                        <ShieldCheck className="size-4 text-emerald-500 shrink-0 mt-0.5" />
+                                        <span className="text-xs font-mono leading-relaxed text-emerald-200/70">{lever}</span>
                                     </div>
                                 ))}
+                                {(!m.survival_levers || m.survival_levers.length === 0) && (
+                                    <div className="bg-[#030303] border border-zinc-800/50 p-3 flex gap-3 rounded-lg opacity-40">
+                                        <span className="text-xs font-mono text-zinc-500 italic uppercase tracking-widest">No levers identified.</span>
+                                    </div>
+                                )}
                             </div>
                         </div>
                     </div>
@@ -292,7 +298,7 @@ export default function CFOView({
                     onClick={() => {
                         if (onRunVC) onRunVC();
                     }}
-                    className="px-8 py-3 bg-white text-black font-black uppercase tracking-widest text-[11px] rounded-xl hover:bg-zinc-200 transition-colors shadow-[0_0_30px_rgba(255,255,255,0.1)] active:scale-[0.98]"
+                    className="px-8 py-3 bg-white text-black font-black uppercase tracking-widest text-[11px] rounded-xl hover:bg-zinc-200 transition-colors active:scale-[0.98]"
                 >
                     PROCEED TO BOARD SIMULATION
                 </button>
@@ -305,11 +311,11 @@ export default function CFOView({
                         className="absolute inset-0 bg-black/80 backdrop-blur-xl animate-in fade-in duration-500"
                         onClick={() => setShowPivotModal(false)}
                     />
-                    <div className="bg-[#030303] border border-amber-500/20 rounded-3xl shadow-[0_0_50px_rgba(168,85,247,0.1)] max-w-md w-full relative z-10 animate-in zoom-in-95 duration-300 p-1">
+                     <div className="bg-[#030303] border border-amber-500/20 rounded-3xl max-w-md w-full relative z-10 animate-in zoom-in-95 duration-300 p-1">
                         <div className="bg-gradient-to-b from-amber-500/[0.05] to-transparent rounded-[22px] p-8 text-center">
                             <div className="flex justify-center mb-8">
-                                <div className="size-16 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500 shadow-[0_0_25px_rgba(245,158,11,0.2)]">
-                                    <RefreshCw className="size-8 animate-spin-slow" />
+                                <div className="size-16 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500">
+                                    <RefreshCw className="size-8" />
                                 </div>
                             </div>
                             <h3 className="text-2xl font-display font-black text-white mb-2 uppercase tracking-tight">Strategic Pivot</h3>
@@ -331,7 +337,7 @@ export default function CFOView({
                                         setShowPivotModal(false);
                                         onStrategicPivot?.();
                                     }}
-                                    className="flex-1 h-12 bg-amber-600 hover:bg-amber-500 border border-amber-400/50 text-white text-[10px] font-black rounded-xl transition-all shadow-[0_0_20px_rgba(217,119,6,0.3)] active:scale-[0.98] uppercase tracking-[0.2em] font-data"
+                                    className="flex-1 h-12 bg-amber-600 hover:bg-amber-500 border border-amber-400/50 text-white text-[10px] font-black rounded-xl transition-all active:scale-[0.98] uppercase tracking-[0.2em] font-data"
                                 >
                                     Confirm
                                 </button>

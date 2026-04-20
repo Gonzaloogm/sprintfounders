@@ -202,7 +202,7 @@ export default function SidebarNav({
                                     isLocked && "opacity-20 pointer-events-none"
                                 )}
                             >
-                                <agent.icon className={cn("size-[1.125rem]", isActive && shouldGlow && "animate-pulse-slow")} />
+                                <agent.icon className={cn("size-[1.125rem]", isActive && shouldGlow && "scale-105")} />
                                 
                                 {isLocked && !isActive && (
                                     <div className="absolute -top-1 -right-1 bg-[#030303]/80 backdrop-blur-sm rounded-full p-0.5 border border-white/10 shadow-sm">

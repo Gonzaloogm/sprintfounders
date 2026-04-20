@@ -159,27 +159,44 @@ export default function VCView({
             </Card>
 
             {/* SECTION 2: THE CRITICAL 3 */}
+             </Card>
+
+            {/* SECTION 2.5: DUE DILIGENCE RISKS */}
             <Card className="bg-zinc-950 border-zinc-800 rounded-2xl overflow-hidden shadow-none">
                 <CardHeader className="border-b border-zinc-800/50 pb-4">
                     <div className="flex items-center gap-3">
                         <div className="size-10 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-300">
-                            <HelpCircle className="w-5 h-5" />
+                            <ShieldAlert className="w-5 h-5" />
                         </div>
                         <div>
-                            <CardTitle className="text-lg font-black uppercase text-white tracking-tight">The Critical 3</CardTitle>
-                            <p className="text-[10px] text-zinc-500 font-mono tracking-widest uppercase mt-1">Founders' Immediate To-Do List</p>
+                            <CardTitle className="text-lg font-black uppercase text-white tracking-tight">Due Diligence Risks</CardTitle>
+                            <p className="text-[10px] text-zinc-500 font-mono tracking-widest uppercase mt-1">Audit Vectors & Vulnerabilities</p>
                         </div>
                     </div>
                 </CardHeader>
-                <CardContent className="p-6">
-                    <div className="space-y-4">
-                        {displayQuestions.map((q, i) => (
-                            <blockquote key={i} className="border-l-4 border-zinc-700 bg-[#030303] p-5 rounded-r-lg">
-                                <p className="text-sm font-bold text-white leading-relaxed">
-                                    <span className="text-zinc-500 font-mono mr-2">{i+1}.</span>
-                                    {q}
-                                </p>
-                            </blockquote>
+                <CardContent className="p-0">
+                    <div className="grid grid-cols-1 divide-y divide-zinc-800/50">
+                        {m.due_diligence_risks?.map((risk, i) => (
+                            <div key={i} className="p-6 grid grid-cols-1 md:grid-cols-4 gap-6 items-start hover:bg-zinc-900/30 transition-colors">
+                                <div className="space-y-1 md:col-span-1">
+                                    <h4 className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">Category</h4>
+                                    <p className="text-xs font-bold text-white uppercase">{risk.risk_category}</p>
+                                </div>
+                                <div className="space-y-1 md:col-span-2">
+                                    <h4 className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">Description</h4>
+                                    <p className="text-xs text-zinc-400 leading-relaxed">{risk.risk_description}</p>
+                                </div>
+                                <div className="space-y-2 md:col-span-1 bg-[#030303] border border-zinc-800 p-3 rounded-lg">
+                                    <div className="flex justify-between items-center mb-1">
+                                        <span className="text-[9px] font-bold text-rose-500 uppercase tracking-widest">Deal Breaker</span>
+                                        <span className="text-xs font-mono font-bold text-rose-400">{risk.deal_breaker_potential}</span>
+                                    </div>
+                                    <div className="flex justify-between items-center">
+                                        <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest">Probability</span>
+                                        <span className="text-xs font-mono font-bold text-zinc-400">{risk.probability}</span>
+                                    </div>
+                                </div>
+                            </div>
                         ))}
                     </div>
                 </CardContent>
@@ -287,7 +304,7 @@ export default function VCView({
                         </button>
                         <button 
                             onClick={() => onLockIdea?.()}
-                            className="px-6 py-3 bg-emerald-500/10 text-emerald-500 font-black uppercase tracking-widest text-[11px] rounded-xl hover:bg-emerald-500 hover:text-black border border-emerald-500/30 transition-colors shadow-[0_0_30px_rgba(16,185,129,0.1)] active:scale-[0.98] flex items-center gap-2"
+                            className="px-6 py-3 bg-emerald-500/10 text-emerald-500 font-black uppercase tracking-widest text-[11px] rounded-xl hover:bg-emerald-500 hover:text-black border border-emerald-500/30 transition-colors active:scale-[0.98] flex items-center gap-2"
                         >
                             <ShieldCheck className="size-4" />
                             SEAL THESIS & LOCK IDEA
@@ -311,11 +328,11 @@ export default function VCView({
                         className="absolute inset-0 bg-black/80 backdrop-blur-xl animate-in fade-in duration-500"
                         onClick={() => setShowPivotModal(false)}
                     />
-                    <div className="bg-[#030303] border border-red-500/20 rounded-3xl shadow-[0_0_50px_rgba(220,38,38,0.1)] max-w-md w-full relative z-10 animate-in zoom-in-95 duration-300 p-1">
+                     <div className="bg-[#030303] border border-red-500/20 rounded-3xl max-w-md w-full relative z-10 animate-in zoom-in-95 duration-300 p-1">
                         <div className="bg-gradient-to-b from-red-500/[0.05] to-transparent rounded-[22px] p-8 text-center">
                             <div className="flex justify-center mb-8">
-                                <div className="size-16 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-500 shadow-[0_0_25px_rgba(220,38,38,0.2)]">
-                                    <RefreshCw className="size-8 animate-spin-slow" />
+                                <div className="size-16 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-500">
+                                    <RefreshCw className="size-8" />
                                 </div>
                             </div>
                             <h3 className="text-2xl font-display font-black text-white mb-2 uppercase tracking-tight">Strategic Pivot</h3>
@@ -337,7 +354,7 @@ export default function VCView({
                                         setShowPivotModal(false);
                                         onGlobalPivot?.();
                                     }}
-                                    className="flex-1 h-12 bg-red-600 hover:bg-red-500 border border-red-400/50 text-white text-[10px] font-black rounded-xl transition-all shadow-[0_0_20px_rgba(220,38,38,0.3)] active:scale-[0.98] uppercase tracking-[0.2em] font-data"
+                                    className="flex-1 h-12 bg-red-600 hover:bg-red-500 border border-red-400/50 text-white text-[10px] font-black rounded-xl transition-all active:scale-[0.98] uppercase tracking-[0.2em] font-data"
                                 >
                                     Confirm Pivot
                                 </button>

@@ -81,7 +81,7 @@ export default function DashboardOverview({ workspace }: DashboardOverviewProps)
                                 <div className="flex flex-col">
                                     <span className="text-blue-500/60 text-[10px] font-black uppercase tracking-[0.1em]">Current Status</span>
                                     <span className="text-white text-sm font-black tracking-tight flex items-center gap-2">
-                                        <div className="size-1.5 rounded-full bg-blue-500 animate-pulse" />
+                                        <div className="size-1.5 rounded-full bg-blue-500" />
                                         Strategic Validation
                                     </span>
                                 </div>
@@ -189,7 +189,7 @@ export default function DashboardOverview({ workspace }: DashboardOverviewProps)
                 {/* Venture Development Roadmap (Executive Rail) */}
                 <div className="bg-white/[0.02] backdrop-blur-xl border border-white/[0.05] rounded-2xl shadow-2xl p-10 relative overflow-hidden">
                     <div className="flex items-center gap-3 mb-12 relative z-10">
-                        <div className="size-2 bg-primary rounded-full animate-pulse" />
+                        <div className="size-2 bg-primary rounded-full" />
                         <h3 className="text-white font-black text-lg uppercase tracking-tight">Venture Development Roadmap</h3>
                     </div>
 
@@ -240,7 +240,7 @@ export default function DashboardOverview({ workspace }: DashboardOverviewProps)
                                             isCompleted
                                                 ? "bg-primary-brand border-primary-brand text-white shadow-[0_0_20px_rgba(99,102,241,0.4)]"
                                                 : isActive
-                                                    ? "bg-primary-brand/10 border-primary-brand/40 text-primary-brand shadow-[0_0_20px_rgba(99,102,241,0.2)] backdrop-blur-md animate-pulse"
+                                                    ? "bg-primary-brand/10 border-primary-brand/40 text-primary-brand shadow-none backdrop-blur-md"
                                                     : "bg-black/40 border-white/5 text-slate-700 opacity-20"
                                         )}>
                                             {isCompleted ? (
@@ -264,7 +264,7 @@ export default function DashboardOverview({ workspace }: DashboardOverviewProps)
                                             </p>
                                             <p className={cn(
                                                 "text-[7px] font-black uppercase tracking-widest mt-1",
-                                                isCompleted ? "text-green-500" : isActive ? "text-primary-brand animate-pulse" : "text-slate-800"
+                                                isCompleted ? "text-green-500" : isActive ? "text-primary-brand" : "text-slate-800"
                                             )}>
                                                 {isCompleted ? "Done" : isActive ? "In Progress" : "Locked"}
                                             </p>

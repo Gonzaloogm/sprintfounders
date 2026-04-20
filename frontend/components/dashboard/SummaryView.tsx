@@ -70,7 +70,7 @@ export default function SummaryView({ workspace, onContinueSprint }: SummaryView
                         <div className="flex-1 space-y-4 relative z-10">
                             <div className="flex items-center gap-3">
                                 <div className="px-3 py-1 bg-primary-brand/10 border border-primary-brand/20 rounded-full flex items-center gap-2">
-                                    <Activity className="size-3 text-primary-brand animate-pulse" />
+                                    <Activity className="size-3 text-primary-brand" />
                                     <span className="text-[10px] font-black uppercase tracking-[0.2em] text-primary-brand">Live Operational Link</span>
                                 </div>
                                 <div className="h-4 w-px bg-white/10" />

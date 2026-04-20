@@ -136,7 +136,7 @@ export default function Header({
                                 </div>
                             ) : pulseStatus === 'nominal' ? (
                                 <div className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20 group/pulse transition-all hover:bg-emerald-500/20">
-                                    <ShieldCheck className="size-2.5 text-emerald-500 animate-pulse group-hover/pulse:scale-110 transition-transform" />
+                                    <ShieldCheck className="size-2.5 text-emerald-500 transition-transform" />
                                     <span className="text-emerald-500 text-[8px] font-black uppercase tracking-widest whitespace-nowrap">Live System Analysis</span>
                                 </div>
                             ) : (

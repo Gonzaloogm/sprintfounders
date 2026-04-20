@@ -26,7 +26,7 @@ export default function SandboxVisualizerView({
             {/* Main Visualizer Content (Full Width) */}
             <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
                 {!builderData || (!builderData.files && !builderData.execution_logs) ? (
-                    <div className="flex-1 flex flex-col items-center justify-center bg-[#0a0a0c]/40 border border-white/5 rounded-2xl backdrop-blur-xl animate-pulse">
+                    <div className="flex-1 flex flex-col items-center justify-center bg-[#0a0a0c]/40 border border-white/5 rounded-2xl backdrop-blur-xl">
                         <div className="size-16 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 mb-6 shadow-[0_0_20px_rgba(99,102,241,0.1)]">
                             <MonitorPlay className="size-8" />
                         </div>

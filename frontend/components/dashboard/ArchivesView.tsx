@@ -124,7 +124,7 @@ export const ArchivesView = ({
                         </h2>
                         {isBusy && (
                             <div className="flex items-center gap-2">
-                                <span className="text-[7px] text-primary-brand font-black uppercase tracking-[0.2em] animate-pulse">Processing</span>
+                                <span className="text-[7px] text-primary-brand font-black uppercase tracking-[0.2em]">Processing</span>
                                 <div className="size-1 bg-primary-brand rounded-full animate-bounce" />
                             </div>
                         )}
@@ -379,7 +379,7 @@ export const ArchivesView = ({
                             ))
                         ) : (
                             <div className="py-24 text-center opacity-40">
-                                <Activity className="size-16 mx-auto mb-8 text-emerald-500/30 animate-pulse" />
+                                <Activity className="size-16 mx-auto mb-8 text-emerald-500/30" />
                                 <h3 className="text-lg font-black uppercase tracking-[0.8em] text-white/20 mb-4">Pulse Inactive</h3>
                                 <p className="text-[10px] font-black uppercase tracking-[0.4em] italic leading-relaxed"> No real-time neural activity captured in current session.</p>
                             </div>

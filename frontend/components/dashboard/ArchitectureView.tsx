@@ -222,7 +222,7 @@ export default function ArchitectureView({
                                 </div>
                             </div>
                             <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20">
-                                <div className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                <div className="size-1.5 rounded-full bg-emerald-500" />
                                 <span className="text-[8px] font-black text-emerald-400 uppercase tracking-widest">Production Ready</span>
                             </div>
                         </div>
@@ -231,7 +231,7 @@ export default function ArchitectureView({
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                                 {data.data_schema && data.data_schema.length > 0 ? (
                                     data.data_schema.map((table, i) => (
-                                        <div key={i} className="border border-white/5 rounded-xl bg-black/40 overflow-hidden flex flex-col group/table hover:border-indigo-500/30 transition-all shadow-lg hover:shadow-indigo-500/5 h-fit">
+                                        <div key={i} className="border border-white/5 rounded-xl bg-black/40 overflow-hidden flex flex-col group/table hover:border-indigo-500/30 transition-all shadow-none h-fit">
                                             <div className="bg-white/[0.03] border-b border-white/10 px-4 py-2.5 flex items-center gap-3 group-hover/table:bg-indigo-500/5 transition-colors">
                                                 <div className="p-1.5 rounded-md bg-indigo-500/10 border border-indigo-500/20">
                                                     <Table2 className="size-3 text-indigo-400" />
@@ -284,7 +284,7 @@ export default function ArchitectureView({
                     </div>
                     <div className="flex items-center gap-3">
                         <div className="flex items-center gap-1.5">
-                            <div className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                            <div className="size-1.5 rounded-full bg-emerald-500" />
                             <span className="text-[8px] font-black text-emerald-500/60 uppercase">Runtime Ready</span>
                         </div>
                     </div>
