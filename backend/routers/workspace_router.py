@@ -93,14 +93,23 @@ async def run_research_endpoint(workspace_id: str, payload: ResearchInput, db: A
         result = await run_market_research(db_obj.raw_idea)
         market_data = result.model_dump()
         
-        # Calculate viability
-        total_score = market_data["pain_score"] + market_data["saturation_score"] + \
-                      market_data["technical_score"] + market_data["monetization_score"]
+        # Calculate viability from nested viability_scoring object
+        vs = market_data.get("viability_scoring", {})
+        total_score = (
+            vs.get("pain_score", 0) +
+            vs.get("saturation_score", 0) +
+            vs.get("technical_score", 0) +
+            vs.get("monetization_score", 0)
+        )
         market_data["viability_score"] = total_score
         market_data["viability_level"] = "High" if total_score > 75 else ("Moderate" if total_score >= 40 else "Low")
         
+        # Strict schema validation before DB commit
+        from schemas.agent_results import MarketResearchResult
+        MarketResearchResult.model_validate(result.model_dump())
+        
         db_obj.market_research = market_data
-        db_obj.current_phase = "RESEARCH" 
+        db_obj.current_phase = "RESEARCH"
         
         # Automatic Sync Trigger
         await WorkspaceService.save_version(db, db_obj, rationale="Market Research Protocol Completed")
@@ -199,6 +208,11 @@ async def run_cfo_endpoint(workspace_id: str, db: AsyncSession = Depends(get_db)
             raise HTTPException(status_code=400, detail="Market Research required before CFO phase")
             
         result = await run_cfo(db_obj.raw_idea, db_obj.market_research)
+        
+        # Strict schema validation before DB commit
+        from schemas.agent_results import FinancialModelResult
+        FinancialModelResult.model_validate(result.model_dump())
+        
         db_obj.financial_model = result.model_dump()
         db_obj.current_phase = "VC"
         

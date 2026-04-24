@@ -714,7 +714,6 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                 isProceeding={isProceeding}
                 onProceed={onProceed}
                 isCFOing={isCFOing}
-                financialModel={financialModel}
                 textareaRef={textareaRef}
             />
         );

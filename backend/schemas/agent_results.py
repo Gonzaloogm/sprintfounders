@@ -41,7 +41,7 @@ class PricingTier(BaseModel):
     key_features: List[str]
     revenue_mix_target: float
 
-class FinancialModel(BaseModel):
+class FinancialModelResult(BaseModel):
     pricing_tiers: List[PricingTier]
     unit_economics_ledger: Dict[str, float]
     death_valley_analysis: Dict[str, float]

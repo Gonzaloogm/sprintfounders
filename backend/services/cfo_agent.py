@@ -11,8 +11,7 @@ import os
 import json
 from dotenv import load_dotenv
 from google import genai
-from pydantic import BaseModel
-from schemas.agent_results import FinancialModel
+from schemas.agent_results import FinancialModelResult
 
 load_dotenv()
 
@@ -164,7 +163,7 @@ _SYSTEM_PROMPT = (
 
 import asyncio
 
-async def run_cfo(raw_idea: str, market_research: dict) -> FinancialModel:
+async def run_cfo(raw_idea: str, market_research: dict) -> FinancialModelResult:
     """
     Analyze a raw idea and market research to define the financial model.
     """
@@ -184,7 +183,7 @@ async def run_cfo(raw_idea: str, market_research: dict) -> FinancialModel:
                 config={
                     "system_instruction": _SYSTEM_PROMPT,
                     "response_mime_type": "application/json",
-                    "response_json_schema": FinancialModel.model_json_schema(),
+                    "response_json_schema": FinancialModelResult.model_json_schema(),
                     "temperature": 0.1,
                 },
             ),
@@ -196,4 +195,4 @@ async def run_cfo(raw_idea: str, market_research: dict) -> FinancialModel:
     if not response.text:
         raise ValueError("Gemini returned an empty response for CFO agent.")
 
-    return FinancialModel.model_validate_json(response.text)
+    return FinancialModelResult.model_validate_json(response.text)
