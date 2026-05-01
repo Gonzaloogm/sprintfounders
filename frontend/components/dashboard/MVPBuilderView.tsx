@@ -199,7 +199,7 @@ export default function MVPBuilderView({
                             </pre>
                             
                             {/* Visual artifacts of code focus */}
-                            <div className="absolute top-0 right-0 w-32 h-full bg-gradient-to-l from-indigo-500/[0.02] to-transparent pointer-events-none" />
+                            <div className="absolute top-0 right-0 w-32 h-full pointer-events-none" />
                             <div className="absolute bottom-0 left-0 w-full h-32 bg-gradient-to-t from-[#030303] to-transparent pointer-events-none" />
                         </div>
                     </div>

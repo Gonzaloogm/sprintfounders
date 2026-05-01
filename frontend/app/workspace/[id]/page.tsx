@@ -1040,7 +1040,7 @@ export default function WorkspacePage() {
                 {/* Global Toast Notification for Aborts */}
                 {toastMessage && (
                     <div className="fixed bottom-32 left-1/2 -translate-x-1/2 z-[9999] animate-in fade-in slide-in-from-bottom-5 duration-300">
-                        <div className="px-6 py-4 bg-zinc-900 border border-red-500/50 rounded-xl shadow-[0_0_30px_rgba(239,68,68,0.15)] flex items-center gap-3">
+                        <div className="px-6 py-4 bg-zinc-900 border border-white/5 rounded-xl shadow-none flex items-center gap-3">
                             <div className="size-2 rounded-full bg-red-500 animate-pulse" />
                             <span className="text-white font-black text-sm tracking-wide">{toastMessage}</span>
                         </div>

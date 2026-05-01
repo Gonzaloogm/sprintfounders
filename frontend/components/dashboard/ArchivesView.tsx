@@ -285,7 +285,7 @@ export const ArchivesView = ({
                             {selectedIdx !== 0 && (
                                 <button
                                     onClick={() => onRestoreVersion(currentEntry)}
-                                    className="px-8 py-4 bg-white text-black hover:bg-primary-brand hover:text-white text-[10px] font-black uppercase tracking-[0.3em] rounded-xl shadow-2xl transition-all active:scale-95 flex items-center gap-3"
+                                    className="px-8 py-4 bg-white/5 border border-white/10 text-white/80 hover:bg-white/10 hover:text-white text-[10px] font-black uppercase tracking-[0.3em] rounded-xl shadow-none transition-all active:scale-95 flex items-center gap-3"
                                 >
                                     Rollback Protocol
                                 </button>

@@ -114,7 +114,7 @@ export default function SummaryView({ workspace, onContinueSprint }: SummaryView
 
                             <button
                                 onClick={() => onContinueSprint(currentPhase)}
-                                className="w-full h-14 bg-white text-black rounded-2xl font-black text-[10px] uppercase tracking-[0.3em] flex items-center justify-center gap-3 hover:scale-[1.02] transition-all active:scale-95 group/btn"
+                                className="w-full h-14 bg-white/5 border border-white/10 text-white/80 rounded-2xl font-black text-[10px] uppercase tracking-[0.3em] flex items-center justify-center gap-3 hover:bg-white/10 hover:text-white hover:scale-[1.02] transition-all active:scale-95 group/btn"
                             >
                                 Continue Sprint
                                 <ChevronRight className="size-4 group-hover/btn:translate-x-1 transition-transform" />

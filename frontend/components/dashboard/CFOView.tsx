@@ -274,7 +274,7 @@ export default function CFOView({
                     onClick={() => {
                         if (onRunVC) onRunVC();
                     }}
-                    className="px-8 py-3 bg-white text-black font-black uppercase tracking-widest text-[11px] rounded-xl hover:bg-zinc-200 transition-colors active:scale-[0.98]"
+                    className="px-8 py-3 bg-white/5 border border-white/10 text-white/80 font-black uppercase tracking-widest text-[11px] rounded-xl hover:bg-white/10 hover:text-white transition-colors active:scale-[0.98]"
                 >
                     PROCEED TO BOARD SIMULATION
                 </button>
@@ -287,8 +287,8 @@ export default function CFOView({
                         className="absolute inset-0 bg-black/80 backdrop-blur-xl animate-in fade-in duration-500"
                         onClick={() => setShowPivotModal(false)}
                     />
-                    <div className="bg-[#030303] border border-amber-500/20 rounded-3xl max-w-md w-full relative z-10 animate-in zoom-in-95 duration-300 p-1">
-                        <div className="bg-gradient-to-b from-amber-500/[0.05] to-transparent rounded-[22px] p-8 text-center">
+                    <div className="bg-[#030303] border border-white/5 rounded-3xl max-w-md w-full relative z-10 animate-in zoom-in-95 duration-300 p-1">
+                        <div className="bg-[#030303] border border-white/5 rounded-[22px] p-8 text-center">
                             <div className="flex justify-center mb-8">
                                 <div className="size-16 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500">
                                     <RefreshCw className="size-8" />
