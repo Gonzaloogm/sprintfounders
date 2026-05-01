@@ -3,7 +3,7 @@ from typing import List
 
 class Settings(BaseSettings):
     PROJECT_NAME: str = "SprintFounders Enterprise"
-    JWT_SECRET: str = "super-secret"
+    JWT_SECRET: str
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
     
