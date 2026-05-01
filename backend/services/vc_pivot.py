@@ -211,11 +211,6 @@ async def run_vc_pivot(raw_idea: str, market_research: Dict[str, Any], vc_analys
     # Task 2 Fix: Enforce fallback integers for scores if the LLM omits them or returns nulls.
     market_research_dict = result.model_dump()
     
-    if "viability_scoring" not in market_research_dict or not market_research_dict["viability_scoring"]:
-        market_research_dict["viability_scoring"] = {}
-        
-    for key in ["pain_score", "saturation_score", "technical_score", "monetization_score"]:
-        if market_research_dict["viability_scoring"].get(key) is None:
-            market_research_dict["viability_scoring"][key] = 20 # Realistic fallback
+    # Fallbacks are handled natively via Pydantic validators on ViabilityScoring schema
     
     return market_research_dict
