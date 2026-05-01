@@ -2,7 +2,7 @@ import os
 from typing import Dict, Any
 from google import genai
 from e2b_code_interpreter import Sandbox
-import time
+import asyncio
 
 from services.builder_agent import (
     _parse_llm_xml,
@@ -432,7 +432,7 @@ async def analyze_and_fix(
             SandboxOrchestrator.write_files(sandbox, all_files, clear=False)
             SandboxOrchestrator.install_deps(sandbox, all_files)
             SandboxOrchestrator.start_server(sandbox, all_files)
-            time.sleep(5)
+            await asyncio.sleep(5)
             try:
                 server_logs = sandbox.files.read("/home/user/server.log")
             except Exception:

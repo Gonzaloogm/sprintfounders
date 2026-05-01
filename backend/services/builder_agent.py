@@ -7,6 +7,7 @@ MVP Builder Agent powered by E2B Cloud Sandboxing.
 import os
 import re
 import json
+import asyncio
 from google import genai
 from e2b_code_interpreter import Sandbox
 import asyncio
