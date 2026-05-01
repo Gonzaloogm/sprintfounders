@@ -1098,11 +1098,12 @@ async def run_vc_pivot_endpoint(
         result = await run_vc_pivot(raw_idea, market_research, vc_analysis)
 
         # Task 2 Fix: Calculate derived viability score and level for the new research
+        scoring = result.get("viability_scoring", {})
         total_score = (
-            result.get("pain_score", 0) +
-            result.get("saturation_score", 0) +
-            result.get("technical_score", 0) +
-            result.get("monetization_score", 0)
+            scoring.get("pain_score", 0) +
+            scoring.get("saturation_score", 0) +
+            scoring.get("technical_score", 0) +
+            scoring.get("monetization_score", 0)
         )
         viability_level = "High" if total_score > 75 else ("Moderate" if total_score >= 40 else "Low")
         
