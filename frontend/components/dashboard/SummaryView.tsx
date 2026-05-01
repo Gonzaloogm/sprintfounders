@@ -29,11 +29,19 @@ export default function SummaryView({ workspace, onContinueSprint }: SummaryView
     const currentPhase = workspace?.current_phase || "Initializing";
     const phaseProgress = workspace?.is_idea_locked ? 100 : (research.icp ? 30 : 10);
 
+    const vs = research.viability_scoring;
+    let vScore = null;
+    let vLevel = null;
+    if (vs) {
+        vScore = (vs.pain_score || 0) + (vs.saturation_score || 0) + (vs.technical_score || 0) + (vs.monetization_score || 0);
+        vLevel = vScore >= 80 ? "High" : vScore >= 60 ? "Moderate" : "Low";
+    }
+
     const miniCards = [
         {
             title: "Market Viability",
-            value: research.viability_score ? `${research.viability_score}%` : "---",
-            subtitle: research.viability_level || "Pending Research",
+            value: vScore !== null ? `${vScore}%` : "---",
+            subtitle: vLevel || "Pending Research",
             icon: Target,
             color: "text-blue-500",
             bg: "bg-blue-500/10"

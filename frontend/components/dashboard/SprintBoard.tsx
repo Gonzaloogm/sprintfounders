@@ -592,15 +592,11 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                 });
                 content += `\n`;
             }
-            if (marketResearch.competitors && marketResearch.competitors.length > 0) {
-                content += `### Competitor Analysis\n`;
-                marketResearch.competitors.forEach((comp: any) => {
-                    content += `- **${comp.name}**: ${comp.weakness}\n`;
-                });
-                content += `\n`;
-            }
-            if (marketResearch.viability_score !== undefined) {
-                content += `### Viability Assessment\nScore: ${marketResearch.viability_score}/100 (${marketResearch.viability_level})\nNotes: ${marketResearch.viability_notes}\n\n`;
+            if (marketResearch.viability_scoring) {
+                const vs = marketResearch.viability_scoring;
+                const score = (vs.pain_score || 0) + (vs.saturation_score || 0) + (vs.technical_score || 0) + (vs.monetization_score || 0);
+                const level = score >= 80 ? "High" : score >= 60 ? "Moderate" : "Low";
+                content += `### Viability Assessment\nScore: ${score}/100 (${level})\nNotes: ${vs.viability_notes}\n\n`;
             }
         }
 
@@ -689,7 +685,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
     const isManualRefining = isResearching && !!marketResearch?.icp;
     const isProcessing = isResearching || isArchitecting || isUIUXing || isCFOing || isVCing || isPivoting || isFullReanalyzing;
     const isVCPivoting = isVCing; // Shared load state for visual simplicity
-    const hasViability = !!marketResearch && !!marketResearch.icp && marketResearch.viability_score !== undefined;
+    const hasViability = !!marketResearch && !!marketResearch.icp && !!marketResearch.viability_scoring;
 
     const renderMarketResearch = () => {
         if (!marketResearch) return (
@@ -767,15 +763,18 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                         
                         {/* ────── VIABILITY GATE ────── */}
                         <div className="mt-4">
-                            {hasViability && !financialModel && (
-                                <ViabilityGate
-                                    viabilityScore={marketResearch.viability_score}
-                                    viabilityLevel={marketResearch.viability_level}
-                                    viabilityNotes={marketResearch.viability_scoring?.viability_notes || marketResearch.viability_notes}
-                                    painScore={marketResearch.viability_scoring?.pain_score}
-                                    saturationScore={marketResearch.viability_scoring?.saturation_score}
-                                    technicalScore={marketResearch.viability_scoring?.technical_score}
-                                    monetizationScore={marketResearch.viability_scoring?.monetization_score}
+                            {hasViability && !financialModel && (() => {
+                                const vs = marketResearch.viability_scoring;
+                                const score = (vs.pain_score || 0) + (vs.saturation_score || 0) + (vs.technical_score || 0) + (vs.monetization_score || 0);
+                                const level = score >= 80 ? "High" : score >= 60 ? "Moderate" : "Low";
+                                return <ViabilityGate
+                                    viabilityScore={score}
+                                    viabilityLevel={level}
+                                    viabilityNotes={vs.viability_notes}
+                                    painScore={vs.pain_score}
+                                    saturationScore={vs.saturation_score}
+                                    technicalScore={vs.technical_score}
+                                    monetizationScore={vs.monetization_score}
                                     isCFOing={isCFOing || false}
                                     onProceed={(phase, next) => {
                                         setIsProceeding(true);
@@ -789,8 +788,8 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                                     isIdeaLocked={!!isIdeaLocked}
                                     textareaRef={textareaRef}
                                     isProceeding={isProceeding}
-                                />
-                            )}
+                                />;
+                            })()}
 
                             {isIdeaLocked && (
                                 <div className="flex items-center gap-4 bg-zinc-900 border border-zinc-800 p-4 rounded-xl mt-6">

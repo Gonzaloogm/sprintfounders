@@ -53,10 +53,8 @@ export default function MarketResearchView({
     const technicalScore = vs?.technical_score;
     const monetizationScore = vs?.monetization_score;
     const viabilityNotes = vs?.viability_notes;
-    const totalScore = marketResearch.viability_score ?? (
-        (painScore ?? 0) + (saturationScore ?? 0) + (technicalScore ?? 0) + (monetizationScore ?? 0)
-    );
-    const viabilityLevel = marketResearch.viability_level;
+    const totalScore = (painScore ?? 0) + (saturationScore ?? 0) + (technicalScore ?? 0) + (monetizationScore ?? 0);
+    const viabilityLevel = totalScore >= 80 ? "High" : totalScore >= 60 ? "Moderate" : "Low";
     const isHigh = viabilityLevel === "High";
     const isMod = viabilityLevel === "Moderate";
     const isLow = viabilityLevel === "Low";
