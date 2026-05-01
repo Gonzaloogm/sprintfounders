@@ -1420,8 +1420,8 @@ async def update_workspace(
                      )
                      if db_response.data:
                          return WorkspaceResponse(**db_response.data[0])
-             except Exception:
-                 pass
+             except Exception as fallback_exc:
+                 print(f"Fallback update failed: {fallback_exc}")
 
         import traceback
         traceback.print_exc()
