@@ -1,7 +1,6 @@
-import asyncio
 from lib.supabase import supabase
 
-async def fix():
+def fix():
     # fetch workspace 3627422e-d302-4bc5-9767-89cb1898f425
     res = supabase.table("workspaces").select("builder_data").eq("id", "3627422e-d302-4bc5-9767-89cb1898f425").execute()
     if not res.data:
@@ -29,4 +28,4 @@ async def fix():
     supabase.table("workspaces").update({"builder_data": data}).eq("id", "3627422e-d302-4bc5-9767-89cb1898f425").execute()
     print("Done")
 
-asyncio.run(fix())
+fix()
