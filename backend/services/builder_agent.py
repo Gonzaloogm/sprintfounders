@@ -7,9 +7,10 @@ MVP Builder Agent powered by E2B Cloud Sandboxing.
 import os
 import re
 import json
+import asyncio
 from google import genai
 from e2b_code_interpreter import Sandbox
-import time
+import asyncio
 from typing import Dict, Any, Optional, List
 from core.database import supabase, db_execute
 
@@ -608,7 +609,7 @@ class BuilderAgent:
                 SandboxOrchestrator.install_deps(sandbox, files)
                 # Task 1: Scoped Server Start
                 await BuilderAgent._start_sandbox_server(sandbox, files, workspace_id)
-                time.sleep(5)
+                await asyncio.sleep(5)
                 try:
                     server_logs = sandbox.files.read("/home/user/server.log")
                 except Exception:
@@ -721,7 +722,7 @@ class BuilderAgent:
                 SandboxOrchestrator.install_deps(sandbox, files)
                 # Task 1: Scoped Server Start
                 await BuilderAgent._start_sandbox_server(sandbox, files, workspace_id)
-                time.sleep(5)
+                await asyncio.sleep(5)
                 try:
                     server_logs = sandbox.files.read("/home/user/server.log")
                 except Exception:
@@ -873,7 +874,7 @@ class BuilderAgent:
                 SandboxOrchestrator.install_deps(sandbox, all_files)
                 # Task 1: Scoped Server Start
                 await BuilderAgent._start_sandbox_server(sandbox, all_files, workspace_id)
-                time.sleep(5)
+                await asyncio.sleep(5)
                 try:
                     server_logs = sandbox.files.read("/home/user/server.log")
                 except Exception:

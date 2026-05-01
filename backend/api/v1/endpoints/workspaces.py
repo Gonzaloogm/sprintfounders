@@ -1100,10 +1100,10 @@ async def run_vc_pivot_endpoint(
         # Task 2 Fix: Calculate derived viability score and level for the new research
         scoring = result.get("viability_scoring", {})
         total_score = (
-            scoring.get("pain_score", 0) +
-            scoring.get("saturation_score", 0) +
-            scoring.get("technical_score", 0) +
-            scoring.get("monetization_score", 0)
+            scoring.get("pain_score", 20) +
+            scoring.get("saturation_score", 20) +
+            scoring.get("technical_score", 20) +
+            scoring.get("monetization_score", 20)
         )
         viability_level = "High" if total_score > 75 else ("Moderate" if total_score >= 40 else "Low")
         
@@ -1112,7 +1112,9 @@ async def run_vc_pivot_endpoint(
 
         # Contextualize the new idea so the Strategist (Auto-Pivot) knows the VC concerns
         bear_case = vc_analysis.get("the_bear_case", "N/A")
-        new_idea_text = result.get("icp", raw_idea)
+        # Ensure we extract the summary string from the ICP object
+        icp_data = result.get("icp", {})
+        new_idea_text = icp_data.get("summary", raw_idea) if isinstance(icp_data, dict) else raw_idea
         contextual_idea = f"[Context: Pivoted to address VC concerns: {bear_case}]\n\n{new_idea_text}"
 
         # Wipe downstream dependencies

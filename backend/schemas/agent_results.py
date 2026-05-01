@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from typing import List, Dict, Any, Optional
 
 # --- Market Research (VANCE) ---
@@ -17,11 +17,18 @@ class MarketSizeDetail(BaseModel):
     full_details: str
 
 class ViabilityScoring(BaseModel):
-    pain_score: int
-    saturation_score: int
-    technical_score: int
-    monetization_score: int
+    pain_score: int = 20
+    saturation_score: int = 20
+    technical_score: int = 20
+    monetization_score: int = 20
     viability_notes: str
+
+    @field_validator("pain_score", "saturation_score", "technical_score", "monetization_score", mode="before")
+    @classmethod
+    def ensure_score_fallback(cls, v: Any) -> int:
+        if v is None:
+            return 20
+        return v
 
 class MarketResearchResult(BaseModel):
     icp: ICPDetail
