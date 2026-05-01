@@ -1,10 +1,8 @@
-import asyncio
-import sys
-from core.database import supabase, db_execute
+from lib.supabase import supabase
 
-async def fix(workspace_id: str):
-    # fetch workspace
-    res = await db_execute(lambda: supabase.table("workspaces").select("builder_data").eq("id", workspace_id).execute())
+def fix():
+    # fetch workspace 3627422e-d302-4bc5-9767-89cb1898f425
+    res = supabase.table("workspaces").select("builder_data").eq("id", "3627422e-d302-4bc5-9767-89cb1898f425").execute()
     if not res.data:
         print(f"no data for workspace {workspace_id}")
         return
@@ -40,10 +38,4 @@ async def fix(workspace_id: str):
         print("No changes needed.")
     print("Done")
 
-if __name__ == "__main__":
-    if len(sys.argv) < 2:
-        print("Usage: python fix_db.py <workspace_id>")
-        sys.exit(1)
-
-    target_workspace_id = sys.argv[1]
-    asyncio.run(fix(target_workspace_id))
+fix()
