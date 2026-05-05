@@ -38,7 +38,7 @@ class MarketResearchResult(BaseModel):
     technical_barriers: Dict[str, str]
     regulatory_landscape: Dict[str, str]
     global_trends: List[str]
-    viability_scoring: ViabilityScoring
+    viability_scoring: ViabilityScoring = Field(default_factory=lambda: ViabilityScoring(viability_notes=""))
 
 # --- Financial Model (FELIX) ---
 
