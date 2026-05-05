@@ -21,6 +21,7 @@ interface MarketResearchViewProps {
     onAcceptPivot: (idea: string) => void;
     isProceeding: boolean;
     textareaRef?: React.RefObject<HTMLTextAreaElement | null>;
+    telemetryLog?: string[];
 }
 
 export default function MarketResearchView({
