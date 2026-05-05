@@ -293,8 +293,8 @@ export default function VCView({
                         className="absolute inset-0 bg-black/80 backdrop-blur-xl animate-in fade-in duration-500"
                         onClick={() => setShowPivotModal(false)}
                     />
-                     <div className="bg-[#030303] border border-red-500/20 rounded-3xl max-w-md w-full relative z-10 animate-in zoom-in-95 duration-300 p-1">
-                        <div className="bg-gradient-to-b from-red-500/[0.05] to-transparent rounded-[22px] p-8 text-center">
+                     <div className="bg-[#030303] border border-white/5 rounded-3xl max-w-md w-full relative z-10 animate-in zoom-in-95 duration-300 p-1">
+                        <div className="bg-[#030303] border border-white/5 rounded-[22px] p-8 text-center">
                             <div className="flex justify-center mb-8">
                                 <div className="size-16 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-500">
                                     <RefreshCw className="size-8" />

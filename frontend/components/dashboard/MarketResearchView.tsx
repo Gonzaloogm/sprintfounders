@@ -53,10 +53,8 @@ export default function MarketResearchView({
     const technicalScore = vs?.technical_score;
     const monetizationScore = vs?.monetization_score;
     const viabilityNotes = vs?.viability_notes;
-    const totalScore = marketResearch.viability_score ?? (
-        (painScore ?? 0) + (saturationScore ?? 0) + (technicalScore ?? 0) + (monetizationScore ?? 0)
-    );
-    const viabilityLevel = marketResearch.viability_level;
+    const totalScore = (painScore ?? 0) + (saturationScore ?? 0) + (technicalScore ?? 0) + (monetizationScore ?? 0);
+    const viabilityLevel = totalScore >= 80 ? "High" : totalScore >= 60 ? "Moderate" : "Low";
     const isHigh = viabilityLevel === "High";
     const isMod = viabilityLevel === "Moderate";
     const isLow = viabilityLevel === "Low";
@@ -132,26 +130,36 @@ export default function MarketResearchView({
                         </p>
                     )}
 
-                    {/* ── AUTO-PIVOT CTA ── */}
+                    {/* ── ACTIONS & WARNINGS ── */}
                     {!isIdeaLocked && (
-                        <div className="pt-4 border-t border-zinc-900">
+                        <div className="pt-4 border-t border-zinc-900 space-y-4">
+                            {(isLow || isMod) && (
+                                <div className="flex items-start gap-4 p-4 border border-white/5 rounded-xl bg-white/[0.01]">
+                                    <AlertTriangle className={cn("size-4 mt-1 shrink-0", isLow ? "text-red-400" : "text-amber-400")} />
+                                    <p className={cn("text-[10px] leading-relaxed font-sans", isLow ? "text-red-300/80" : "text-amber-300/80")}>
+                                        <span className="font-black uppercase tracking-widest block mb-1">{isLow ? 'Critical Warning' : 'Precautionary Notice'}</span> 
+                                        {isLow ? 'This idea scored below the viability threshold. Consider refining your value proposition, narrowing the target market, or identifying a stronger technical moat before proceeding.' : 'This idea has moderate viability. Consider pivoting to a stronger moat or niche to improve your chances.'}
+                                    </p>
+                                </div>
+                            )}
+
                             {refinedIdea ? (
                                 /* Pivot proposal card */
-                                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-5 space-y-4 animate-in fade-in slide-in-from-top-4">
-                                    <div className="flex items-center gap-2 border-b border-zinc-800 pb-3">
-                                        <Sparkles className="size-4 text-violet-400" />
+                                <div className="bg-[#030303] border border-white/5 rounded-xl p-5 space-y-4 animate-in fade-in slide-in-from-top-4">
+                                    <div className="flex items-center gap-2 border-b border-white/5 pb-3">
+                                        <Sparkles className="size-4 text-white" />
                                         <h4 className="text-white font-black text-[10px] uppercase tracking-widest">AI Strategic Pivot</h4>
                                     </div>
                                     <div className="space-y-3">
                                         <div>
                                             <span className="text-[8px] font-bold text-zinc-600 uppercase tracking-[0.2em] block mb-1.5">Improved Idea</span>
-                                            <p className="text-xs text-white leading-relaxed bg-zinc-950 p-4 rounded-lg border border-zinc-800">
+                                            <p className="text-xs text-white/80 leading-relaxed bg-white/5 p-4 rounded-lg border border-white/10">
                                                 {refinedIdea.improved_idea}
                                             </p>
                                         </div>
                                         <div>
                                             <span className="text-[8px] font-bold text-zinc-600 uppercase tracking-[0.2em] block mb-1.5">Pivot Rationale</span>
-                                            <p className="text-[11px] text-zinc-400 leading-relaxed border-l-2 border-violet-500/40 pl-3 italic">
+                                            <p className="text-[11px] text-zinc-400 leading-relaxed border-l-2 border-white/10 pl-3 italic">
                                                 {refinedIdea.pivot_rationale}
                                             </p>
                                         </div>
@@ -159,13 +167,13 @@ export default function MarketResearchView({
                                     <div className="flex gap-3 pt-2">
                                         <button
                                             onClick={onRejectPivot}
-                                            className="flex-1 h-10 border border-zinc-800 text-zinc-500 hover:text-white hover:bg-zinc-900 font-bold rounded-lg transition-all text-[9px] uppercase tracking-widest"
+                                            className="flex-1 h-10 border border-white/10 text-white/40 hover:text-white hover:bg-white/5 font-bold rounded-lg transition-all text-[9px] uppercase tracking-widest"
                                         >
                                             Reject
                                         </button>
                                         <button
                                             onClick={() => onAcceptPivot(refinedIdea.improved_idea)}
-                                            className="flex-1 h-10 bg-violet-500/10 border border-violet-500/30 text-violet-400 hover:bg-violet-500 hover:text-white font-bold rounded-lg transition-all text-[9px] flex items-center justify-center gap-2 uppercase tracking-widest"
+                                            className="flex-1 h-10 bg-white/5 border border-white/10 text-white/80 hover:bg-white/10 hover:text-white font-bold rounded-lg transition-all text-[9px] flex items-center justify-center gap-2 uppercase tracking-widest"
                                         >
                                             <CheckCircle className="size-3.5" />
                                             Accept & Re-Analyze
@@ -173,23 +181,66 @@ export default function MarketResearchView({
                                     </div>
                                 </div>
                             ) : (
-                                /* Auto-pivot trigger button */
+                                /* Action Buttons */
+                                <div className="flex flex-col md:flex-row gap-3">
+                                    <button
+                                        onClick={() => {
+                                            if (isHigh) {
+                                                if (window.confirm("Your idea already has a High viability score. Pivoting might alter the core concept and lower the score. Are you sure you want the AI to alter your idea?")) {
+                                                    onAutoPivot();
+                                                }
+                                            } else {
+                                                onAutoPivot();
+                                            }
+                                        }}
+                                        disabled={isRefining || !!isCFOing}
+                                        className="flex-1 h-12 bg-white/5 border border-white/10 text-white/80 hover:bg-white/10 hover:text-white font-black rounded-xl transition-all disabled:opacity-50 flex items-center justify-center gap-3 text-[10px] uppercase tracking-[0.2em] shadow-none"
+                                    >
+                                        {isRefining ? (
+                                            <>
+                                                <RotateCw className="size-3.5 animate-spin" />
+                                                Strategizing Pivot...
+                                            </>
+                                        ) : (
+                                            <>
+                                                <Wand2 className="size-3.5" />
+                                                Auto-Pivot Idea with AI
+                                            </>
+                                        )}
+                                    </button>
+
+                                    <button
+                                        onClick={() => onProceed?.("Market Research", "CFO")}
+                                        disabled={isProceeding || isRefining}
+                                        className={cn(
+                                            "flex-1 h-12 bg-primary-brand text-white font-black rounded-xl transition-all disabled:opacity-50 flex items-center justify-center gap-3 text-[10px] uppercase tracking-[0.2em] shadow-none hover:bg-blue-600",
+                                            isProceeding && "opacity-0 pointer-events-none"
+                                        )}
+                                    >
+                                        {isProceeding ? (
+                                            <>
+                                                <RotateCw className="size-4 animate-spin" />
+                                                Navigating...
+                                            </>
+                                        ) : (
+                                            <>
+                                                <Shield className="size-4" />
+                                                {isLow ? "Override & Proceed" : "Proceed to CFO Phase"}
+                                            </>
+                                        )}
+                                    </button>
+                                </div>
+                            )}
+
+                            {!isProceeding && !refinedIdea && (
                                 <button
-                                    onClick={onAutoPivot}
-                                    disabled={isRefining || !!isCFOing}
-                                    className="w-full h-11 bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700 hover:bg-zinc-800 font-bold rounded-xl transition-all disabled:opacity-40 flex items-center justify-center gap-3 text-[10px] uppercase tracking-[0.2em] group"
+                                    onClick={() => {
+                                        textareaRef?.current?.focus();
+                                        textareaRef?.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                    }}
+                                    className="w-full h-12 bg-transparent border border-white/5 text-white/40 hover:text-white hover:bg-white/5 font-black rounded-xl text-[10px] uppercase tracking-widest flex items-center justify-center gap-2 transition-all active:scale-95 shadow-none mt-3"
                                 >
-                                    {isRefining ? (
-                                        <>
-                                            <RotateCw className="size-3.5 animate-spin" />
-                                            Strategizing Pivot...
-                                        </>
-                                    ) : (
-                                        <>
-                                            <Wand2 className="size-3.5 group-hover:scale-110 transition-transform" />
-                                            Auto-Pivot Idea with AI
-                                        </>
-                                    )}
+                                    Refine Concept Below
                                 </button>
                             )}
                         </div>

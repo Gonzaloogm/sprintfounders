@@ -29,11 +29,19 @@ export default function SummaryView({ workspace, onContinueSprint }: SummaryView
     const currentPhase = workspace?.current_phase || "Initializing";
     const phaseProgress = workspace?.is_idea_locked ? 100 : (research.icp ? 30 : 10);
 
+    const vs = research.viability_scoring;
+    let vScore = null;
+    let vLevel = null;
+    if (vs) {
+        vScore = (vs.pain_score || 0) + (vs.saturation_score || 0) + (vs.technical_score || 0) + (vs.monetization_score || 0);
+        vLevel = vScore >= 80 ? "High" : vScore >= 60 ? "Moderate" : "Low";
+    }
+
     const miniCards = [
         {
             title: "Market Viability",
-            value: research.viability_score ? `${research.viability_score}%` : "---",
-            subtitle: research.viability_level || "Pending Research",
+            value: vScore !== null ? `${vScore}%` : "---",
+            subtitle: vLevel || "Pending Research",
             icon: Target,
             color: "text-blue-500",
             bg: "bg-blue-500/10"
@@ -106,7 +114,7 @@ export default function SummaryView({ workspace, onContinueSprint }: SummaryView
 
                             <button
                                 onClick={() => onContinueSprint(currentPhase)}
-                                className="w-full h-14 bg-white text-black rounded-2xl font-black text-[10px] uppercase tracking-[0.3em] flex items-center justify-center gap-3 hover:scale-[1.02] transition-all active:scale-95 group/btn"
+                                className="w-full h-14 bg-white/5 border border-white/10 text-white/80 rounded-2xl font-black text-[10px] uppercase tracking-[0.3em] flex items-center justify-center gap-3 hover:bg-white/10 hover:text-white hover:scale-[1.02] transition-all active:scale-95 group/btn"
                             >
                                 Continue Sprint
                                 <ChevronRight className="size-4 group-hover/btn:translate-x-1 transition-transform" />

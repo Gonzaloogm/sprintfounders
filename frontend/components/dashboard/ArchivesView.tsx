@@ -7,7 +7,13 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import ReactMarkdown from "react-markdown";
 
 interface MarketResearchData {
-    viability_score?: number;
+    viability_scoring?: {
+        pain_score?: number;
+        saturation_score?: number;
+        technical_score?: number;
+        monetization_score?: number;
+        viability_notes?: string;
+    };
     icp?: string;
     market_size_estimation?: string;
     competitors?: Array<{ name: string, weakness: string }>;
@@ -21,7 +27,13 @@ export interface Snapshot {
     idea?: string;
     author?: string;
     market_research?: {
-        viability_score?: number;
+        viability_scoring?: {
+            pain_score?: number;
+            saturation_score?: number;
+            technical_score?: number;
+            monetization_score?: number;
+            viability_notes?: string;
+        };
         icp?: string;
         market_size_estimation?: string;
         strategic_differentiators?: string[];
@@ -273,7 +285,7 @@ export const ArchivesView = ({
                             {selectedIdx !== 0 && (
                                 <button
                                     onClick={() => onRestoreVersion(currentEntry)}
-                                    className="px-8 py-4 bg-white text-black hover:bg-primary-brand hover:text-white text-[10px] font-black uppercase tracking-[0.3em] rounded-xl shadow-2xl transition-all active:scale-95 flex items-center gap-3"
+                                    className="px-8 py-4 bg-white/5 border border-white/10 text-white/80 hover:bg-white/10 hover:text-white text-[10px] font-black uppercase tracking-[0.3em] rounded-xl shadow-none transition-all active:scale-95 flex items-center gap-3"
                                 >
                                     Rollback Protocol
                                 </button>
@@ -303,7 +315,14 @@ export const ArchivesView = ({
                                         </div>
                                         <span className="text-[10px] font-black text-white/40 uppercase tracking-widest font-data">Market Viability</span>
                                     </div>
-                                    <span className="text-2xl font-black text-sky-400 font-data italic">{currentEntry.market_research?.viability_score || '0'}%</span>
+                                    <span className="text-2xl font-black text-sky-400 font-data italic">
+                                        {currentEntry.market_research?.viability_scoring ? 
+                                            ((currentEntry.market_research.viability_scoring.pain_score || 0) + 
+                                             (currentEntry.market_research.viability_scoring.saturation_score || 0) + 
+                                             (currentEntry.market_research.viability_scoring.technical_score || 0) + 
+                                             (currentEntry.market_research.viability_scoring.monetization_score || 0)) 
+                                            : '0'}%
+                                    </span>
                                 </div>
                                 <div className="space-y-2">
                                     <p className="text-white/30 text-[9px] font-black uppercase tracking-widest">Target ICP</p>

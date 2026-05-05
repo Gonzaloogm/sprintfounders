@@ -17,15 +17,15 @@ class MarketSizeDetail(BaseModel):
     full_details: str
 
 class ViabilityScoring(BaseModel):
-    pain_score: int = Field(default=20)
-    saturation_score: int = Field(default=20)
-    technical_score: int = Field(default=20)
-    monetization_score: int = Field(default=20)
-    viability_notes: str = Field(default="")
+    pain_score: int = 20
+    saturation_score: int = 20
+    technical_score: int = 20
+    monetization_score: int = 20
+    viability_notes: str
 
     @field_validator("pain_score", "saturation_score", "technical_score", "monetization_score", mode="before")
     @classmethod
-    def set_default_scores_if_none(cls, v: Any) -> int:
+    def ensure_score_fallback(cls, v: Any) -> int:
         if v is None:
             return 20
         return v

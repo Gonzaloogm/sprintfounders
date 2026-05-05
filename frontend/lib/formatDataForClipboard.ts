@@ -58,12 +58,15 @@ function formatMarketResearch(data: any): string {
         lines.push("");
     }
 
-    if (data.viability_score !== undefined) {
+    if (data.viability_scoring) {
+        const vs = data.viability_scoring;
+        const score = (vs.pain_score || 0) + (vs.saturation_score || 0) + (vs.technical_score || 0) + (vs.monetization_score || 0);
+        const level = score >= 80 ? "High" : score >= 60 ? "Moderate" : "Low";
         lines.push("## Viability Assessment");
         lines.push("");
-        lines.push(`**Score:** ${data.viability_score}/100 (${data.viability_level})`);
-        if (data.viability_notes) {
-            lines.push(`**Notes:** ${data.viability_notes}`);
+        lines.push(`**Score:** ${score}/100 (${level})`);
+        if (vs.viability_notes) {
+            lines.push(`**Notes:** ${vs.viability_notes}`);
         }
         lines.push("");
     }

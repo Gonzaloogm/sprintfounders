@@ -34,8 +34,6 @@ export interface MarketResearch {
   regulatory_landscape: Record<string, string>;
   global_trends: string[];
   viability_scoring: ViabilityScoring;
-  viability_score?: number; // Calculated total
-  viability_level?: string; // High/Moderate/Low
 }
 
 export interface MVPScopeDetail {
@@ -111,7 +109,7 @@ export interface FinancialModel {
   survival_levers: string[];
   funding_milestones: string[];
   twelve_month_projection: Record<string, any>[];
-  five_year_projection?: Record<string, any>[];
+  five_year_projection: Record<string, any>[];
   burn_rate_analysis?: string;
   detailed_break_even?: string;
   cfo_summary?: string;

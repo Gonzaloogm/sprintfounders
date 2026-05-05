@@ -1,6 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import List
+import logging
+
+logger = logging.getLogger('uvicorn.error')
 from schemas.workspace import (
     WorkspaceCreate, WorkspaceUpdate, WorkspaceOut, ResearchInput, 
     PivotSuggestion, PivotAccept, TelemetryCreate, ProjectEventOut
@@ -125,8 +128,8 @@ async def run_research_endpoint(workspace_id: str, payload: ResearchInput, db: A
         db_obj.active_agent = None
         try:
             await db.commit()
-        except Exception:
-            pass
+        except Exception as commit_exc:
+            logger.error(f"Failed to commit transaction during exception handling: {commit_exc}")
         raise HTTPException(status_code=500, detail=f"Market Research failed: {str(exc)}")
 
 @router.post("/workspaces/{workspace_id}/auto-pivot", response_model=PivotSuggestion)
@@ -192,8 +195,8 @@ async def run_architect_endpoint(workspace_id: str, db: AsyncSession = Depends(g
         await db.rollback()
         try:
             await db.commit()
-        except Exception:
-            pass
+        except Exception as commit_exc:
+            logger.error(f"Failed to commit transaction during exception handling: {commit_exc}")
         raise HTTPException(status_code=500, detail=f"Architect Agent failed: {str(exc)}")
 
 @router.post("/workspaces/{workspace_id}/cfo", response_model=WorkspaceOut)
@@ -229,8 +232,8 @@ async def run_cfo_endpoint(workspace_id: str, db: AsyncSession = Depends(get_db)
         await db.rollback()
         try:
             await db.commit()
-        except Exception:
-            pass
+        except Exception as commit_exc:
+            logger.error(f"Failed to commit transaction during exception handling: {commit_exc}")
         raise HTTPException(status_code=500, detail=f"CFO Agent failed: {str(exc)}")
 
 @router.post("/workspaces/{workspace_id}/vc", response_model=WorkspaceOut)

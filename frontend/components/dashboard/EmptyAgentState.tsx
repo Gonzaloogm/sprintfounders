@@ -84,8 +84,8 @@ export default function EmptyAgentState({
                     <button
                         onClick={onAction}
                         className={cn(
-                            "group/btn relative h-16 px-12 rounded-2xl font-black text-xs uppercase tracking-[0.3em] transition-all duration-500 active:scale-95 shadow-[0_0_50px_rgba(255,255,255,0.05)] overflow-hidden",
-                            "bg-white text-black hover:bg-white hover:scale-105 hover:shadow-[0_0_80px_rgba(255,255,255,0.1)]"
+                            "group/btn relative h-16 px-12 rounded-2xl font-black text-xs uppercase tracking-[0.3em] transition-all duration-500 active:scale-95 shadow-none border border-white/5 overflow-hidden",
+                            "bg-white/5 border border-white/10 text-white/80 hover:bg-white/10 hover:text-white"
                         )}
                     >
                         <span className="relative z-10 flex items-center gap-4">
