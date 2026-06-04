@@ -565,7 +565,7 @@ class BuilderAgent:
 
         try:
             response = await client.aio.models.generate_content(
-                model="gemini-2.5-pro",
+                model="gemini-2.5-flash",
                 contents=prompt,
                 config={
                     "system_instruction": _BUILDER_SYSTEM_PROMPT,
@@ -679,7 +679,7 @@ class BuilderAgent:
 
         try:
             response = await client.aio.models.generate_content(
-                model="gemini-2.5-pro",
+                model="gemini-2.5-flash",
                 contents=iteration_prompt,
                 config={
                     "system_instruction": _BUILDER_SYSTEM_PROMPT,
@@ -837,7 +837,7 @@ class BuilderAgent:
 
         try:
             response = await client.aio.models.generate_content(
-                model="gemini-2.5-pro",
+                model="gemini-2.5-flash",
                 contents=phased_prompt,
                 config={
                     "system_instruction": _BUILDER_SYSTEM_PROMPT,
@@ -940,7 +940,7 @@ class BuilderAgent:
         
         try:
             response = await client.aio.models.generate_content(
-                model="gemini-2.5-pro",
+                model="gemini-2.5-flash",
                 contents=f"CODE:\n{code}\n\n{prompt}",
                 config={"temperature": 0.5}
             )

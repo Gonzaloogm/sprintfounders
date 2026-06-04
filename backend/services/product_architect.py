@@ -204,7 +204,7 @@ async def run_product_architect(raw_idea: str, market_research: dict, vc_analysi
     )
 
     response = await client.aio.models.generate_content(
-        model="gemini-2.5-pro",
+        model="gemini-2.5-flash",
         contents=prompt_content,
         config={
             "system_instruction": _SYSTEM_PROMPT,

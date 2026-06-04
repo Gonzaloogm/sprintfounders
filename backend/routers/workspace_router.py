@@ -6,7 +6,8 @@ import logging
 logger = logging.getLogger('uvicorn.error')
 from schemas.workspace import (
     WorkspaceCreate, WorkspaceUpdate, WorkspaceOut, ResearchInput, 
-    PivotSuggestion, PivotAccept, TelemetryCreate, ProjectEventOut
+    PivotSuggestion, PivotAccept, TelemetryCreate, ProjectEventOut,
+    PhaseValidation
 )
 from services.workspace_service import WorkspaceService
 from core.database import get_db
@@ -78,6 +79,39 @@ async def delete_workspace(workspace_id: str, user_id: str = Depends(get_current
     db_obj = await _get_owned_workspace(normalized_id, user_id, db)
     await WorkspaceService.delete(db, db_obj)
     return None
+
+@router.patch("/workspaces/{workspace_id}/validate-phase", response_model=WorkspaceOut)
+async def validate_phase_endpoint(workspace_id: str, payload: PhaseValidation, user_id: str = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    normalized_id = workspace_id.replace('-', '')
+    db_obj = await _get_owned_workspace(normalized_id, user_id, db)
+    
+    phase = payload.phase.upper()
+    if phase == "RESEARCH" or phase == "MARKET RESEARCH":
+        db_obj.is_research_validated = True
+        db_obj.current_phase = "CFO"
+        db_obj.active_agent = "CFO"
+    elif phase == "CFO":
+        db_obj.is_cfo_validated = True
+        db_obj.current_phase = "VC"
+        db_obj.active_agent = "VC Simulator"
+    elif phase == "VC SIMULATOR" or phase == "VC":
+        db_obj.is_vc_validated = True
+        db_obj.current_phase = "ARCHITECT"
+        db_obj.active_agent = "Architect"
+    elif phase == "ARCHITECT":
+        db_obj.is_architect_validated = True
+        db_obj.current_phase = "UIUX"
+        db_obj.active_agent = "UI/UX"
+    elif phase == "UIUX" or phase == "UI/UX":
+        db_obj.is_uiux_validated = True
+        db_obj.current_phase = "BUILDER"
+        db_obj.active_agent = "Builder"
+    else:
+        raise HTTPException(status_code=400, detail={"error": "Phase Gating Violation", "message": "Invalid phase specified for validation."})
+        
+    await db.commit()
+    await db.refresh(db_obj)
+    return db_obj
 
 @router.post("/workspaces/{workspace_id}/research", response_model=WorkspaceOut)
 async def run_research_endpoint(workspace_id: str, payload: ResearchInput, user_id: str = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
@@ -172,8 +206,12 @@ async def run_architect_endpoint(workspace_id: str, user_id: str = Depends(get_c
         normalized_id = workspace_id.replace('-', '')
         db_obj = await _get_owned_workspace(normalized_id, user_id, db)
         
+        is_allowed, error_msg = await WorkspaceService.validate_phase_access(db_obj, "ARCHITECT")
+        if not is_allowed:
+            raise HTTPException(status_code=400, detail={"error": "Phase Gating Violation", "message": error_msg})
+
         if not db_obj.market_research or not db_obj.vc_analysis:
-            raise HTTPException(status_code=400, detail="Market Research and VC Analysis required before Architect phase")
+            raise HTTPException(status_code=400, detail={"error": "Data Missing", "message": "Market Research and VC Analysis required before Architect phase"})
             
         result = await run_product_architect(db_obj.raw_idea, db_obj.market_research, db_obj.vc_analysis)
         db_obj.product_architecture = result.model_dump()
@@ -198,19 +236,20 @@ async def run_cfo_endpoint(workspace_id: str, user_id: str = Depends(get_current
         normalized_id = workspace_id.replace('-', '')
         db_obj = await _get_owned_workspace(normalized_id, user_id, db)
         
+        is_allowed, error_msg = await WorkspaceService.validate_phase_access(db_obj, "CFO")
+        if not is_allowed:
+            raise HTTPException(status_code=400, detail={"error": "Phase Gating Violation", "message": error_msg})
+
         if not db_obj.market_research:
-            raise HTTPException(status_code=400, detail="Market Research required before CFO phase")
-            
-        if not db_obj.is_research_validated:
-            raise HTTPException(status_code=400, detail="Market Research must be validated before triggering CFO analysis")
+            raise HTTPException(status_code=400, detail={"error": "Data Missing", "message": "Market Research required before CFO phase"})
             
         result = await run_cfo(db_obj.raw_idea, db_obj.market_research)
         
         # Strict schema validation before DB commit
         from schemas.agent_results import FinancialModelResult
-        FinancialModelResult.model_validate(result.model_dump())
+        FinancialModelResult.model_validate(result.model_dump(by_alias=True))
         
-        db_obj.financial_model = result.model_dump()
+        db_obj.financial_model = result.model_dump(by_alias=True)
         db_obj.current_phase = "VC"
         
         # Automatic Sync Trigger
@@ -236,8 +275,28 @@ async def run_vc_endpoint(workspace_id: str, user_id: str = Depends(get_current_
         normalized_id = workspace_id.replace('-', '')
         db_obj = await _get_owned_workspace(normalized_id, user_id, db)
         
+        is_allowed, error_msg = await WorkspaceService.validate_phase_access(db_obj, "VC")
+        if not is_allowed:
+            raise HTTPException(status_code=400, detail={"error": "Phase Gating Violation", "message": error_msg})
+
         if not db_obj.market_research or not db_obj.financial_model:
-            raise HTTPException(status_code=400, detail="Market Research and Financial Model required before VC phase")
+            raise HTTPException(status_code=400, detail={"error": "Data Missing", "message": "Market Research and Financial Model required before VC phase"})
+            
+        # Verify market_research is not an empty shell
+        missing_mr = [k for k in ["market_size_estimation", "icp"] if k not in db_obj.market_research]
+        if missing_mr:
+            raise HTTPException(
+                status_code=400, 
+                detail=f"Market Research is incomplete (missing: {', '.join(missing_mr)}). Please trigger the Market Research agent again."
+            )
+            
+        # Verify financial_model is not an empty shell
+        missing_fm = [k for k in ["pricing_tiers", "burn_rate_analysis"] if k not in db_obj.financial_model]
+        if missing_fm:
+            raise HTTPException(
+                status_code=400, 
+                detail=f"Financial Model is incomplete (missing: {', '.join(missing_fm)}). Please trigger the CFO agent again."
+            )
             
         # run_vc is synchronous, use to_thread
         result = await asyncio.to_thread(run_vc, db_obj.raw_idea, db_obj.market_research, db_obj.financial_model)
@@ -275,8 +334,12 @@ async def run_uiux_endpoint(workspace_id: str, user_id: str = Depends(get_curren
         normalized_id = workspace_id.replace('-', '')
         db_obj = await _get_owned_workspace(normalized_id, user_id, db)
         
+        is_allowed, error_msg = await WorkspaceService.validate_phase_access(db_obj, "UIUX")
+        if not is_allowed:
+            raise HTTPException(status_code=400, detail={"error": "Phase Gating Violation", "message": error_msg})
+
         if not db_obj.product_architecture:
-            raise HTTPException(status_code=400, detail="Product Architecture required before UI/UX phase")
+            raise HTTPException(status_code=400, detail={"error": "Data Missing", "message": "Product Architecture required before UI/UX phase"})
             
         result = await run_uiux_agent(db_obj.raw_idea, db_obj.market_research, db_obj.product_architecture)
         db_obj.ui_ux_design = result.model_dump()
@@ -294,8 +357,12 @@ async def run_build_endpoint(workspace_id: str, user_id: str = Depends(get_curre
         normalized_id = workspace_id.replace('-', '')
         db_obj = await _get_owned_workspace(normalized_id, user_id, db)
         
+        is_allowed, error_msg = await WorkspaceService.validate_phase_access(db_obj, "BUILDER")
+        if not is_allowed:
+            raise HTTPException(status_code=400, detail={"error": "Phase Gating Violation", "message": error_msg})
+
         if not db_obj.ui_ux_design:
-            raise HTTPException(status_code=400, detail="UI/UX Design required before Build phase")
+            raise HTTPException(status_code=400, detail={"error": "Data Missing", "message": "UI/UX Design required before Build phase"})
             
         result = await BuilderAgent.run_builder(normalized_id, db_obj.raw_idea, db_obj.product_architecture, db_obj.ui_ux_design)
         db_obj.builder_data = result

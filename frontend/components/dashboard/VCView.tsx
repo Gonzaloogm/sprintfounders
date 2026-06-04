@@ -58,22 +58,45 @@ export default function VCView({
 
     if (!vcAnalysis) {
         return (
-            <div className="w-full animate-in fade-in duration-700">
-                <EmptyAgentState 
-                    icon={Target}
-                    title="VC Simulator Ready"
-                    description="Execute the VC Roast to evaluate market fit, investment potential, and identify critical due diligence risks."
-                    actionLabel="Run VC Roast"
-                    onAction={onRunVC}
-                    isBusy={isVCing || isWorkspaceBusy}
-                    busyLabel="Roasting Startup..."
-                    colorClassName="text-rose-500"
-                />
+            <div className="flex-1 flex flex-col items-center justify-center p-20 space-y-6 bg-zinc-950 rounded-3xl border border-zinc-800 m-6">
+                {isVCing || isWorkspaceBusy ? (
+                    <>
+                        <div className="relative">
+                            <div className="size-16 rounded-full border border-rose-500/30 bg-rose-500/10 flex items-center justify-center animate-pulse">
+                                <Target className="size-6 text-rose-500" />
+                            </div>
+                            <div className="absolute inset-0 rounded-full border border-rose-500 animate-ping opacity-20" />
+                        </div>
+                        <div className="flex flex-col items-center gap-2">
+                            <h3 className="text-xl font-bold tracking-tight text-white">Roasting Startup...</h3>
+                            <p className="text-sm text-slate-400 font-data">Evaluating market fit and investment potential...</p>
+                        </div>
+                    </>
+                ) : (
+                    <>
+                        <div className="size-16 rounded-full border border-zinc-800 bg-zinc-900 flex items-center justify-center">
+                            <Target className="size-6 text-zinc-500" />
+                        </div>
+                        <div className="flex flex-col items-center gap-2">
+                            <h3 className="text-xl font-bold tracking-tight text-white">VC Simulator Ready</h3>
+                            <p className="text-sm text-zinc-500 mb-6 font-sans text-center max-w-sm">Execute the VC Roast to evaluate market fit, investment potential, and identify critical due diligence risks.</p>
+                            <button
+                                onClick={onRunVC}
+                                className="px-8 py-4 bg-rose-500/10 border border-rose-500/30 hover:bg-rose-500 hover:text-white text-rose-500 font-black uppercase tracking-[0.2em] text-[11px] rounded-xl transition-all hover:scale-105 shadow-lg shadow-rose-500/10"
+                            >
+                                Run VC Simulation
+                            </button>
+                        </div>
+                    </>
+                )}
             </div>
         );
     }
 
-    const m = vcAnalysis;
+    let m = vcAnalysis as any;
+    if (typeof m === 'string') { try { m = JSON.parse(m); } catch(e) {} }
+    if (m && m.vc_score === undefined && m.VCAnalysisResult) m = m.VCAnalysisResult;
+    if (m && m.vc_score === undefined && m.vc_analysis) m = m.vc_analysis;
     
     // Safety Fallback for nested elements during schema transition
     const displayScoreBreakdown = m.score_breakdown || {};

@@ -126,6 +126,7 @@ export default function Header({
                             <span
                                 onClick={() => setIsEditing(true)}
                                 className="text-white text-[10px] font-black hover:text-primary-brand truncate max-w-[200px] cursor-pointer transition-all uppercase tracking-tight"
+                                title={name || "Unnamed Project"}
                             >
                                 {name || "Unnamed Project"}
                             </span>

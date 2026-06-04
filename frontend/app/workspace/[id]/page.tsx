@@ -223,7 +223,12 @@ export default function WorkspacePage() {
 
             if (!res.ok) {
                 const errorData = await res.json().catch(() => ({}));
-                throw new Error(errorData.detail || `Backend error: ${res.status}`);
+                if (errorData.detail?.error === "Phase Gating Violation") {
+                    showToast(errorData.detail.message);
+                } else {
+                    showToast(errorData.detail?.message || errorData.detail || "UI/UX Agent failed");
+                }
+                throw new Error(errorData.detail?.message || errorData.detail || `Backend error: ${res.status}`);
             }
 
             const data = await res.json();
@@ -481,7 +486,13 @@ export default function WorkspacePage() {
                     message: "Technical architecture and roadmap generated successfully."
                 });
             } else {
-                console.error("Product architect failed");
+                const errData = await res.json().catch(() => ({}));
+                if (errData.detail?.error === "Phase Gating Violation") {
+                    showToast(errData.detail.message);
+                } else {
+                    showToast(errData.detail?.message || errData.detail || "Product architect failed");
+                }
+                console.error("Product architect failed:", errData);
             }
         } catch (error) {
             if (!(error instanceof Error && error.name === 'AbortError')) {
@@ -517,7 +528,21 @@ export default function WorkspacePage() {
                     message: "Financial model and unit economics audit complete."
                 });
             } else {
-                console.error("Virtual CFO failed");
+                const rawText = await res.text();
+                console.error("CRITICAL BACKEND ERROR:", rawText);
+
+                let errData: any = {};
+                try {
+                    errData = JSON.parse(rawText);
+                } catch (e) {
+                    console.error("Failed to parse backend error as JSON. Raw text received.");
+                }
+
+                if (errData.detail?.error === "Phase Gating Violation") {
+                    showToast(errData.detail.message);
+                } else {
+                    showToast(errData.detail?.message || errData.detail || "Internal CFO Error. Check console.");
+                }
             }
         } catch (error) {
             if (!(error instanceof Error && error.name === 'AbortError')) {
@@ -549,7 +574,12 @@ export default function WorkspacePage() {
                 setWorkspace(data);
             } else {
                 const errData = await res.json().catch(() => ({}));
-                const errorMessage = errData.detail || "VC Simulator failed";
+                if (errData.detail?.error === "Phase Gating Violation") {
+                    showToast(errData.detail.message);
+                } else {
+                    showToast(errData.detail?.message || errData.detail || "VC Simulator failed");
+                }
+                const errorMessage = errData.detail?.message || errData.detail || "VC Simulator failed";
                 console.error("VC Error Detail:", errorMessage);
                 throw new Error(errorMessage);
             }
@@ -726,24 +756,10 @@ export default function WorkspacePage() {
     const handleProceed = async (currentPhase: string, nextAgent: string) => {
         setIsWorkspaceBusy(true);
         try {
-            const validationMap: Record<string, string> = {
-                "Market Research": "is_research_validated",
-                "CFO": "is_cfo_validated",
-                "VC Simulator": "is_vc_validated",
-                "Architect": "is_architect_validated",
-                "UI/UX": "is_uiux_validated",
-            };
-            const field = validationMap[currentPhase];
-
-            // 1. Update on backend: Strictly lock previous phase and set current_phase
-            const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}`, {
+            const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/validate-phase`, {
                 method: "PATCH",
                 headers: { "Content-Type": "application/json", ...authHeaders },
-                body: JSON.stringify({
-                    [field]: true,
-                    active_agent: nextAgent,
-                    current_phase: nextAgent // Ensure DB phase matches navigation
-                }),
+                body: JSON.stringify({ phase: currentPhase }),
             });
 
             if (res.ok) {
@@ -751,8 +767,22 @@ export default function WorkspacePage() {
                 setWorkspace(updated);
                 setActiveAgentName(nextAgent);
 
-                // 2. Immediate router push for state isolation
+                // Auto-trigger next agent
+                if (nextAgent === "CFO" || nextAgent === "Virtual CFO") {
+                    handleRunCFO();
+                } else if (nextAgent === "VC Simulator" || nextAgent === "VC") {
+                    handleRunVC();
+                } else if (nextAgent === "Architect" || nextAgent === "Product Architect") {
+                    handleRunArchitect();
+                } else if (nextAgent === "UI/UX" || nextAgent === "UIUX") {
+                    handleRunUIUX();
+                }
+
                 router.push(`/workspace/${id}?agent=${encodeURIComponent(nextAgent)}`);
+            } else {
+                const errData = await res.json().catch(() => ({}));
+                console.error("Phase validation failed:", errData);
+                showToast(errData.detail?.message || errData.detail || "Validation failed");
             }
         } catch (error) {
             console.error("Proceed navigation failed:", error);

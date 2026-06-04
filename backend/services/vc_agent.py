@@ -177,13 +177,16 @@ _HUMAN_MESSAGE = (
 
 # ─── Service Function ────────────────────────────────────────────────────────
 
+from core.validator import validate_agent_output
+
+@validate_agent_output(["vc_score", "critical_questions", "exit_scenarios"])
 def run_vc(raw_idea: str, market_research: Dict[str, Any], financial_model: Dict[str, Any]) -> dict:
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
         raise ValueError("GEMINI_API_KEY environment variable not set.")
 
     llm = ChatGoogleGenerativeAI(
-        model="gemini-2.5-pro",
+        model="gemini-2.5-flash",
         temperature=0.7,
         max_tokens=8192,
         api_key=api_key,

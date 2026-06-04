@@ -60,6 +60,9 @@ class VCPayload(BaseModel):
     market_research: Optional[Dict[str, Any]] = None
     financial_model: Optional[Dict[str, Any]] = None
 
+class PhaseValidation(BaseModel):
+    phase: str
+
 class PivotSuggestion(BaseModel):
     improved_idea: str
     pivot_rationale: str

@@ -1,5 +1,6 @@
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, ConfigDict
 from typing import List, Dict, Any, Optional
+
 
 # --- Market Research (VANCE) ---
 
@@ -49,18 +50,21 @@ class PricingTier(BaseModel):
     revenue_mix_target: float
 
 class FinancialModelResult(BaseModel):
-    pricing_tiers: List[PricingTier]
-    unit_economics_ledger: Dict[str, float]
-    death_valley_analysis: Dict[str, float]
-    survival_levers: List[str]
-    funding_milestones: List[str]
-    twelve_month_projection: List[Dict[str, float]]
-    five_year_projection: List[Dict[str, Any]]
-    burn_rate_analysis: str
-    detailed_break_even: str
-    cfo_summary: str
-    scenario_base_case_months_runway: float
-    scenario_slow_growth_months_runway: float
+    model_config = ConfigDict(populate_by_name=True)
+    status: Optional[str] = "success"
+    reason: Optional[str] = None
+    pricing_tiers: Optional[List[PricingTier]] = None
+    unit_economics_ledger: Optional[Dict[str, float]] = None
+    death_valley_analysis: Optional[Dict[str, float]] = None
+    survival_levers: Optional[List[str]] = None
+    funding_milestones: Optional[List[str]] = None
+    twelve_month_projection: List[Dict[str, Any]] = Field(..., alias="12_month_projection")
+    five_year_projection: Optional[List[Dict[str, Any]]] = None
+    burn_rate_analysis: Optional[str] = None
+    detailed_break_even: Optional[str] = None
+    cfo_summary: Optional[str] = None
+    scenario_base_case_months_runway: Optional[float] = None
+    scenario_slow_growth_months_runway: Optional[float] = None
 
 # --- VC Analysis (MARCUS) ---
 

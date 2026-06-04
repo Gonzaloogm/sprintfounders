@@ -139,7 +139,7 @@ async def run_auto_pivot(raw_idea: str, market_research: dict) -> IdeaRefinement
     context = f"Original Idea:\n{raw_idea}\n\nMarket Research:\n{json.dumps(market_research, indent=2)}"
 
     response = await client.aio.models.generate_content(
-        model="gemini-2.5-pro",
+        model="gemini-2.5-flash",
         contents=context,
         config={
             "system_instruction": _SYSTEM_PROMPT,

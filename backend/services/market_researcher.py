@@ -208,7 +208,9 @@ _SYSTEM_PROMPT = (
 # ─── Agent function ───────────────────────────────────────────────────────────
 
 import asyncio
+from core.validator import validate_agent_output
 
+@validate_agent_output(["market_size_estimation", "icp"])
 async def run_market_research(raw_idea: str) -> MarketResearchResult:
     """
     Analyse a raw startup idea and return a structured market research report.
@@ -219,7 +221,7 @@ async def run_market_research(raw_idea: str) -> MarketResearchResult:
     try:
         response = await asyncio.wait_for(
             client.aio.models.generate_content(
-                model="gemini-2.5-pro",
+                model="gemini-2.5-flash",
                 contents=raw_idea,
                 config={
                     "system_instruction": _SYSTEM_PROMPT,
@@ -286,7 +288,7 @@ async def market_researcher_node(state: dict) -> dict:
                 f"Return ONLY the title with no quotes or extra text: {raw_idea}"
             )
             name_response = await client.aio.models.generate_content(
-                model="gemini-2.5-pro",
+                model="gemini-2.5-flash",
                 contents=title_prompt,
                 config={"temperature": 0.1},
             )

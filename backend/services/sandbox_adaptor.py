@@ -58,7 +58,7 @@ async def run_sandbox_adaptor(files: Dict[str, str], ui_ux_design: Optional[Dict
 
     try:
         response = await client.aio.models.generate_content(
-            model="gemini-2.5-pro",
+            model="gemini-2.5-flash",
             contents=prompt,
             config={
                 "system_instruction": _SANDBOX_ADAPTOR_SYSTEM_PROMPT,

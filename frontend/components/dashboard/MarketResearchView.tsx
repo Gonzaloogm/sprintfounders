@@ -93,6 +93,24 @@ export default function MarketResearchView({
         other: icpBlocks.filter((b: string) => !/(demographic|who|audience|profile|target|pain|problem|challenge|struggle|frustration|pay|budget|price|cost|monetization|value)/i.test(b))
     };
 
+    const renderPills = (text: string) => {
+        if (!text) return null;
+        // Simple heuristic: extract short phrases separated by commas, semicolons, or newlines
+        const phrases = text.split(/[,;|\n]/).map(p => p.trim()).filter(p => p.length > 2 && p.length < 35);
+        if (phrases.length > 0) {
+            return (
+                <div className="flex flex-wrap gap-2 mt-3">
+                    {phrases.slice(0, 5).map((phrase, idx) => (
+                        <span key={idx} className="px-3 py-1 rounded-full bg-zinc-900 border border-zinc-700 text-[10px] uppercase font-bold text-zinc-300 tracking-wider">
+                            {phrase}
+                        </span>
+                    ))}
+                </div>
+            );
+        }
+        return null;
+    };
+
     return (
         <div className="flex flex-col gap-5 w-full p-6 container mx-auto">
 
@@ -157,118 +175,15 @@ export default function MarketResearchView({
                     )}
 
                     {/* ── ACTIONS & WARNINGS ── */}
-                    {!isIdeaLocked && (
+                    {!isIdeaLocked && (isLow || isMod) && (
                         <div className="pt-4 border-t border-zinc-900 space-y-4">
-                            {(isLow || isMod) && (
-                                <div className="flex items-start gap-4 p-4 border border-white/5 rounded-xl bg-white/[0.01]">
-                                    <AlertTriangle className={cn("size-4 mt-1 shrink-0", isLow ? "text-red-400" : "text-amber-400")} />
-                                    <p className={cn("text-[10px] leading-relaxed font-sans", isLow ? "text-red-300/80" : "text-amber-300/80")}>
-                                        <span className="font-black uppercase tracking-widest block mb-1">{isLow ? 'Critical Warning' : 'Precautionary Notice'}</span> 
-                                        {isLow ? 'This idea scored below the viability threshold. Consider refining your value proposition, narrowing the target market, or identifying a stronger technical moat before proceeding.' : 'This idea has moderate viability. Consider pivoting to a stronger moat or niche to improve your chances.'}
-                                    </p>
-                                </div>
-                            )}
-
-                            {refinedIdea ? (
-                                /* Pivot proposal card */
-                                <div className="bg-[#030303] border border-white/5 rounded-xl p-5 space-y-4 animate-in fade-in slide-in-from-top-4">
-                                    <div className="flex items-center gap-2 border-b border-white/5 pb-3">
-                                        <Sparkles className="size-4 text-white" />
-                                        <h4 className="text-white font-black text-[10px] uppercase tracking-widest">AI Strategic Pivot</h4>
-                                    </div>
-                                    <div className="space-y-3">
-                                        <div>
-                                            <span className="text-[8px] font-bold text-zinc-600 uppercase tracking-[0.2em] block mb-1.5">Improved Idea</span>
-                                            <p className="text-xs text-white/80 leading-relaxed bg-white/5 p-4 rounded-lg border border-white/10">
-                                                {refinedIdea.improved_idea}
-                                            </p>
-                                        </div>
-                                        <div>
-                                            <span className="text-[8px] font-bold text-zinc-600 uppercase tracking-[0.2em] block mb-1.5">Pivot Rationale</span>
-                                            <p className="text-[11px] text-zinc-400 leading-relaxed border-l-2 border-white/10 pl-3 italic">
-                                                {refinedIdea.pivot_rationale}
-                                            </p>
-                                        </div>
-                                    </div>
-                                    <div className="flex gap-3 pt-2">
-                                        <button
-                                            onClick={onRejectPivot}
-                                            className="flex-1 h-10 border border-white/10 text-white/40 hover:text-white hover:bg-white/5 font-bold rounded-lg transition-all text-[9px] uppercase tracking-widest"
-                                        >
-                                            Reject
-                                        </button>
-                                        <button
-                                            onClick={() => onAcceptPivot(refinedIdea.improved_idea)}
-                                            className="flex-1 h-10 bg-white/5 border border-white/10 text-white/80 hover:bg-white/10 hover:text-white font-bold rounded-lg transition-all text-[9px] flex items-center justify-center gap-2 uppercase tracking-widest"
-                                        >
-                                            <CheckCircle className="size-3.5" />
-                                            Accept & Re-Analyze
-                                        </button>
-                                    </div>
-                                </div>
-                            ) : (
-                                /* Action Buttons */
-                                <div className="flex flex-col md:flex-row gap-3">
-                                    <button
-                                        onClick={() => {
-                                            if (isHigh) {
-                                                if (window.confirm("Your idea already has a High viability score. Pivoting might alter the core concept and lower the score. Are you sure you want the AI to alter your idea?")) {
-                                                    onAutoPivot();
-                                                }
-                                            } else {
-                                                onAutoPivot();
-                                            }
-                                        }}
-                                        disabled={isRefining || !!isCFOing}
-                                        className="flex-1 h-12 bg-white/5 border border-white/10 text-white/80 hover:bg-white/10 hover:text-white font-black rounded-xl transition-all disabled:opacity-50 flex items-center justify-center gap-3 text-[10px] uppercase tracking-[0.2em] shadow-none"
-                                    >
-                                        {isRefining ? (
-                                            <>
-                                                <RotateCw className="size-3.5 animate-spin" />
-                                                Strategizing Pivot...
-                                            </>
-                                        ) : (
-                                            <>
-                                                <Wand2 className="size-3.5" />
-                                                Auto-Pivot Idea with AI
-                                            </>
-                                        )}
-                                    </button>
-
-                                    <button
-                                        onClick={() => onProceed?.("Market Research", "CFO")}
-                                        disabled={isProceeding || isRefining}
-                                        className={cn(
-                                            "flex-1 h-12 bg-primary-brand text-white font-black rounded-xl transition-all disabled:opacity-50 flex items-center justify-center gap-3 text-[10px] uppercase tracking-[0.2em] shadow-none hover:bg-blue-600",
-                                            isProceeding && "opacity-0 pointer-events-none"
-                                        )}
-                                    >
-                                        {isProceeding ? (
-                                            <>
-                                                <RotateCw className="size-4 animate-spin" />
-                                                Navigating...
-                                            </>
-                                        ) : (
-                                            <>
-                                                <Shield className="size-4" />
-                                                {isLow ? "Override & Proceed" : "Proceed to CFO Phase"}
-                                            </>
-                                        )}
-                                    </button>
-                                </div>
-                            )}
-
-                            {!isProceeding && !refinedIdea && (
-                                <button
-                                    onClick={() => {
-                                        textareaRef?.current?.focus();
-                                        textareaRef?.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                                    }}
-                                    className="w-full h-12 bg-transparent border border-white/5 text-white/40 hover:text-white hover:bg-white/5 font-black rounded-xl text-[10px] uppercase tracking-widest flex items-center justify-center gap-2 transition-all active:scale-95 shadow-none mt-3"
-                                >
-                                    Refine Concept Below
-                                </button>
-                            )}
+                            <div className="flex items-start gap-4 p-4 border border-white/5 rounded-xl bg-white/[0.01]">
+                                <AlertTriangle className={cn("size-4 mt-1 shrink-0", isLow ? "text-red-400" : "text-amber-400")} />
+                                <p className={cn("text-[10px] leading-relaxed font-sans", isLow ? "text-red-300/80" : "text-amber-300/80")}>
+                                    <span className="font-black uppercase tracking-widest block mb-1">{isLow ? 'Critical Warning' : 'Precautionary Notice'}</span> 
+                                    {isLow ? 'This idea scored below the viability threshold. Consider refining your value proposition, narrowing the target market, or identifying a stronger technical moat before proceeding.' : 'This idea has moderate viability. Consider pivoting to a stronger moat or niche to improve your chances.'}
+                                </p>
+                            </div>
                         </div>
                     )}
                 </CardContent>
@@ -291,37 +206,40 @@ export default function MarketResearchView({
                 </CardHeader>
                 <CardContent className="px-6 py-6 space-y-8">
                     {/* Metric Cards Grid */}
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                         {[
-                            { label: "TAM", val: metrics.tam || "N/A", desc: "Total Addressable", color: "text-blue-400", bg: "bg-blue-500/10", border: "border-blue-500/20" },
-                            { label: "SAM", val: metrics.sam || "N/A", desc: "Serviceable Addressable", color: "text-purple-400", bg: "bg-purple-500/10", border: "border-purple-500/20" },
-                            { label: "SOM", val: metrics.som || "N/A", desc: "Serviceable Obtainable", color: "text-emerald-400", bg: "bg-emerald-500/10", border: "border-emerald-500/20" },
-                            { label: "CAGR", val: metrics.cagr || "N/A", desc: "Compound Growth", color: "text-amber-400", bg: "bg-amber-500/10", border: "border-amber-500/20" },
+                            { label: "TAM", val: metrics.tam || "N/A", desc: "Total Addressable Market", color: "text-blue-400", bg: "bg-zinc-900/40", border: "border-zinc-800", hoverGlow: "hover:shadow-lg hover:shadow-blue-500/10" },
+                            { label: "SOM", val: metrics.som || "N/A", desc: "Serviceable Obtainable Market", color: "text-emerald-400", bg: "bg-zinc-900/40", border: "border-zinc-800", hoverGlow: "hover:shadow-lg hover:shadow-emerald-500/10" },
+                            { label: "CAGR", val: metrics.cagr || "N/A", desc: "Compound Annual Growth", color: "text-amber-400", bg: "bg-zinc-900/40", border: "border-zinc-800", hoverGlow: "hover:shadow-lg hover:shadow-amber-500/10" },
                         ].map((m, i) => (
-                            <div key={i} className={cn("p-5 rounded-xl border flex flex-col items-start justify-center gap-1", m.bg, m.border)}>
-                                <span className="text-[9px] uppercase font-bold text-zinc-400 tracking-widest">{m.label}</span>
-                                <span className={cn("text-2xl md:text-3xl font-black tracking-tighter tabular-nums", m.color)}>{m.val}</span>
-                                <span className="text-[10px] text-zinc-500 font-medium">{m.desc}</span>
+                            <div key={i} className={cn("p-6 rounded-2xl border flex flex-col items-start justify-center gap-2 transition-all duration-300", m.bg, m.border, m.hoverGlow)}>
+                                <span className="text-[10px] uppercase font-bold text-zinc-400 tracking-widest">{m.label}</span>
+                                <span className={cn("text-3xl md:text-4xl font-black tracking-tighter tabular-nums", m.color)}>{m.val}</span>
+                                <span className="text-xs text-zinc-500 font-medium">{m.desc}</span>
                             </div>
                         ))}
                     </div>
 
                     {/* Vertical Stepper for logic */}
-                    <div className="space-y-4 relative before:absolute before:inset-0 before:ml-5 before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-zinc-800 before:to-transparent">
-                        {mathSteps.length > 0 ? mathSteps.map((step: string, i: number) => (
-                            <div key={i} className="relative flex items-start justify-start md:justify-center w-full group">
-                                <div className="absolute left-0 md:left-1/2 md:-ml-3 mt-1.5 size-6 rounded-full bg-zinc-900 border-2 border-zinc-800 flex items-center justify-center z-10 group-hover:border-zinc-500 transition-colors">
-                                    <div className="size-2 rounded-full bg-zinc-600 group-hover:bg-zinc-400 transition-colors" />
-                                </div>
-                                <div className={cn("w-full md:w-5/12 ml-10 md:ml-0", i % 2 === 0 ? "md:mr-auto md:pr-8" : "md:ml-auto md:pl-8")}>
-                                    <div className="bg-[#030303] border border-zinc-800/80 p-4 rounded-xl hover:border-zinc-700 transition-colors">
-                                        <p className="text-xs text-zinc-400 leading-relaxed font-mono whitespace-pre-wrap">
-                                            {step.replace(/^(Step \d|STEP \d|\d+\.\s)[:-]?\s*/i, '').trim()}
-                                        </p>
+                    <div className="space-y-4 relative">
+                        {mathSteps.length > 0 ? (
+                            <div className="space-y-6 before:absolute before:inset-0 before:ml-[1.125rem] before:h-full before:w-0.5 before:bg-gradient-to-b before:from-zinc-800/20 before:via-zinc-800 before:to-zinc-800/20">
+                                {mathSteps.map((step: string, i: number) => (
+                                    <div key={i} className="relative flex items-start w-full group">
+                                        <div className="absolute left-0 mt-1 size-9 rounded-full bg-zinc-950 border-[3px] border-zinc-800 flex items-center justify-center z-10 group-hover:border-zinc-500 transition-colors shadow-sm">
+                                            <span className="text-[11px] font-black text-zinc-400">{i + 1}</span>
+                                        </div>
+                                        <div className="w-full ml-14">
+                                            <div className="bg-[#030303] border border-zinc-800/80 p-5 rounded-xl hover:border-zinc-700 hover:bg-zinc-900/40 transition-colors">
+                                                <p className="text-sm text-zinc-300 leading-relaxed whitespace-pre-wrap">
+                                                    {step.replace(/^(Step \d|STEP \d|\d+\.\s)[:-]?\s*/i, '').trim()}
+                                                </p>
+                                            </div>
+                                        </div>
                                     </div>
-                                </div>
+                                ))}
                             </div>
-                        )) : (
+                        ) : (
                             <div className="bg-[#030303] border border-zinc-800 p-5 rounded-xl font-mono text-xs text-zinc-400 leading-relaxed whitespace-pre-wrap">
                                 {mathText}
                             </div>
@@ -353,9 +271,10 @@ export default function MarketResearchView({
                                 </div>
                                 <h4 className="text-[10px] font-bold text-zinc-300 uppercase tracking-widest">Demographics</h4>
                             </div>
-                            <p className="text-xs text-zinc-500 leading-relaxed">
+                            <p className="text-sm text-zinc-400 leading-relaxed font-sans">
                                 {icpCategorized.demographics || icpBlocks[0] || "Awaiting demographic data."}
                             </p>
+                            {renderPills(icpCategorized.demographics || icpBlocks[0])}
                         </div>
 
                         {/* Core Pain Points Block */}
@@ -366,9 +285,10 @@ export default function MarketResearchView({
                                 </div>
                                 <h4 className="text-[10px] font-bold text-zinc-300 uppercase tracking-widest">Core Pain Points</h4>
                             </div>
-                            <p className="text-xs text-zinc-500 leading-relaxed">
+                            <p className="text-sm text-zinc-400 leading-relaxed font-sans">
                                 {icpCategorized.painPoints || icpBlocks[1] || "Awaiting pain point data."}
                             </p>
+                            {renderPills(icpCategorized.painPoints || icpBlocks[1])}
                         </div>
 
                         {/* Willingness to Pay Block */}
@@ -377,11 +297,12 @@ export default function MarketResearchView({
                                 <div className="size-6 rounded-md bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
                                     <CreditCard className="size-3 text-emerald-400" />
                                 </div>
-                                <h4 className="text-[10px] font-bold text-zinc-300 uppercase tracking-widest">Willingness to Pay</h4>
+                                <h4 className="text-[10px] font-bold text-zinc-300 uppercase tracking-widest">Budget / WTP</h4>
                             </div>
-                            <p className="text-xs text-zinc-500 leading-relaxed">
+                            <p className="text-sm text-zinc-400 leading-relaxed font-sans">
                                 {icpCategorized.wtp || icpBlocks[2] || "Awaiting monetization data."}
                             </p>
+                            {renderPills(icpCategorized.wtp || icpBlocks[2])}
                         </div>
                     </div>
                     
@@ -490,6 +411,141 @@ export default function MarketResearchView({
                     </div>
                 </Card>
             </div>
+
+            {/* ── STICKY ACTIONS BAR ── */}
+            {!isIdeaLocked && (
+                <div className="sticky bottom-6 z-50 mt-8 w-full flex flex-col gap-2">
+                    
+                    {/* Pivot Idea Presentation */}
+                    {isRefining ? (
+                        <div className="bg-blue-950/10 border-l-4 border-blue-500/30 p-6 rounded-r-xl shadow-lg backdrop-blur-md">
+                            <h3 className="text-blue-400/50 text-[10px] font-black uppercase tracking-widest mb-3 flex items-center gap-2">
+                                <RotateCw className="size-3 animate-spin" />
+                                Generating Pivot Strategy...
+                            </h3>
+                            <div className="space-y-2">
+                                <div className="h-4 bg-blue-900/20 animate-pulse rounded w-full" />
+                                <div className="h-4 bg-blue-900/20 animate-pulse rounded w-5/6" />
+                                <div className="h-4 bg-blue-900/20 animate-pulse rounded w-4/6" />
+                            </div>
+                        </div>
+                    ) : refinedIdea && (
+                        <div className="bg-blue-950/20 border-l-4 border-blue-500 p-6 rounded-r-xl shadow-lg backdrop-blur-md animate-in fade-in slide-in-from-bottom-4 duration-500">
+                            <h3 className="text-blue-400 text-[10px] font-black uppercase tracking-widest mb-2 flex items-center gap-2">
+                                <Sparkles className="size-3" />
+                                Proposed Pivot Strategy
+                            </h3>
+                            {refinedIdea.improved_idea ? (
+                                <p className="text-sm text-blue-50 leading-relaxed font-medium">
+                                    {refinedIdea.improved_idea}
+                                </p>
+                            ) : (
+                                (() => {
+                                    console.error("Pivot UI Error: 'improved_idea' key is missing from refinedIdea object.", refinedIdea);
+                                    return <div className="text-xs text-red-400 italic">Error: Pivot text missing. Check console.</div>;
+                                })()
+                            )}
+                            
+                            {refinedIdea.pivot_rationale && (
+                                <div className="mt-4 pt-4 border-t border-blue-900/30">
+                                    <h4 className="text-blue-500/70 text-[9px] font-bold uppercase tracking-wider mb-1">Rationale</h4>
+                                    <p className="text-xs text-blue-200/70 italic">{refinedIdea.pivot_rationale}</p>
+                                </div>
+                            )}
+                        </div>
+                    )}
+
+                    <div className="bg-zinc-950/80 backdrop-blur-xl border border-zinc-800/80 p-4 rounded-2xl shadow-2xl shadow-black flex flex-col md:flex-row gap-4 items-center justify-between">
+                        
+                        {/* Status context */}
+                        <div className="flex-1 px-2 hidden md:block">
+                            <h4 className="text-[10px] font-black text-white uppercase tracking-widest">Next Step</h4>
+                            <p className="text-[11px] text-zinc-400">Proceed to CFO Phase or Pivot your strategy.</p>
+                        </div>
+
+                        {/* Refined Idea UI inside Sticky Footer */}
+                        {refinedIdea ? (
+                            <div className="flex-1 flex gap-3 w-full">
+                                <button
+                                    onClick={onRejectPivot}
+                                    className="flex-1 h-12 border border-white/10 text-white/60 hover:text-white hover:bg-white/5 font-black rounded-xl transition-all text-[10px] uppercase tracking-widest"
+                                >
+                                    Reject Pivot
+                                </button>
+                                <button
+                                    onClick={() => onAcceptPivot(refinedIdea.improved_idea)}
+                                    className="flex-1 h-12 bg-white text-black hover:bg-zinc-200 font-black rounded-xl transition-all text-[10px] flex items-center justify-center gap-2 uppercase tracking-widest"
+                                >
+                                    <CheckCircle className="size-4" />
+                                    Accept & Re-Analyze
+                                </button>
+                            </div>
+                        ) : (
+                            <div className="flex-1 flex w-full flex-col md:flex-row gap-3">
+                                <button
+                                    onClick={() => {
+                                        if (isHigh) {
+                                            if (window.confirm("Your idea already has a High viability score. Pivoting might alter the core concept and lower the score. Are you sure you want the AI to alter your idea?")) {
+                                                onAutoPivot();
+                                            }
+                                        } else {
+                                            onAutoPivot();
+                                        }
+                                    }}
+                                    disabled={isRefining || !!isCFOing}
+                                    className="flex-1 h-12 bg-zinc-900 border border-zinc-800 text-white hover:bg-zinc-800 font-black rounded-xl transition-all disabled:opacity-50 flex items-center justify-center gap-3 text-[10px] uppercase tracking-[0.2em] shadow-none"
+                                >
+                                    {isRefining ? (
+                                        <>
+                                            <RotateCw className="size-4 animate-spin" />
+                                            Strategizing Pivot...
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Wand2 className="size-4" />
+                                            Auto-Pivot Idea
+                                        </>
+                                    )}
+                                </button>
+
+                                <button
+                                    onClick={() => onProceed?.("Market Research", "CFO")}
+                                    disabled={isProceeding || isRefining}
+                                    className={cn(
+                                        "flex-1 h-12 bg-primary-brand text-white font-black rounded-xl transition-all disabled:opacity-50 flex items-center justify-center gap-3 text-[10px] uppercase tracking-[0.2em] shadow-none hover:bg-blue-600 shadow-blue-500/20 shadow-lg",
+                                        isProceeding && "opacity-0 pointer-events-none"
+                                    )}
+                                >
+                                    {isProceeding ? (
+                                        <>
+                                            <RotateCw className="size-4 animate-spin" />
+                                            Navigating...
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Shield className="size-4" />
+                                            {isLow ? "Override & Proceed" : "Proceed to CFO Phase"}
+                                        </>
+                                    )}
+                                </button>
+                            </div>
+                        )}
+                        
+                        {!isProceeding && !refinedIdea && (
+                            <button
+                                onClick={() => {
+                                    textareaRef?.current?.focus();
+                                    textareaRef?.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                }}
+                                className="w-12 h-12 bg-transparent border border-white/10 text-white/40 hover:text-white hover:bg-white/5 font-black rounded-xl flex items-center justify-center transition-all active:scale-95 shadow-none shrink-0"
+                                title="Refine Concept Below"
+                            >
+                                <RotateCw className="size-4" />
+                            </button>
+                        )}
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

@@ -1254,7 +1254,7 @@ async def rewrite_idea(
         )
 
         response = await client.aio.models.generate_content(
-            model="gemini-2.5-pro",
+            model="gemini-2.5-flash",
             contents=rewrite_prompt,
             config={"temperature": 0.4},
         )

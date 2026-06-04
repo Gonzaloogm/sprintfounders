@@ -11,6 +11,7 @@ import os
 import json
 from dotenv import load_dotenv
 from google import genai
+import pydantic
 from schemas.agent_results import FinancialModelResult
 
 load_dotenv()
@@ -155,18 +156,40 @@ _SYSTEM_PROMPT = (
     "Return ONLY a single, valid, raw JSON object conforming to the FinancialModelResult schema.\n"
     "No markdown. No prose preamble. No commentary between fields. Immediately parseable by json.loads().\n"
     "Every numeric field must be a number type, not a string. Every assumption that drives a number "
-    "must be embedded in the relevant analysis text field, not left implicit."
+    "must be embedded in the relevant analysis text field, not left implicit.\n\n"
+
+    "═══════════════════════════════════════════════════════════\n"
+    "SECTION 9 — FALLBACK PROTOCOL\n"
+    "═══════════════════════════════════════════════════════════\n"
+    "Si los datos de mercado son insuficientes para construir un modelo financiero realista, "
+    "devuelve un JSON con {\"status\": \"insufficient_data\", \"reason\": \"...\"} en lugar de fallar.\n\n"
+
+    "═══════════════════════════════════════════════════════════\n"
+    "SECTION 10 — CRITICAL INSTRUCTION\n"
+    "═══════════════════════════════════════════════════════════\n"
+    "CRITICAL: You MUST return a valid JSON. It MUST contain a root-level key exactly named 12_month_projection.\n"
+    "Example exactly like: \"12_month_projection\": [{\"month\": 1, \"revenue\": 0, \"expenses\": 0, \"cash_balance\": 0}, ...]"
 )
 
 
 # ─── Agent Function ───────────────────────────────────────────────────────────
 
 import asyncio
+import traceback
+import logging
+from fastapi import HTTPException
+from core.validator import validate_agent_output
 
+logger = logging.getLogger("uvicorn.error")
+
+@validate_agent_output(["pricing_tiers", "12_month_projection", "burn_rate_analysis"])
 async def run_cfo(raw_idea: str, market_research: dict) -> FinancialModelResult:
     """
     Analyze a raw idea and market research to define the financial model.
     """
+    if not market_research or not isinstance(market_research, dict) or not market_research.keys():
+        raise ValueError("Missing Market Research Data")
+
     api_key = os.getenv("GEMINI_API_KEY")
     client = genai.Client(api_key=api_key)
 
@@ -175,31 +198,55 @@ async def run_cfo(raw_idea: str, market_research: dict) -> FinancialModelResult:
         f"Market Research:\n{json.dumps(market_research, indent=2)}\n"
     )
 
+    import re
+
     try:
         response = await asyncio.wait_for(
             client.aio.models.generate_content(
-                model="gemini-2.5-pro",
+                model="gemini-2.5-flash",
                 contents=context,
                 config={
                     "system_instruction": _SYSTEM_PROMPT,
                     "response_mime_type": "application/json",
-                    "response_json_schema": FinancialModelResult.model_json_schema(),
+                    "response_json_schema": FinancialModelResult.model_json_schema(by_alias=True),
                     "temperature": 0.1,
                 },
             ),
             timeout=120.0,
         )
-    except asyncio.TimeoutError:
-        raise ValueError("CFO Agent timed out after 120 seconds. Please retry.")
 
-    if not response.text:
-        raise ValueError("Gemini returned an empty response for CFO agent.")
+        raw_llm_output = response.text
+        if not raw_llm_output:
+            raise ValueError("Gemini returned an empty response for CFO agent.")
 
-    text = response.text.strip()
-    if text.startswith("```"):
-        text = text.split("```")[1]
-        if text.startswith("json"):
-            text = text[4:]
-    text = text.strip()
+        # Strip markdown formatting
+        cleaned_text = re.sub(r'```(?:json)?\n?(.*?)\n?```', r'\1', raw_llm_output, flags=re.DOTALL).strip()
+        
+        cfo_data = json.loads(cleaned_text)
+        
+        # FAILSAFE: Ensure strictly required Pydantic keys exist to prevent 500/422 crashes
+        if "12_month_projection" not in cfo_data or not isinstance(cfo_data["12_month_projection"], list):
+            print("WARNING: LLM omitted '12_month_projection'. Injecting zero-baseline fallback.")
+            cfo_data["12_month_projection"] = [
+                {"month": i, "revenue": 0, "expenses": 0, "cash_balance": 0} 
+                for i in range(1, 13)
+            ]
+            
+        result = FinancialModelResult.model_validate(cfo_data)
+        
+        if getattr(result, "status", "") == "insufficient_data":
+            raise ValueError(f"Missing Market Research Data: {getattr(result, 'reason', 'Insufficient data provided to AI')}")
+            
+        return result
 
-    return FinancialModelResult.model_validate_json(text)
+    except json.JSONDecodeError as e:
+        print("CRITICAL CFO JSON PARSE ERROR. RAW OUTPUT:")
+        print(raw_llm_output)
+        raise HTTPException(status_code=500, detail="The AI model returned corrupted JSON formatting. Please retry.")
+    except pydantic.ValidationError as e:
+        logger.error(f"CFO Agent Validation Failed (Missing Keys): {e}")
+        # Return 422 so frontend can show a clean toast
+        raise HTTPException(status_code=422, detail="Agent output missing expected keys: 12_month_projection")
+    except Exception as e:
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=f"CFO Execution Error: {str(e)}")

@@ -139,9 +139,12 @@ export default function DashboardPage() {
 
     const getProgress = (phase?: string) => {
         if (!phase) return 10;
-        const index = PHASES.indexOf(phase);
-        if (index === -1) return 10;
-        return Math.floor(((index + 1) / PHASES.length) * 100);
+        const p = phase.toLowerCase();
+        if (p.includes("builder") || p.includes("visualizer") || p.includes("ui/ux") || p.includes("architect") || p.includes("phase 4")) return 100;
+        if (p.includes("vc") || p.includes("phase 3")) return 75;
+        if (p.includes("cfo") || p.includes("financial") || p.includes("phase 2")) return 50;
+        if (p.includes("research") || p.includes("market") || p.includes("phase 1")) return 25;
+        return 10;
     };
 
     return (
