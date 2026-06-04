@@ -67,9 +67,9 @@ class FinancialModelResult(BaseModel):
 class DueDiligenceRisk(BaseModel):
     risk_category: str
     risk_description: str
-    probability: str
-    deal_breaker_potential: str
-    mitigation_signal: str
+    probability: Optional[str] = None
+    deal_breaker_potential: Optional[str] = None
+    mitigation_signal: Optional[str] = None
 
 class ExitScenario(BaseModel):
     exit_type: str

@@ -178,17 +178,14 @@ _HUMAN_MESSAGE = (
 # ─── Service Function ────────────────────────────────────────────────────────
 
 def run_vc(raw_idea: str, market_research: Dict[str, Any], financial_model: Dict[str, Any]) -> dict:
-    """
-    Executes the VC Simulator.
-    """
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
         raise ValueError("GEMINI_API_KEY environment variable not set.")
 
     llm = ChatGoogleGenerativeAI(
-        model="gemini-2.5-flash",
+        model="gemini-2.5-pro",
         temperature=0.7,
-        max_tokens=4096,
+        max_tokens=8192,
         api_key=api_key,
     )
 

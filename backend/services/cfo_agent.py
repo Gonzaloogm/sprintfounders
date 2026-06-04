@@ -178,7 +178,7 @@ async def run_cfo(raw_idea: str, market_research: dict) -> FinancialModelResult:
     try:
         response = await asyncio.wait_for(
             client.aio.models.generate_content(
-                model="gemini-2.5-flash",
+                model="gemini-2.5-pro",
                 contents=context,
                 config={
                     "system_instruction": _SYSTEM_PROMPT,
@@ -195,4 +195,11 @@ async def run_cfo(raw_idea: str, market_research: dict) -> FinancialModelResult:
     if not response.text:
         raise ValueError("Gemini returned an empty response for CFO agent.")
 
-    return FinancialModelResult.model_validate_json(response.text)
+    text = response.text.strip()
+    if text.startswith("```"):
+        text = text.split("```")[1]
+        if text.startswith("json"):
+            text = text[4:]
+    text = text.strip()
+
+    return FinancialModelResult.model_validate_json(text)

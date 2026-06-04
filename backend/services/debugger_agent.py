@@ -381,7 +381,7 @@ async def analyze_and_fix(
 
     try:
         response = await client.aio.models.generate_content(
-            model="gemini-2.0-flash",
+            model="gemini-2.5-pro",
             contents=prompt,
             config={
                 "system_instruction": dynamic_system_prompt,

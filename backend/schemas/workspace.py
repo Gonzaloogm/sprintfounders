@@ -93,5 +93,6 @@ class WorkspaceOut(WorkspaceBase):
     ui_ux_design: Optional[Dict[str, Any]] = None
     builder_data: Optional[Dict[str, Any]] = None
     idea_history: list = []
+    active_agent: Optional[str] = None
     
     model_config = ConfigDict(from_attributes=True)

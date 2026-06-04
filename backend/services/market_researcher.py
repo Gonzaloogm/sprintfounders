@@ -219,7 +219,7 @@ async def run_market_research(raw_idea: str) -> MarketResearchResult:
     try:
         response = await asyncio.wait_for(
             client.aio.models.generate_content(
-                model="gemini-2.5-flash",
+                model="gemini-2.5-pro",
                 contents=raw_idea,
                 config={
                     "system_instruction": _SYSTEM_PROMPT,
@@ -286,7 +286,7 @@ async def market_researcher_node(state: dict) -> dict:
                 f"Return ONLY the title with no quotes or extra text: {raw_idea}"
             )
             name_response = await client.aio.models.generate_content(
-                model="gemini-2.5-flash",
+                model="gemini-2.5-pro",
                 contents=title_prompt,
                 config={"temperature": 0.1},
             )

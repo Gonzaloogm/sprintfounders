@@ -27,7 +27,7 @@ async def validate_input(text: str) -> ValidationResult:
     client = genai.Client(api_key=api_key)
 
     response = await client.aio.models.generate_content(
-        model="gemini-2.5-flash",
+        model="gemini-2.5-pro",
         contents=text,
         config={
             "system_instruction": _GUARDRAIL_PROMPT,

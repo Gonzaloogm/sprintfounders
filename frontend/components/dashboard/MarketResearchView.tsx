@@ -4,7 +4,8 @@ import React from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import {
     Target, BarChart2, Crosshair, AlertTriangle,
-    Wand2, RotateCw, Sparkles, CheckCircle, Shield, TrendingUp
+    Wand2, RotateCw, Sparkles, CheckCircle, Shield, TrendingUp,
+    Users, CreditCard
 } from "lucide-react";
 import { MarketResearch } from "@/types/workspace";
 import { cn } from "@/lib/utils";
@@ -67,6 +68,30 @@ export default function MarketResearchView({
         : { text: "text-red-400", border: "border-red-500/30", bg: "bg-red-500/10", bar: "bg-red-500", badge: "bg-red-500/10 text-red-400 border-red-500/30" };
 
     const isEstimated = (text: string) => text && text.toLowerCase().includes("estimated:");
+
+    // --- PARSERS FOR UI ---
+    const mathText = marketResearch.market_size_estimation?.full_details || marketResearch.market_size_estimation?.summary || "";
+    const extractMetric = (text: string, keyword: string) => {
+        const regex = new RegExp(`(?:${keyword})[^$0-9]*(\\$[0-9.]+[a-zA-Z]+|[0-9.]+\\%)`, 'i');
+        const match = text.match(regex);
+        return match ? match[1] : null;
+    };
+    const metrics = {
+        tam: extractMetric(mathText, 'TAM') || extractMetric(mathText, 'Total Addressable'),
+        sam: extractMetric(mathText, 'SAM') || extractMetric(mathText, 'Serviceable Addressable'),
+        som: extractMetric(mathText, 'SOM') || extractMetric(mathText, 'Serviceable Obtainable'),
+        cagr: extractMetric(mathText, 'CAGR') || extractMetric(mathText, 'Growth'),
+    };
+    const mathSteps = mathText.split(/(?=(?:Step \d|STEP \d|\d+\.\s))/i).filter((s: string) => s.trim().length > 15);
+
+    const icpText = (marketResearch.icp?.full_details || marketResearch.icp?.summary || "").toString();
+    const icpBlocks = icpText.split('\n\n').filter((b: string) => b.trim().length > 10);
+    const icpCategorized = {
+        demographics: icpBlocks.find((b: string) => /(demographic|who|audience|profile|target)/i.test(b)),
+        painPoints: icpBlocks.find((b: string) => /(pain|problem|challenge|struggle|frustration)/i.test(b)),
+        wtp: icpBlocks.find((b: string) => /(pay|budget|price|cost|monetization|value)/i.test(b)),
+        other: icpBlocks.filter((b: string) => !/(demographic|who|audience|profile|target|pain|problem|challenge|struggle|frustration|pay|budget|price|cost|monetization|value)/i.test(b))
+    };
 
     return (
         <div className="flex flex-col gap-5 w-full p-6 container mx-auto">
@@ -262,19 +287,45 @@ export default function MarketResearchView({
                                 <p className="text-[9px] text-zinc-600 uppercase tracking-widest font-mono mt-0.5">TAM / SAM / SOM Estimation</p>
                             </div>
                         </div>
-                        {isEstimated(marketResearch.market_size_estimation?.summary || "") && (
-                            <div className="px-3 py-1 bg-amber-500/10 border border-amber-500/20 text-amber-500 text-[9px] font-bold uppercase tracking-widest rounded-md flex items-center gap-2">
-                                <AlertTriangle className="size-3" /> Model Derived
-                            </div>
-                        )}
                     </div>
                 </CardHeader>
-                <CardContent className="px-6 py-5 space-y-4">
-                    <div className="text-xl font-mono text-white font-black tracking-tight border-l-2 border-zinc-700 pl-4 py-1">
-                        {marketResearch.market_size_estimation?.summary}
+                <CardContent className="px-6 py-6 space-y-8">
+                    {/* Metric Cards Grid */}
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        {[
+                            { label: "TAM", val: metrics.tam || "N/A", desc: "Total Addressable", color: "text-blue-400", bg: "bg-blue-500/10", border: "border-blue-500/20" },
+                            { label: "SAM", val: metrics.sam || "N/A", desc: "Serviceable Addressable", color: "text-purple-400", bg: "bg-purple-500/10", border: "border-purple-500/20" },
+                            { label: "SOM", val: metrics.som || "N/A", desc: "Serviceable Obtainable", color: "text-emerald-400", bg: "bg-emerald-500/10", border: "border-emerald-500/20" },
+                            { label: "CAGR", val: metrics.cagr || "N/A", desc: "Compound Growth", color: "text-amber-400", bg: "bg-amber-500/10", border: "border-amber-500/20" },
+                        ].map((m, i) => (
+                            <div key={i} className={cn("p-5 rounded-xl border flex flex-col items-start justify-center gap-1", m.bg, m.border)}>
+                                <span className="text-[9px] uppercase font-bold text-zinc-400 tracking-widest">{m.label}</span>
+                                <span className={cn("text-2xl md:text-3xl font-black tracking-tighter tabular-nums", m.color)}>{m.val}</span>
+                                <span className="text-[10px] text-zinc-500 font-medium">{m.desc}</span>
+                            </div>
+                        ))}
                     </div>
-                    <div className="bg-[#030303] border border-zinc-800 p-5 rounded-xl font-mono text-xs text-zinc-400 leading-relaxed whitespace-pre-wrap">
-                        {marketResearch.market_size_estimation?.full_details || "Estimation details unavailable."}
+
+                    {/* Vertical Stepper for logic */}
+                    <div className="space-y-4 relative before:absolute before:inset-0 before:ml-5 before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-zinc-800 before:to-transparent">
+                        {mathSteps.length > 0 ? mathSteps.map((step: string, i: number) => (
+                            <div key={i} className="relative flex items-start justify-start md:justify-center w-full group">
+                                <div className="absolute left-0 md:left-1/2 md:-ml-3 mt-1.5 size-6 rounded-full bg-zinc-900 border-2 border-zinc-800 flex items-center justify-center z-10 group-hover:border-zinc-500 transition-colors">
+                                    <div className="size-2 rounded-full bg-zinc-600 group-hover:bg-zinc-400 transition-colors" />
+                                </div>
+                                <div className={cn("w-full md:w-5/12 ml-10 md:ml-0", i % 2 === 0 ? "md:mr-auto md:pr-8" : "md:ml-auto md:pl-8")}>
+                                    <div className="bg-[#030303] border border-zinc-800/80 p-4 rounded-xl hover:border-zinc-700 transition-colors">
+                                        <p className="text-xs text-zinc-400 leading-relaxed font-mono whitespace-pre-wrap">
+                                            {step.replace(/^(Step \d|STEP \d|\d+\.\s)[:-]?\s*/i, '').trim()}
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        )) : (
+                            <div className="bg-[#030303] border border-zinc-800 p-5 rounded-xl font-mono text-xs text-zinc-400 leading-relaxed whitespace-pre-wrap">
+                                {mathText}
+                            </div>
+                        )}
                     </div>
                 </CardContent>
             </Card>
@@ -292,15 +343,60 @@ export default function MarketResearchView({
                         </div>
                     </div>
                 </CardHeader>
-                <CardContent className="px-6 py-5 space-y-4">
-                    <p className="text-sm text-white font-bold border-l-2 border-zinc-700 pl-4 leading-relaxed">
-                        {marketResearch.icp?.summary}
-                    </p>
-                    {marketResearch.icp?.full_details && (
-                        <div className="bg-[#030303] border border-zinc-800 p-5 rounded-xl text-xs text-zinc-400 leading-relaxed">
-                            {marketResearch.icp.full_details}
+                <CardContent className="px-6 py-6">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                        {/* Demographics Block */}
+                        <div className="bg-[#030303] border border-zinc-800/80 rounded-xl p-5 flex flex-col gap-3">
+                            <div className="flex items-center gap-2">
+                                <div className="size-6 rounded-md bg-blue-500/10 border border-blue-500/20 flex items-center justify-center">
+                                    <Users className="size-3 text-blue-400" />
+                                </div>
+                                <h4 className="text-[10px] font-bold text-zinc-300 uppercase tracking-widest">Demographics</h4>
+                            </div>
+                            <p className="text-xs text-zinc-500 leading-relaxed">
+                                {icpCategorized.demographics || icpBlocks[0] || "Awaiting demographic data."}
+                            </p>
                         </div>
-                    )}
+
+                        {/* Core Pain Points Block */}
+                        <div className="bg-[#030303] border border-zinc-800/80 rounded-xl p-5 flex flex-col gap-3">
+                            <div className="flex items-center gap-2">
+                                <div className="size-6 rounded-md bg-rose-500/10 border border-rose-500/20 flex items-center justify-center">
+                                    <AlertTriangle className="size-3 text-rose-400" />
+                                </div>
+                                <h4 className="text-[10px] font-bold text-zinc-300 uppercase tracking-widest">Core Pain Points</h4>
+                            </div>
+                            <p className="text-xs text-zinc-500 leading-relaxed">
+                                {icpCategorized.painPoints || icpBlocks[1] || "Awaiting pain point data."}
+                            </p>
+                        </div>
+
+                        {/* Willingness to Pay Block */}
+                        <div className="bg-[#030303] border border-zinc-800/80 rounded-xl p-5 flex flex-col gap-3">
+                            <div className="flex items-center gap-2">
+                                <div className="size-6 rounded-md bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
+                                    <CreditCard className="size-3 text-emerald-400" />
+                                </div>
+                                <h4 className="text-[10px] font-bold text-zinc-300 uppercase tracking-widest">Willingness to Pay</h4>
+                            </div>
+                            <p className="text-xs text-zinc-500 leading-relaxed">
+                                {icpCategorized.wtp || icpBlocks[2] || "Awaiting monetization data."}
+                            </p>
+                        </div>
+                    </div>
+                    
+                    {/* Other blocks if they exist */}
+                    {icpCategorized.other.length > 0 && icpCategorized.other.map((block: string, idx: number) => {
+                        if (!icpCategorized.demographics && idx === 0) return null;
+                        if (!icpCategorized.painPoints && idx === 1) return null;
+                        if (!icpCategorized.wtp && idx === 2) return null;
+                        
+                        return (
+                            <div key={`other-${idx}`} className="mt-5 bg-zinc-900/30 border border-zinc-800/50 p-4 rounded-xl">
+                                <p className="text-xs text-zinc-400 leading-relaxed whitespace-pre-wrap">{block}</p>
+                            </div>
+                        );
+                    })}
                 </CardContent>
             </Card>
 

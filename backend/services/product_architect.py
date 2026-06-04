@@ -204,7 +204,7 @@ async def run_product_architect(raw_idea: str, market_research: dict, vc_analysi
     )
 
     response = await client.aio.models.generate_content(
-        model="gemini-2.5-flash",
+        model="gemini-2.5-pro",
         contents=prompt_content,
         config={
             "system_instruction": _SYSTEM_PROMPT,
@@ -217,7 +217,14 @@ async def run_product_architect(raw_idea: str, market_research: dict, vc_analysi
     if not response.text:
         raise ValueError("Gemini returned an empty response for product architecture.")
 
-    return ProductArchitectureResult.model_validate_json(response.text)
+    text = response.text.strip()
+    if text.startswith("```"):
+        text = text.split("```")[1]
+        if text.startswith("json"):
+            text = text[4:]
+    text = text.strip()
+
+    return ProductArchitectureResult.model_validate_json(text)
 
 
 # ─── LangGraph Node ───────────────────────────────────────────────────────────

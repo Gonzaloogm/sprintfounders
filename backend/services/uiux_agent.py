@@ -179,7 +179,7 @@ async def run_uiux_agent(raw_idea: str, market_research: Dict[str, Any], product
 
     try:
         response = await client.aio.models.generate_content(
-            model="gemini-2.0-flash",
+            model="gemini-2.5-pro",
             contents=prompt,
             config={
                 "system_instruction": _UIUX_SYSTEM_PROMPT,

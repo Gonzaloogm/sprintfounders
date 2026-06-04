@@ -18,7 +18,7 @@ export const useTelemetry = () => {
                 body: JSON.stringify(payload),
             });
         } catch (error) {
-            console.error("Failed to log telemetry event:", error);
+            // Silently ignore telemetry errors as requested
         }
     }, []);
 

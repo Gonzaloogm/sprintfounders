@@ -28,36 +28,51 @@ export default function CFOView({
     const [showWarningModal, setShowWarningModal] = useState(false);
     const [showPivotModal, setShowPivotModal] = useState(false);
 
-    // Auto-trigger simulation on arrival if no model exists
-    useEffect(() => {
-        if (!financialModel && !isCFOing && !isIdeaLocked) {
-            onRunCFO();
-        }
-    }, [financialModel, isCFOing, isIdeaLocked, onRunCFO]);
+    const hasData = financialModel && Object.keys(financialModel).length > 0;
 
-    if (!financialModel) {
+    if (!hasData) {
         return (
             <div className="flex-1 flex flex-col items-center justify-center p-20 space-y-6 bg-zinc-950 rounded-3xl border border-zinc-800 m-6">
-                <div className="relative">
-                    <div className="size-16 rounded-full border border-primary-brand/30 bg-primary-brand/10 flex items-center justify-center animate-pulse">
-                        <Activity className="size-6 text-primary-brand" />
-                    </div>
-                    <div className="absolute inset-0 rounded-full border border-primary-brand animate-ping opacity-20" />
-                </div>
-                <div className="flex flex-col items-center gap-2">
-                    <h3 className="text-xl font-bold tracking-tight text-white">FELIX is analyzing</h3>
-                    {telemetryLog.length > 0 ? (
-                        <div className="mt-4 flex flex-col gap-1 items-start w-96 h-32 overflow-y-hidden mask-image-fade-top border border-white/5 bg-white/[0.02] rounded-md p-4">
-                            {telemetryLog.slice(-6).map((log, i) => (
-                                <div key={i} className="font-data text-[10px] text-slate-500 font-mono tracking-tight w-full truncate">
-                                    &gt; {log}
-                                </div>
-                            ))}
+                {isCFOing ? (
+                    <>
+                        <div className="relative">
+                            <div className="size-16 rounded-full border border-primary-brand/30 bg-primary-brand/10 flex items-center justify-center animate-pulse">
+                                <Activity className="size-6 text-primary-brand" />
+                            </div>
+                            <div className="absolute inset-0 rounded-full border border-primary-brand animate-ping opacity-20" />
                         </div>
-                    ) : (
-                        <p className="text-sm text-slate-400 font-data">Calculating projections and operational costs...</p>
-                    )}
-                </div>
+                        <div className="flex flex-col items-center gap-2">
+                            <h3 className="text-xl font-bold tracking-tight text-white">FELIX is analyzing</h3>
+                            {telemetryLog.length > 0 ? (
+                                <div className="mt-4 flex flex-col gap-1 items-start w-96 h-32 overflow-y-hidden mask-image-fade-top border border-white/5 bg-white/[0.02] rounded-md p-4">
+                                    {telemetryLog.slice(-6).map((log, i) => (
+                                        <div key={i} className="font-data text-[10px] text-slate-500 font-mono tracking-tight w-full truncate">
+                                            &gt; {log}
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <p className="text-sm text-slate-400 font-data">Calculating projections and operational costs...</p>
+                            )}
+                        </div>
+                    </>
+                ) : (
+                    <>
+                        <div className="size-16 rounded-full border border-zinc-800 bg-zinc-900 flex items-center justify-center">
+                            <DollarSign className="size-6 text-zinc-500" />
+                        </div>
+                        <div className="flex flex-col items-center gap-2">
+                            <h3 className="text-xl font-bold tracking-tight text-white">Financial Analysis Pending</h3>
+                            <p className="text-sm text-zinc-500 mb-4 font-sans">Trigger the AI CFO to calculate runway, pricing tiers, and burn rate.</p>
+                            <button
+                                onClick={onRunCFO}
+                                className="px-6 py-3 bg-white/5 border border-white/10 text-white hover:bg-white/10 font-bold uppercase tracking-widest text-[10px] rounded-xl transition-all shadow-none"
+                            >
+                                Trigger Financial Analysis
+                            </button>
+                        </div>
+                    </>
+                )}
             </div>
         );
     }

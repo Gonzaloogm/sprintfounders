@@ -187,7 +187,7 @@ async def run_vc_pivot(raw_idea: str, market_research: Dict[str, Any], vc_analys
         raise ValueError("GEMINI_API_KEY environment variable not set.")
 
     llm = ChatGoogleGenerativeAI(
-        model="gemini-2.5-flash",
+        model="gemini-2.5-pro",
         temperature=0.4,
         max_output_tokens=8192,
         api_key=api_key,

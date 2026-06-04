@@ -201,6 +201,9 @@ async def run_cfo_endpoint(workspace_id: str, user_id: str = Depends(get_current
         if not db_obj.market_research:
             raise HTTPException(status_code=400, detail="Market Research required before CFO phase")
             
+        if not db_obj.is_research_validated:
+            raise HTTPException(status_code=400, detail="Market Research must be validated before triggering CFO analysis")
+            
         result = await run_cfo(db_obj.raw_idea, db_obj.market_research)
         
         # Strict schema validation before DB commit
