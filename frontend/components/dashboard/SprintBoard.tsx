@@ -495,6 +495,17 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                 );
 
             case "CFO":
+                if (isCFOing && (!financialModel || Object.keys(financialModel).length === 0)) {
+                    return (
+                        <div className="flex-1 flex flex-col items-center justify-center animate-in fade-in duration-500">
+                            <div className="size-16 rounded-full border-2 border-emerald-500/20 border-t-emerald-500 animate-spin" />
+                            <div className="text-center space-y-2 mt-6">
+                                <h3 className="text-white/40 text-[10px] font-black uppercase tracking-[0.3em] font-data">Financial Modeling in Progress</h3>
+                                <p className="text-white/10 text-[8px] font-bold uppercase tracking-widest">Simulating Unit Economics & Runway...</p>
+                            </div>
+                        </div>
+                    );
+                }
                 return (
                     <div className="space-y-6">
                         <CFOView 
@@ -530,6 +541,17 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                 );
 
             case "VC Simulator":
+                if (isVCing && (!vcAnalysis || Object.keys(vcAnalysis).length === 0)) {
+                    return (
+                        <div className="flex-1 flex flex-col items-center justify-center animate-in fade-in duration-500 w-full">
+                            <div className="size-16 rounded-full border-2 border-rose-500/20 border-t-rose-500 animate-spin" />
+                            <div className="text-center space-y-2 mt-6">
+                                <h3 className="text-white/40 text-[10px] font-black uppercase tracking-[0.3em] font-data">VC Simulation in Progress</h3>
+                                <p className="text-white/10 text-[8px] font-bold uppercase tracking-widest">Evaluating Thesis Against Market Risk...</p>
+                            </div>
+                        </div>
+                    );
+                }
                 if (!isVCReady && !isVCing) {
                     return (
                         <div className="flex-1 flex flex-col items-center justify-center animate-in fade-in duration-700 w-full">
