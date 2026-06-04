@@ -77,7 +77,7 @@ function formatMarketResearch(data: any): string {
 function formatProductArchitecture(data: any): string {
     const lines: string[] = [];
 
-    lines.push("# Product Architecture");
+    lines.push("# Product Architecture Report");
     lines.push("");
 
     if (data.mvp_scope) {

@@ -22,32 +22,48 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-async def auto_migrate_sqlite():
-    """Detects and adds missing columns to SQLite table."""
+async def auto_migrate_workspaces():
+    """Detects and adds missing columns to the workspaces table."""
     async with engine.begin() as conn:
-        def get_columns(connection):
+        def migrate(connection):
             inspector = inspect(connection)
-            return [c['name'] for c in inspector.get_columns("workspaces")]
+            existing_columns = [c['name'] for c in inspector.get_columns("workspaces")]
+
+            required_columns = {
+                "is_idea_locked": "BOOLEAN DEFAULT 0",
+                "active_agent": "VARCHAR(50) DEFAULT 'Market Research'",
+                "current_phase": "VARCHAR(50) DEFAULT 'RESEARCH'",
+                "market_research": "JSON",
+                "financial_model": "JSON",
+                "vc_analysis": "JSON",
+                "product_architecture": "JSON",
+                "ui_ux_design": "JSON",
+                "builder_data": "JSON",
+                "idea_history": "JSON"
+            }
+
+            missing_cols = [
+                (col, col_type)
+                for col, col_type in required_columns.items()
+                if col not in existing_columns
+            ]
+
+            if not missing_cols:
+                return
+
+            if connection.dialect.name == "postgresql":
+                # PostgreSQL supports multiple ADD COLUMN in one ALTER TABLE
+                alter_parts = [f"ADD COLUMN {col} {col_type}" for col, col_type in missing_cols]
+                sql = f"ALTER TABLE workspaces {', '.join(alter_parts)}"
+                print(f"AUTO-MIGRATE: Batch adding {len(missing_cols)} columns to PostgreSQL")
+                connection.execute(text(sql))
+            else:
+                # SQLite and others usually need separate statements
+                for col, col_type in missing_cols:
+                    print(f"AUTO-MIGRATE: Adding missing column {col}")
+                    connection.execute(text(f"ALTER TABLE workspaces ADD COLUMN {col} {col_type}"))
         
-        existing_columns = await conn.run_sync(get_columns)
-        
-        required_columns = {
-            "is_idea_locked": "BOOLEAN DEFAULT 0",
-            "active_agent": "VARCHAR(50) DEFAULT 'Market Research'",
-            "current_phase": "VARCHAR(50) DEFAULT 'RESEARCH'",
-            "market_research": "JSON",
-            "financial_model": "JSON",
-            "vc_analysis": "JSON",
-            "product_architecture": "JSON",
-            "ui_ux_design": "JSON",
-            "builder_data": "JSON",
-            "idea_history": "JSON"
-        }
-        
-        for col, col_type in required_columns.items():
-            if col not in existing_columns:
-                print(f"AUTO-MIGRATE: Adding missing column {col}")
-                await conn.execute(text(f"ALTER TABLE workspaces ADD COLUMN {col} {col_type}"))
+        await conn.run_sync(migrate)
 
 @app.on_event("startup")
 async def startup_event():
@@ -56,8 +72,8 @@ async def startup_event():
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     
-    # Run auto-migration for SQLite specific missing columns
-    await auto_migrate_sqlite()
+    # Run auto-migration for any missing columns
+    await auto_migrate_workspaces()
     print("Neural Tables Synchronized.")
 
 @app.get("/")

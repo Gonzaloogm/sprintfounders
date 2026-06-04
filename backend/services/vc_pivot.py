@@ -224,5 +224,18 @@ async def run_vc_pivot(raw_idea: str, market_research: Dict[str, Any], vc_analys
         for key in ["pain_score", "saturation_score", "technical_score", "monetization_score"]:
             if market_research_dict["viability_scoring"].get(key) is None:
                 market_research_dict["viability_scoring"][key] = 20 # Realistic fallback
+
+    # Calculate derived viability score and level
+    scoring = market_research_dict.get("viability_scoring", {})
+    total_score = (
+        scoring.get("pain_score", 20) +
+        scoring.get("saturation_score", 20) +
+        scoring.get("technical_score", 20) +
+        scoring.get("monetization_score", 20)
+    )
+    viability_level = "High" if total_score > 75 else ("Moderate" if total_score >= 40 else "Low")
+
+    market_research_dict["viability_score"] = total_score
+    market_research_dict["viability_level"] = viability_level
     
     return market_research_dict

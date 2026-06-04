@@ -123,7 +123,6 @@ export default function WorkspacePage() {
                     setIsResearching(false);
                 } else if (hasIdea && missingResearch) {
                     setIsResearching(true);
-                    console.log('Backend is processing... Polling again in 3s');
                     timeoutId = setTimeout(checkStatus, 3000);
                 } else if (hasIdea && !missingResearch) {
                     setIsResearching(false);
@@ -229,9 +228,7 @@ export default function WorkspacePage() {
             setWorkspace(data);
         } catch (error) {
             const message = error instanceof Error ? error.message : "UI/UX Agent failed";
-            if (error instanceof Error && error.name === 'AbortError') {
-                console.log("UI/UX Master cancelled by user.");
-            } else {
+            if (!(error instanceof Error && error.name === 'AbortError')) {
                 console.error("UI/UX Agent failed:", error);
                 alert("ARIA Schema Mismatch - Check backend logs for Pydantic validation errors.");
             }
@@ -242,7 +239,6 @@ export default function WorkspacePage() {
     };
 
     const handleLockState = async () => {
-        console.log("[STATE] handleLockState triggered — Atomic Lock Sequence");
         // 1. Immediate local state: user sees transition instantly
         setWorkspace((prev: Workspace | null) => {
             if (!prev) { console.error("[STATE] handleLockState: No workspace found."); return prev; }
@@ -278,7 +274,6 @@ export default function WorkspacePage() {
                     type: "Idea Locked",
                     message: "Strategic specifications frozen. Entering Phase 4: Architecture."
                 });
-                console.log("[STATE] Lock persisted atomically. is_idea_locked:", freshWorkspace.is_idea_locked);
             }
         } catch (err) {
             console.error("[STATE] Failed to persist lock to backend:", err);
@@ -286,13 +281,11 @@ export default function WorkspacePage() {
     };
 
     const handleFinalizeArchitecture = () => {
-        console.log("[STATE] handleFinalizeArchitecture triggered — Transitioning to UI/UX");
         setActiveAgentName("UI/UX");
     };
 
     const handleStrategicPivot = async () => {
         if (workspace?.is_idea_locked) { console.error("[STATE] handleStrategicPivot BLOCKED — idea is locked."); return; }
-        console.log("[STATE] handleStrategicPivot triggered — Status Reset (PATCH, not DELETE)");
         setIsWorkspaceBusy(true);
         try {
             // 1. Immediate local state: user sees reset instantly
@@ -324,7 +317,6 @@ export default function WorkspacePage() {
                     type: "Strategic Pivot Accepted",
                     message: `Protocol reset. Pivoted to new strategic direction.`
                 });
-                console.log("[STATE] Strategic Pivot (Reset) persisted.");
             }
         } catch (err) {
             console.error("[STATE] Failed to persist pivot to backend:", err);
@@ -334,7 +326,6 @@ export default function WorkspacePage() {
     };
 
     const handleGlobalPivot = async () => {
-        console.log("[STATE] handleGlobalPivot triggered — Atomic Reset Protocol");
         setIsWorkspaceBusy(true);
         try {
             const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/reset-sprint`, {
@@ -350,7 +341,6 @@ export default function WorkspacePage() {
                     type: "Global Sprint Reset",
                     message: "Full system rollback to initial Market Research state."
                 });
-                console.log("[STATE] Global Reset Protocol finalized.");
             }
         } catch (error) {
             console.error("Global Pivot failed:", error);
@@ -420,7 +410,6 @@ export default function WorkspacePage() {
             });
             if (res.ok) {
                 const data = await res.json();
-                console.log("[ARCHITECT] Data Contract Validated. Pain Score:", data.viability_scoring?.pain_score);
                 setWorkspace(data);
                 setActiveAgentName("CFO");
             } else {
@@ -441,7 +430,6 @@ export default function WorkspacePage() {
         } catch (error) {
             const err = error as Error & { isValidation?: boolean; response?: unknown };
             if (err.name === 'AbortError') {
-                console.log("Market research cancelled by user.");
                 return;
             }
             if (!err.isValidation) {
@@ -494,9 +482,7 @@ export default function WorkspacePage() {
                 console.error("Product architect failed");
             }
         } catch (error) {
-            if (error instanceof Error && error.name === 'AbortError') {
-                console.log("Product architecture cancelled by user.");
-            } else {
+            if (!(error instanceof Error && error.name === 'AbortError')) {
                 console.error("Error running product architect:", error);
             }
         } finally {
@@ -532,9 +518,7 @@ export default function WorkspacePage() {
                 console.error("Virtual CFO failed");
             }
         } catch (error) {
-            if (error instanceof Error && error.name === 'AbortError') {
-                console.log("Virtual CFO cancelled by user.");
-            } else {
+            if (!(error instanceof Error && error.name === 'AbortError')) {
                 console.error("Error running Virtual CFO:", error);
             }
         } finally {
@@ -569,9 +553,7 @@ export default function WorkspacePage() {
             }
         } catch (error) {
             const err = error as Error;
-            if (err.name === 'AbortError') {
-                console.log("VC Simulator cancelled by user.");
-            } else {
+            if (err.name !== 'AbortError') {
                 console.error("Error running VC Simulator:", err.message || err);
             }
         } finally {
@@ -608,9 +590,7 @@ export default function WorkspacePage() {
             }
         } catch (error) {
             const err = error as Error;
-            if (err.name === 'AbortError') {
-                console.log("VC Pivot cancelled by user.");
-            } else {
+            if (err.name !== 'AbortError') {
                 console.error("Error running VC Pivot:", err.message || err);
             }
         } finally {
@@ -654,9 +634,7 @@ export default function WorkspacePage() {
                 console.error("MVP Build failed");
             }
         } catch (error) {
-            if (error instanceof Error && error.name === 'AbortError') {
-                console.log("MVP Build cancelled by user.");
-            } else {
+            if (!(error instanceof Error && error.name === 'AbortError')) {
                 console.error("Error running MVP Build:", error);
             }
         } finally {
@@ -696,9 +674,7 @@ export default function WorkspacePage() {
             }
         } catch (error) {
             const err = error as Error;
-            if (err.name === 'AbortError') {
-                console.log("Debugger Fix cancelled by user.");
-            } else {
+            if (err.name !== 'AbortError') {
                 console.error("Error running Debugger Fix:", err.message || err);
             }
         } finally {
@@ -775,7 +751,6 @@ export default function WorkspacePage() {
 
                 // 2. Immediate router push for state isolation
                 router.push(`/workspace/${id}?agent=${encodeURIComponent(nextAgent)}`);
-                console.log(`Phase transition: ${currentPhase} -> ${nextAgent}`);
             }
         } catch (error) {
             console.error("Proceed navigation failed:", error);
@@ -810,9 +785,7 @@ export default function WorkspacePage() {
                 console.error("Iteration failed:", data.detail);
             }
         } catch (error: any) {
-            if (error.name === 'AbortError') {
-                console.log("Iteration cancelled by user.");
-            } else {
+            if (error.name !== 'AbortError') {
                 console.error("Error running iteration:", error);
             }
         } finally {
@@ -849,9 +822,7 @@ export default function WorkspacePage() {
                 console.error("Phased Build failed:", data.detail);
             }
         } catch (error: any) {
-            if (error.name === 'AbortError') {
-                console.log("Phased Build cancelled by user.");
-            } else {
+            if (error.name !== 'AbortError') {
                 console.error("Error executing next phase:", error);
             }
         } finally {

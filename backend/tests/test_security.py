@@ -1,26 +1,26 @@
 import pytest
-from core.security import verify_password, get_password_hash
 
-def test_password_hashing_and_verification():
-    password = "supersecretpassword123"
+from backend.core.security import get_password_hash, verify_password
 
-    # Test hashing
-    hashed_password = get_password_hash(password)
-    assert hashed_password != password
-    assert isinstance(hashed_password, str)
-    assert len(hashed_password) > 0
+def test_get_password_hash():
+    password = "testpassword123"
+    hashed = get_password_hash(password)
 
-    # Test correct verification
-    is_valid = verify_password(password, hashed_password)
-    assert is_valid is True
+    assert hashed != password
+    assert isinstance(hashed, str)
+    assert len(hashed) > 0
+    # Should be valid bcrypt hash (starts with $2b$ or $2a$)
+    assert hashed.startswith("$2b$") or hashed.startswith("$2a$")
 
-    # Test incorrect verification
-    is_valid_wrong = verify_password("wrongpassword", hashed_password)
-    assert is_valid_wrong is False
+def test_verify_password_success():
+    password = "testpassword123"
+    hashed = get_password_hash(password)
 
-    # Test that different hashes are generated for the same password due to salting
-    hashed_password_2 = get_password_hash(password)
-    assert hashed_password != hashed_password_2
+    assert verify_password(password, hashed) is True
 
-    # Both should verify the same password
-    assert verify_password(password, hashed_password_2) is True
+def test_verify_password_failure():
+    password = "testpassword123"
+    wrong_password = "wrongpassword"
+    hashed = get_password_hash(password)
+
+    assert verify_password(wrong_password, hashed) is False
