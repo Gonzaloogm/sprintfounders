@@ -8,14 +8,14 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
     
     # DB
-    DATABASE_URL: str = "postgresql+asyncpg://user:pass@localhost:5432/sprint"
+    DATABASE_URL: str = ""
     SQLITE_URL: str = "sqlite+aiosqlite:///./test.db"
     
     @property
     def async_database_url(self) -> str:
         url = self.DATABASE_URL
-        # If the user left placeholders, force fallback to SQLite
-        if "[tu-id]" in url or "[YOUR-PASSWORD]" in url:
+        # If the user left placeholders or it's empty, force fallback to SQLite
+        if not url or "[tu-id]" in url or "[YOUR-PASSWORD]" in url:
             return self.SQLITE_URL
             
         if url.startswith("postgresql://") and "+asyncpg" not in url:
