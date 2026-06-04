@@ -5,3 +5,4 @@ __pycache__/
 *$py.class
 __pycache__/
 *.pyc
+.env
