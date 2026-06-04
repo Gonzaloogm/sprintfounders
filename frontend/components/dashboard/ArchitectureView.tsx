@@ -19,6 +19,7 @@ interface ArchitectureViewProps {
     onStop: () => void;
     onSelectAgent?: (name: string) => void;
     onFinalizeBlueprint?: () => void;
+    telemetryLog?: string[];
 }
 
 const defaultArchitecture: ProductArchitecture = {
@@ -34,7 +35,8 @@ export default function ArchitectureView({
     onRunArchitect,
     onStop,
     onSelectAgent,
-    onFinalizeBlueprint
+    onFinalizeBlueprint,
+    telemetryLog = []
 }: ArchitectureViewProps) {
     const [analysisModal, setAnalysisModal] = useState<{ isOpen: boolean; title: string; content: string; icon: React.ReactNode }>({
         isOpen: false,

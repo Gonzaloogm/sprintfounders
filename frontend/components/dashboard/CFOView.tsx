@@ -11,6 +11,7 @@ interface CFOViewProps {
     onStop: () => void;
     onRunVC?: () => void;
     onStrategicPivot?: () => void;
+    telemetryLog?: string[];
 }
 
 export default function CFOView({
@@ -20,7 +21,8 @@ export default function CFOView({
     onRunCFO,
     onStop,
     onRunVC,
-    onStrategicPivot
+    onStrategicPivot,
+    telemetryLog = []
 }: CFOViewProps) {
     const [scenario, setScenario] = useState<"Base Case" | "Slow Growth Case">("Base Case");
     const [showWarningModal, setShowWarningModal] = useState(false);
@@ -36,10 +38,25 @@ export default function CFOView({
     if (!financialModel) {
         return (
             <div className="flex-1 flex flex-col items-center justify-center p-20 space-y-6 bg-zinc-950 rounded-3xl border border-zinc-800 m-6">
-                <div className="size-16 rounded-full border-2 border-emerald-500/20 border-t-emerald-500 animate-spin" />
-                <div className="text-center space-y-2">
-                    <h3 className="text-white/40 text-[10px] font-black uppercase tracking-[0.3em] font-data">Financial Engine Initializing</h3>
-                    <p className="text-white/10 text-[8px] font-bold uppercase tracking-widest">Simulating Neural Market Economics...</p>
+                <div className="relative">
+                    <div className="size-16 rounded-full border border-primary-brand/30 bg-primary-brand/10 flex items-center justify-center animate-pulse">
+                        <Activity className="size-6 text-primary-brand" />
+                    </div>
+                    <div className="absolute inset-0 rounded-full border border-primary-brand animate-ping opacity-20" />
+                </div>
+                <div className="flex flex-col items-center gap-2">
+                    <h3 className="text-xl font-bold tracking-tight text-white">FELIX is analyzing</h3>
+                    {telemetryLog.length > 0 ? (
+                        <div className="mt-4 flex flex-col gap-1 items-start w-96 h-32 overflow-y-hidden mask-image-fade-top border border-white/5 bg-white/[0.02] rounded-md p-4">
+                            {telemetryLog.slice(-6).map((log, i) => (
+                                <div key={i} className="font-data text-[10px] text-slate-500 font-mono tracking-tight w-full truncate">
+                                    &gt; {log}
+                                </div>
+                            ))}
+                        </div>
+                    ) : (
+                        <p className="text-sm text-slate-400 font-data">Calculating projections and operational costs...</p>
+                    )}
                 </div>
             </div>
         );
