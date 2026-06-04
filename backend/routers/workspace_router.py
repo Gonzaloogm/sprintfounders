@@ -10,6 +10,8 @@ from schemas.workspace import (
 )
 from services.workspace_service import WorkspaceService
 from core.database import get_db
+from core.auth import get_current_user
+from models.workspace import Workspace
 
 # Agent Service Imports
 import asyncio
@@ -23,12 +25,20 @@ from services.builder_agent import BuilderAgent
 
 router = APIRouter()
 
+
+async def _get_owned_workspace(workspace_id: str, user_id: str, db: AsyncSession) -> Workspace:
+    """Fetch workspace with ownership verification."""
+    ws = await WorkspaceService.get_by_id(db, workspace_id, user_id)
+    if not ws:
+        raise HTTPException(status_code=404, detail="Workspace not found")
+    return ws
+
 @router.get("/workspaces", response_model=List[WorkspaceOut])
-async def read_workspaces(db: AsyncSession = Depends(get_db)):
-    return await WorkspaceService.get_all(db)
+async def read_workspaces(user_id: str = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    return await WorkspaceService.get_all(db, user_id)
 
 @router.post("/workspaces", response_model=WorkspaceOut, status_code=status.HTTP_201_CREATED)
-async def create_workspace(workspace: WorkspaceCreate, db: AsyncSession = Depends(get_db)):
+async def create_workspace(workspace: WorkspaceCreate, user_id: str = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     workspace_data = workspace.model_dump()
     workspace_data["is_idea_locked"] = False
     workspace_data["current_phase"] = "RESEARCH"
@@ -38,49 +48,42 @@ async def create_workspace(workspace: WorkspaceCreate, db: AsyncSession = Depend
     # So I should update the schema object.
     workspace.is_idea_locked = False
     workspace.current_phase = "RESEARCH"
-    return await WorkspaceService.create(db, workspace)
+    return await WorkspaceService.create(db, workspace, user_id)
 
 @router.get("/workspaces/{workspace_id}", response_model=WorkspaceOut)
-async def read_workspace(workspace_id: str, db: AsyncSession = Depends(get_db)):
-    # Normalize ID for UUID consistency (remove hyphens if present)
+async def read_workspace(workspace_id: str, user_id: str = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     normalized_id = workspace_id.replace('-', '')
-    db_obj = await WorkspaceService.get_by_id(db, normalized_id)
-    if not db_obj:
-        raise HTTPException(status_code=404, detail=f"Workspace {workspace_id} not found")
+    db_obj = await _get_owned_workspace(normalized_id, user_id, db)
     return db_obj
 
 @router.patch("/workspaces/{workspace_id}", response_model=WorkspaceOut)
-async def update_workspace(workspace_id: str, obj_in: WorkspaceUpdate, db: AsyncSession = Depends(get_db)):
+async def update_workspace(workspace_id: str, obj_in: WorkspaceUpdate, user_id: str = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     normalized_id = workspace_id.replace('-', '')
-    db_obj = await WorkspaceService.get_by_id(db, normalized_id)
-    if not db_obj:
-        raise HTTPException(status_code=404, detail=f"Workspace {workspace_id} not found")
+    db_obj = await _get_owned_workspace(normalized_id, user_id, db)
     return await WorkspaceService.update(db, db_obj, obj_in)
 
 @router.post("/telemetry", response_model=ProjectEventOut)
-async def log_telemetry(payload: TelemetryCreate, db: AsyncSession = Depends(get_db)):
+async def log_telemetry(payload: TelemetryCreate, user_id: str = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     return await WorkspaceService.log_event(db, payload)
 
 @router.get("/workspaces/{workspace_id}/events", response_model=List[ProjectEventOut])
-async def get_workspace_events(workspace_id: str, db: AsyncSession = Depends(get_db)):
-    return await WorkspaceService.get_events(db, workspace_id)
+async def get_workspace_events(workspace_id: str, user_id: str = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    normalized_id = workspace_id.replace('-', '')
+    await _get_owned_workspace(normalized_id, user_id, db)
+    return await WorkspaceService.get_events(db, normalized_id)
 
 @router.delete("/workspaces/{workspace_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_workspace(workspace_id: str, db: AsyncSession = Depends(get_db)):
+async def delete_workspace(workspace_id: str, user_id: str = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     normalized_id = workspace_id.replace('-', '')
-    db_obj = await WorkspaceService.get_by_id(db, normalized_id)
-    if not db_obj:
-        raise HTTPException(status_code=404, detail=f"Workspace {workspace_id} not found")
+    db_obj = await _get_owned_workspace(normalized_id, user_id, db)
     await WorkspaceService.delete(db, db_obj)
     return None
 
 @router.post("/workspaces/{workspace_id}/research", response_model=WorkspaceOut)
-async def run_research_endpoint(workspace_id: str, payload: ResearchInput, db: AsyncSession = Depends(get_db)):
+async def run_research_endpoint(workspace_id: str, payload: ResearchInput, user_id: str = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     try:
         normalized_id = workspace_id.replace('-', '')
-        db_obj = await WorkspaceService.get_by_id(db, normalized_id)
-        if not db_obj:
-            raise HTTPException(status_code=404, detail="Workspace not found")
+        db_obj = await _get_owned_workspace(normalized_id, user_id, db)
         
         # Update raw_idea if provided in payload
         if payload.raw_idea and payload.raw_idea.strip() != "":
@@ -133,11 +136,9 @@ async def run_research_endpoint(workspace_id: str, payload: ResearchInput, db: A
         raise HTTPException(status_code=500, detail=f"Market Research failed: {str(exc)}")
 
 @router.post("/workspaces/{workspace_id}/auto-pivot", response_model=PivotSuggestion)
-async def auto_pivot_endpoint(workspace_id: str, db: AsyncSession = Depends(get_db)):
+async def auto_pivot_endpoint(workspace_id: str, user_id: str = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     normalized_id = workspace_id.replace('-', '')
-    db_obj = await WorkspaceService.get_by_id(db, normalized_id)
-    if not db_obj:
-        raise HTTPException(status_code=404, detail="Workspace not found")
+    db_obj = await _get_owned_workspace(normalized_id, user_id, db)
     
     suggestion = await WorkspaceService.auto_pivot(db, db_obj)
     if not suggestion:
@@ -145,39 +146,31 @@ async def auto_pivot_endpoint(workspace_id: str, db: AsyncSession = Depends(get_
     return suggestion
 
 @router.post("/workspaces/{workspace_id}/accept-pivot", response_model=WorkspaceOut)
-async def accept_pivot_endpoint(workspace_id: str, payload: PivotAccept, db: AsyncSession = Depends(get_db)):
+async def accept_pivot_endpoint(workspace_id: str, payload: PivotAccept, user_id: str = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     normalized_id = workspace_id.replace('-', '')
-    db_obj = await WorkspaceService.get_by_id(db, normalized_id)
-    if not db_obj:
-        raise HTTPException(status_code=404, detail="Workspace not found")
+    db_obj = await _get_owned_workspace(normalized_id, user_id, db)
     
     updated_obj = await WorkspaceService.accept_pivot(db, db_obj, payload.improved_idea)
     return updated_obj
 
 @router.get("/workspaces/{workspace_id}/versions", response_model=List[dict])
-async def get_workspace_versions(workspace_id: str, db: AsyncSession = Depends(get_db)):
+async def get_workspace_versions(workspace_id: str, user_id: str = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     normalized_id = workspace_id.replace('-', '')
-    db_obj = await WorkspaceService.get_by_id(db, normalized_id)
-    if not db_obj:
-        return []
+    db_obj = await _get_owned_workspace(normalized_id, user_id, db)
     return db_obj.idea_history or []
 
 @router.post("/workspaces/{workspace_id}/save-version", response_model=WorkspaceOut)
-async def save_workspace_version(workspace_id: str, db: AsyncSession = Depends(get_db)):
+async def save_workspace_version(workspace_id: str, user_id: str = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     normalized_id = workspace_id.replace('-', '')
-    db_obj = await WorkspaceService.get_by_id(db, normalized_id)
-    if not db_obj:
-        raise HTTPException(status_code=404, detail="Workspace not found")
+    db_obj = await _get_owned_workspace(normalized_id, user_id, db)
     
     return await WorkspaceService.save_version(db, db_obj, rationale="Manual System Snapshot")
 
 @router.post("/workspaces/{workspace_id}/architect", response_model=WorkspaceOut)
-async def run_architect_endpoint(workspace_id: str, db: AsyncSession = Depends(get_db)):
+async def run_architect_endpoint(workspace_id: str, user_id: str = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     try:
         normalized_id = workspace_id.replace('-', '')
-        db_obj = await WorkspaceService.get_by_id(db, normalized_id)
-        if not db_obj:
-            raise HTTPException(status_code=404, detail="Workspace not found")
+        db_obj = await _get_owned_workspace(normalized_id, user_id, db)
         
         if not db_obj.market_research or not db_obj.vc_analysis:
             raise HTTPException(status_code=400, detail="Market Research and VC Analysis required before Architect phase")
@@ -200,12 +193,10 @@ async def run_architect_endpoint(workspace_id: str, db: AsyncSession = Depends(g
         raise HTTPException(status_code=500, detail=f"Architect Agent failed: {str(exc)}")
 
 @router.post("/workspaces/{workspace_id}/cfo", response_model=WorkspaceOut)
-async def run_cfo_endpoint(workspace_id: str, db: AsyncSession = Depends(get_db)):
+async def run_cfo_endpoint(workspace_id: str, user_id: str = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     try:
         normalized_id = workspace_id.replace('-', '')
-        db_obj = await WorkspaceService.get_by_id(db, normalized_id)
-        if not db_obj:
-            raise HTTPException(status_code=404, detail="Workspace not found")
+        db_obj = await _get_owned_workspace(normalized_id, user_id, db)
         
         if not db_obj.market_research:
             raise HTTPException(status_code=400, detail="Market Research required before CFO phase")
@@ -237,12 +228,10 @@ async def run_cfo_endpoint(workspace_id: str, db: AsyncSession = Depends(get_db)
         raise HTTPException(status_code=500, detail=f"CFO Agent failed: {str(exc)}")
 
 @router.post("/workspaces/{workspace_id}/vc", response_model=WorkspaceOut)
-async def run_vc_endpoint(workspace_id: str, db: AsyncSession = Depends(get_db)):
+async def run_vc_endpoint(workspace_id: str, user_id: str = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     try:
         normalized_id = workspace_id.replace('-', '')
-        db_obj = await WorkspaceService.get_by_id(db, normalized_id)
-        if not db_obj:
-            raise HTTPException(status_code=404, detail="Workspace not found")
+        db_obj = await _get_owned_workspace(normalized_id, user_id, db)
         
         if not db_obj.market_research or not db_obj.financial_model:
             raise HTTPException(status_code=400, detail="Market Research and Financial Model required before VC phase")
@@ -259,12 +248,10 @@ async def run_vc_endpoint(workspace_id: str, db: AsyncSession = Depends(get_db))
         raise
 
 @router.post("/workspaces/{workspace_id}/vc-pivot", response_model=WorkspaceOut)
-async def run_vc_pivot_endpoint(workspace_id: str, db: AsyncSession = Depends(get_db)):
+async def run_vc_pivot_endpoint(workspace_id: str, user_id: str = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     try:
         normalized_id = workspace_id.replace('-', '')
-        db_obj = await WorkspaceService.get_by_id(db, normalized_id)
-        if not db_obj:
-            raise HTTPException(status_code=404, detail="Workspace not found")
+        db_obj = await _get_owned_workspace(normalized_id, user_id, db)
         
         if not db_obj.market_research or not db_obj.vc_analysis:
             raise HTTPException(status_code=400, detail="Market Research and VC Analysis required before Pivot")
@@ -280,12 +267,10 @@ async def run_vc_pivot_endpoint(workspace_id: str, db: AsyncSession = Depends(ge
         raise
 
 @router.post("/workspaces/{workspace_id}/uiux", response_model=WorkspaceOut)
-async def run_uiux_endpoint(workspace_id: str, db: AsyncSession = Depends(get_db)):
+async def run_uiux_endpoint(workspace_id: str, user_id: str = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     try:
         normalized_id = workspace_id.replace('-', '')
-        db_obj = await WorkspaceService.get_by_id(db, normalized_id)
-        if not db_obj:
-            raise HTTPException(status_code=404, detail="Workspace not found")
+        db_obj = await _get_owned_workspace(normalized_id, user_id, db)
         
         if not db_obj.product_architecture:
             raise HTTPException(status_code=400, detail="Product Architecture required before UI/UX phase")
@@ -301,12 +286,10 @@ async def run_uiux_endpoint(workspace_id: str, db: AsyncSession = Depends(get_db
         raise
 
 @router.post("/workspaces/{workspace_id}/build", response_model=WorkspaceOut)
-async def run_build_endpoint(workspace_id: str, db: AsyncSession = Depends(get_db)):
+async def run_build_endpoint(workspace_id: str, user_id: str = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     try:
         normalized_id = workspace_id.replace('-', '')
-        db_obj = await WorkspaceService.get_by_id(db, normalized_id)
-        if not db_obj:
-            raise HTTPException(status_code=404, detail="Workspace not found")
+        db_obj = await _get_owned_workspace(normalized_id, user_id, db)
         
         if not db_obj.ui_ux_design:
             raise HTTPException(status_code=400, detail="UI/UX Design required before Build phase")
@@ -322,11 +305,9 @@ async def run_build_endpoint(workspace_id: str, db: AsyncSession = Depends(get_d
         raise
 
 @router.patch("/workspaces/{workspace_id}/reset-sprint", response_model=WorkspaceOut)
-async def reset_sprint_endpoint(workspace_id: str, db: AsyncSession = Depends(get_db)):
+async def reset_sprint_endpoint(workspace_id: str, user_id: str = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     normalized_id = workspace_id.replace('-', '')
-    db_obj = await WorkspaceService.get_by_id(db, normalized_id)
-    if not db_obj:
-        raise HTTPException(status_code=404, detail="Workspace not found")
+    db_obj = await _get_owned_workspace(normalized_id, user_id, db)
     
     # Nuclear Reset Logic
     db_obj.is_idea_locked = False

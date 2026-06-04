@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/lib/hooks/useAuth";
 import { format } from "date-fns";
 import { 
     Sparkles, 
@@ -66,6 +66,7 @@ const getPhaseIcon = (phase?: string) => {
 
 export default function DashboardPage() {
     const router = useRouter();
+    const { authHeaders, signOut, user } = useAuth();
     const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [isCreating, setIsCreating] = useState(false);
@@ -78,7 +79,7 @@ export default function DashboardPage() {
         async function fetchWorkspaces() {
             try {
                 const res = await fetch(`${API_BASE}/api/v1/workspaces`, {
-                    headers: { "Accept": "application/json" }
+                    headers: { "Accept": "application/json", ...authHeaders }
                 });
                 if (!res.ok) throw new Error(`HTTP Error: ${res.status}`);
                 const data = await res.json();
@@ -102,7 +103,7 @@ export default function DashboardPage() {
         try {
             const res = await fetch(`${API_BASE}/api/v1/workspaces`, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: { "Content-Type": "application/json", ...authHeaders },
                 body: JSON.stringify({ name: "Unnamed Project", raw_idea: null, current_phase: "RESEARCH" }),
             });
             if (!res.ok) throw new Error("Failed to create workspace.");
@@ -123,6 +124,7 @@ export default function DashboardPage() {
         try {
             const res = await fetch(`${API_BASE}/api/v1/workspaces/${id}`, {
                 method: "DELETE",
+                headers: { ...authHeaders },
             });
             if (!res.ok) throw new Error("Failed to delete.");
             setWorkspaces(prev => prev.filter(w => w.id !== id));
@@ -166,8 +168,16 @@ export default function DashboardPage() {
                         Dashboard
                     </button>
                     
-                    <div className="size-8 rounded-lg bg-gradient-to-tr from-white/10 to-white/5 border border-white/10 shadow-inner overflow-hidden flex items-center justify-center">
-                        <Activity className="size-4 text-slate-500" />
+                    <button
+                        onClick={signOut}
+                        className="text-slate-500 hover:text-red-400 transition-colors text-[9px] font-black uppercase tracking-widest"
+                    >
+                        Sign Out
+                    </button>
+                    <div className="size-8 rounded-lg bg-gradient-to-tr from-primary-brand/20 to-primary-brand/5 border border-white/10 shadow-inner overflow-hidden flex items-center justify-center" title={user?.email}>
+                        <span className="text-[10px] font-black text-primary-brand uppercase">
+                            {user?.email?.charAt(0) || "?"}
+                        </span>
                     </div>
                 </div>
             </header>

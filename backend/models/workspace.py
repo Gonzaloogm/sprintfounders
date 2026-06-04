@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 from typing import Optional, List, ForwardRef  
-from sqlalchemy import String, Boolean, DateTime, Text, JSON, ForeignKey
+from sqlalchemy import String, Boolean, DateTime, Text, JSON, ForeignKey, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship, DeclarativeBase
 
 class Base(DeclarativeBase):
@@ -10,7 +10,8 @@ class Base(DeclarativeBase):
 class Workspace(Base):
     __tablename__ = "workspaces"
     
-    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=lambda: uuid.uuid4().hex)
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True, index=True)
     name: Mapped[str] = mapped_column(String(255), default="Unnamed Project")
     raw_idea: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     is_idea_locked: Mapped[bool] = mapped_column(Boolean, default=False)
@@ -63,8 +64,8 @@ class Workspace(Base):
 class ProjectEvent(Base):
     __tablename__ = "project_events"
     
-    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=lambda: uuid.uuid4().hex)
-    workspace_id: Mapped[str] = mapped_column(String(32), ForeignKey("workspaces.id"))
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    workspace_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("workspaces.id"))
     type: Mapped[str] = mapped_column(String(255))
     message: Mapped[str] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)

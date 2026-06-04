@@ -11,6 +11,7 @@ import DashboardOverview from "@/components/dashboard/DashboardOverview";
 import SummaryView from "@/components/dashboard/SummaryView";
 import { ArchivesView, Snapshot } from "@/components/dashboard/ArchivesView";
 import { useTelemetry } from "@/lib/hooks/useTelemetry";
+import { useAuth } from "@/lib/hooks/useAuth";
 import { Workspace } from "@/types/workspace";
 
 
@@ -46,6 +47,7 @@ const SettingsView = () => (
 );
 
 export default function WorkspacePage() {
+    const { authHeaders } = useAuth();
     const { logEvent } = useTelemetry();
     const sprintBoardRef = useRef<{ handleCopy: () => void; handleExport: () => void } | null>(null);
     const params = useParams();
@@ -250,7 +252,7 @@ export default function WorkspacePage() {
         try {
             const resPatch = await fetch(`http://localhost:8000/api/v1/workspaces/${id}`, {
                 method: "PATCH",
-                headers: { "Content-Type": "application/json" },
+                headers: { "Content-Type": "application/json", ...authHeaders },
                 body: JSON.stringify({
                     is_idea_locked: true,
                     is_research_validated: true,
@@ -306,7 +308,7 @@ export default function WorkspacePage() {
             // 2. Persist reset to backend via reset-sprint endpoint
             const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/reset-sprint`, {
                 method: "PATCH",
-                headers: { "Content-Type": "application/json" }
+                headers: { "Content-Type": "application/json", ...authHeaders }
             });
 
             if (res.ok) {
@@ -330,7 +332,7 @@ export default function WorkspacePage() {
         try {
             const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/reset-sprint`, {
                 method: "PATCH",
-                headers: { "Content-Type": "application/json" }
+                headers: { "Content-Type": "application/json", ...authHeaders }
             });
             if (res.ok) {
                 const updated = await res.json();
@@ -354,7 +356,7 @@ export default function WorkspacePage() {
         try {
             const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/restore`, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: { "Content-Type": "application/json", ...authHeaders },
                 body: JSON.stringify({
                     raw_idea: snapshot.raw_idea || snapshot.idea,
                     market_research: snapshot.market_research || {},
@@ -404,7 +406,7 @@ export default function WorkspacePage() {
         try {
             const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/research`, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: { "Content-Type": "application/json", ...authHeaders },
                 body: JSON.stringify({ raw_idea: idea }),
                 signal: researchAbortControllerRef.current.signal
             });
@@ -455,7 +457,7 @@ export default function WorkspacePage() {
         try {
             await fetch(`http://localhost:8000/api/v1/workspaces/${id}/phase`, {
                 method: "PUT",
-                headers: { "Content-Type": "application/json" },
+                headers: { "Content-Type": "application/json", ...authHeaders },
                 body: JSON.stringify({ current_phase: "Product Architect" })
             });
         } catch (error) {
@@ -467,7 +469,7 @@ export default function WorkspacePage() {
         try {
             const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/architect`, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: { "Content-Type": "application/json", ...authHeaders },
                 signal: architectAbortControllerRef.current.signal
             });
             if (res.ok) {
@@ -503,7 +505,7 @@ export default function WorkspacePage() {
         try {
             const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/cfo`, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: { "Content-Type": "application/json", ...authHeaders },
                 signal: cfoAbortControllerRef.current.signal
             });
             if (res.ok) {
@@ -539,7 +541,7 @@ export default function WorkspacePage() {
         try {
             const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/vc`, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: { "Content-Type": "application/json", ...authHeaders },
                 signal: vcAbortControllerRef.current.signal
             });
             if (res.ok) {
@@ -571,7 +573,7 @@ export default function WorkspacePage() {
         try {
             const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/vc-pivot`, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: { "Content-Type": "application/json", ...authHeaders },
                 signal: vcPivotAbortControllerRef.current.signal
             });
             if (res.ok) {
@@ -619,7 +621,7 @@ export default function WorkspacePage() {
         try {
             const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/build`, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: { "Content-Type": "application/json", ...authHeaders },
                 signal: buildAbortControllerRef.current.signal
             });
             if (res.ok) {
@@ -662,7 +664,7 @@ export default function WorkspacePage() {
         try {
             const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/fix`, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: { "Content-Type": "application/json", ...authHeaders },
                 signal: buildAbortControllerRef.current.signal
             });
             if (res.ok) {
@@ -701,7 +703,7 @@ export default function WorkspacePage() {
             // 2. Clear on backend
             await fetch(`http://localhost:8000/api/v1/workspaces/${id}`, {
                 method: "PATCH",
-                headers: { "Content-Type": "application/json" },
+                headers: { "Content-Type": "application/json", ...authHeaders },
                 body: JSON.stringify({ [field]: null }),
             });
 
@@ -736,7 +738,7 @@ export default function WorkspacePage() {
             // 1. Update on backend: Strictly lock previous phase and set current_phase
             const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}`, {
                 method: "PATCH",
-                headers: { "Content-Type": "application/json" },
+                headers: { "Content-Type": "application/json", ...authHeaders },
                 body: JSON.stringify({
                     [field]: true,
                     active_agent: nextAgent,
@@ -774,7 +776,7 @@ export default function WorkspacePage() {
         try {
             const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/build/iterate`, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: { "Content-Type": "application/json", ...authHeaders },
                 body: JSON.stringify({ user_prompt: prompt }),
                 signal: buildAbortControllerRef.current.signal
             });
@@ -812,7 +814,7 @@ export default function WorkspacePage() {
         try {
             const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/build/next-phase`, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: { "Content-Type": "application/json", ...authHeaders },
                 signal: buildAbortControllerRef.current.signal
             });
             const data = await res.json().catch(() => ({}));
@@ -857,7 +859,7 @@ export default function WorkspacePage() {
                     try {
                         const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}`, {
                             method: "PATCH",
-                            headers: { "Content-Type": "application/json" },
+                            headers: { "Content-Type": "application/json", ...authHeaders },
                             body: JSON.stringify({ name: newName }),
                         });
                         if (!res.ok) console.error("Failed to update workspace name");

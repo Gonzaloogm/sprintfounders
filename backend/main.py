@@ -16,10 +16,10 @@ app = FastAPI(
 # wide-open CORS for emergency recovery
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=["http://localhost:3000", "http://localhost:3001"],
     allow_credentials=True,
     allow_methods=["*"],
-    allow_headers=["*"],
+    allow_headers=["Authorization", "Content-Type", "Accept"],
 )
 
 async def auto_migrate_workspaces():
@@ -30,6 +30,7 @@ async def auto_migrate_workspaces():
             existing_columns = [c['name'] for c in inspector.get_columns("workspaces")]
 
             required_columns = {
+                "user_id": "VARCHAR(36)",
                 "is_idea_locked": "BOOLEAN DEFAULT 0",
                 "active_agent": "VARCHAR(50) DEFAULT 'Market Research'",
                 "current_phase": "VARCHAR(50) DEFAULT 'RESEARCH'",

@@ -155,6 +155,7 @@ export interface BuilderData {
 
 export interface Workspace {
   id: string;
+  user_id?: string;
   name: string;
   raw_idea: string;
   active_agent: string;

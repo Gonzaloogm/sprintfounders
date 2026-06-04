@@ -76,6 +76,7 @@ class ProjectEventOut(BaseModel):
 
 class WorkspaceOut(WorkspaceBase):
     id: str
+    user_id: Optional[str] = None
     created_at: datetime
     updated_at: datetime
     market_research: Optional[MarketResearchResult] = None

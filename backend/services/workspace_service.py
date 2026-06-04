@@ -11,19 +11,21 @@ logger = logging.getLogger("uvicorn.error")
 
 class WorkspaceService:
     @staticmethod
-    async def get_all(db: AsyncSession):
-        result = await db.execute(select(Workspace))
+    async def get_all(db: AsyncSession, user_id: str):
+        result = await db.execute(select(Workspace).where(Workspace.user_id == user_id))
         return result.scalars().all()
 
     @staticmethod
-    async def get_by_id(db: AsyncSession, workspace_id: str):
-        result = await db.execute(select(Workspace).where(Workspace.id == workspace_id))
+    async def get_by_id(db: AsyncSession, workspace_id: str, user_id: str):
+        result = await db.execute(select(Workspace).where(Workspace.id == workspace_id, Workspace.user_id == user_id))
         return result.scalar_one_or_none()
 
     @staticmethod
-    async def create(db: AsyncSession, obj_in: WorkspaceCreate):
+    async def create(db: AsyncSession, obj_in: WorkspaceCreate, user_id: str):
         try:
-            db_obj = Workspace(**obj_in.model_dump())
+            data = obj_in.model_dump()
+            data["user_id"] = user_id
+            db_obj = Workspace(**data)
             db.add(db_obj)
             await db.commit()
             await db.refresh(db_obj)
