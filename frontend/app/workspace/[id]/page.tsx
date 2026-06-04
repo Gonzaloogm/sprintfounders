@@ -242,7 +242,6 @@ export default function WorkspacePage() {
     };
 
     const handleLockState = async () => {
-        console.log("[STATE] handleLockState triggered — Atomic Lock Sequence");
         // 1. Immediate local state: user sees transition instantly
         setWorkspace((prev: Workspace | null) => {
             if (!prev) { console.error("[STATE] handleLockState: No workspace found."); return prev; }
@@ -278,7 +277,6 @@ export default function WorkspacePage() {
                     type: "Idea Locked",
                     message: "Strategic specifications frozen. Entering Phase 4: Architecture."
                 });
-                console.log("[STATE] Lock persisted atomically. is_idea_locked:", freshWorkspace.is_idea_locked);
             }
         } catch (err) {
             console.error("[STATE] Failed to persist lock to backend:", err);
@@ -286,13 +284,11 @@ export default function WorkspacePage() {
     };
 
     const handleFinalizeArchitecture = () => {
-        console.log("[STATE] handleFinalizeArchitecture triggered — Transitioning to UI/UX");
         setActiveAgentName("UI/UX");
     };
 
     const handleStrategicPivot = async () => {
         if (workspace?.is_idea_locked) { console.error("[STATE] handleStrategicPivot BLOCKED — idea is locked."); return; }
-        console.log("[STATE] handleStrategicPivot triggered — Status Reset (PATCH, not DELETE)");
         setIsWorkspaceBusy(true);
         try {
             // 1. Immediate local state: user sees reset instantly
@@ -324,7 +320,6 @@ export default function WorkspacePage() {
                     type: "Strategic Pivot Accepted",
                     message: `Protocol reset. Pivoted to new strategic direction.`
                 });
-                console.log("[STATE] Strategic Pivot (Reset) persisted.");
             }
         } catch (err) {
             console.error("[STATE] Failed to persist pivot to backend:", err);
@@ -334,7 +329,6 @@ export default function WorkspacePage() {
     };
 
     const handleGlobalPivot = async () => {
-        console.log("[STATE] handleGlobalPivot triggered — Atomic Reset Protocol");
         setIsWorkspaceBusy(true);
         try {
             const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/reset-sprint`, {
@@ -350,7 +344,6 @@ export default function WorkspacePage() {
                     type: "Global Sprint Reset",
                     message: "Full system rollback to initial Market Research state."
                 });
-                console.log("[STATE] Global Reset Protocol finalized.");
             }
         } catch (error) {
             console.error("Global Pivot failed:", error);
@@ -420,7 +413,6 @@ export default function WorkspacePage() {
             });
             if (res.ok) {
                 const data = await res.json();
-                console.log("[ARCHITECT] Data Contract Validated. Pain Score:", data.viability_scoring?.pain_score);
                 setWorkspace(data);
                 setActiveAgentName("CFO");
             } else {
