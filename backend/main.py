@@ -31,7 +31,7 @@ async def auto_migrate_workspaces():
 
             required_columns = {
                 "user_id": "VARCHAR(36)",
-                "is_idea_locked": "BOOLEAN DEFAULT 0",
+                "is_idea_locked": "BOOLEAN DEFAULT false",
                 "active_agent": "VARCHAR(50) DEFAULT 'Market Research'",
                 "current_phase": "VARCHAR(50) DEFAULT 'RESEARCH'",
                 "market_research": "JSON",
