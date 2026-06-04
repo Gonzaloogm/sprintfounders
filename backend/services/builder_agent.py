@@ -10,7 +10,6 @@ import json
 import asyncio
 from google import genai
 from e2b_code_interpreter import Sandbox
-import asyncio
 from typing import Dict, Any, Optional, List
 from core.database import supabase, db_execute
 
@@ -200,13 +199,14 @@ class SandboxOrchestrator:
         files = SandboxOrchestrator.scrub_missing_routers(files)
         
         # 1. Scan code for imports requiring specific PyPI packages
+        new_reqs = []
         for path, content in files.items():
             if not path.endswith(".py"):
                 continue
             for module_name, pypi_package in DEPENDENCY_MAP.items():
                 if f"import {module_name}" in content or f"from {module_name}" in content:
-                    if pypi_package not in reqs:
-                        reqs += f"\n{pypi_package}"
+                    if pypi_package not in reqs and pypi_package not in new_reqs:
+                        new_reqs.append(pypi_package)
         
         # 2. Analyze error logs for ModuleNotFoundError
         if error_logs:
@@ -215,11 +215,13 @@ class SandboxOrchestrator:
             if match:
                 missing_module = match.group(1)
                 pypi_package = DEPENDENCY_MAP.get(missing_module)
-                if pypi_package and pypi_package not in reqs:
+                if pypi_package and pypi_package not in reqs and pypi_package not in new_reqs:
                     print(f"[Orchestrator] Fixing missing dependency: {missing_module} -> {pypi_package}")
-                    reqs += f"\n{pypi_package}"
+                    new_reqs.append(pypi_package)
 
         # 3. Clean up requirements.txt
+        if new_reqs:
+            reqs += "\n" + "\n".join(new_reqs)
         files[req_file] = reqs.strip()
         return files
 
@@ -787,10 +789,13 @@ class BuilderAgent:
             current_files = {"main.py": current_files}
 
         existing_files_summary = "\n".join(f"- {path}" for path in current_files.keys())
-        existing_files_content = ""
+
+        efc_parts = []
+        important_files = ("requirements.txt", "app/database.py", "main.py", "app/models.py", "app/schemas.py", "app/static/js/app.js", "app/templates/index.html")
         for name, content in current_files.items():
-            if name in ("requirements.txt", "app/database.py", "main.py", "app/models.py", "app/schemas.py", "app/static/js/app.js", "app/templates/index.html"):
-                existing_files_content += f"\n--- {name} ---\n{content}\n"
+            if name in important_files:
+                efc_parts.append(f"\n--- {name} ---\n{content}\n")
+        existing_files_content = "".join(efc_parts)
 
         error_context = ""
         if last_error_log:
@@ -804,17 +809,18 @@ class BuilderAgent:
         design_context = ""
         if ui_ux_design:
             design_system = ui_ux_design.get('design_system', {})
-            design_context = (
-                f"===== UI/UX DESIGN SYSTEM (CRITICAL) =====\n"
-                f"Apply these styling rules strictly using Tailwind CSS utility classes:\n"
-                f"- Primary Color: {design_system.get('colors', {}).get('primary', 'slate-900')}\n"
-                f"- Secondary Color: {design_system.get('colors', {}).get('secondary', 'slate-700')}\n"
-                f"- Accent Color: {design_system.get('colors', {}).get('accent', 'indigo-600')}\n"
-                f"- Background Color: {design_system.get('colors', {}).get('background', 'slate-50')}\n"
+            design_parts = [
+                "===== UI/UX DESIGN SYSTEM (CRITICAL) =====\n",
+                "Apply these styling rules strictly using Tailwind CSS utility classes:\n",
+                f"- Primary Color: {design_system.get('colors', {}).get('primary', 'slate-900')}\n",
+                f"- Secondary Color: {design_system.get('colors', {}).get('secondary', 'slate-700')}\n",
+                f"- Accent Color: {design_system.get('colors', {}).get('accent', 'indigo-600')}\n",
+                f"- Background Color: {design_system.get('colors', {}).get('background', 'slate-50')}\n",
                 f"- Typography Font: {design_system.get('typography', {}).get('fontFamily', 'Inter')}\n\n"
-            )
+            ]
             for comp in design_system.get('components', []):
-                design_context += f"Component '{comp.get('name')}': {comp.get('rules')}\n"
+                design_parts.append(f"Component '{comp.get('name')}': {comp.get('rules')}\n")
+            design_context = "".join(design_parts)
 
         phased_prompt = (
             f"You are the Backend & Frontend Lead executing {phase_name} of the MVP Roadmap.\n"
