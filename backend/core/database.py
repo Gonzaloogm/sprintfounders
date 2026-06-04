@@ -25,7 +25,15 @@ def create_resilient_engine():
 
     try:
         # We create the engine. Note: create_async_engine doesn't connect yet.
-        return create_async_engine(primary_url, echo=True)
+        return create_async_engine(
+            primary_url,
+            echo=False,
+            future=True,
+            pool_pre_ping=True,  # Check connection liveness before checking out
+            pool_size=10,        # Base number of connections
+            max_overflow=20,     # Max extra connections during spikes
+            pool_recycle=1800,   # Recycle connections every 30 mins
+        )
     except Exception as e:
         logger.error(f"DATABASE: Critical failure during engine creation: {e}")
         return create_async_engine(fallback_url, echo=True, connect_args={"check_same_thread": False})
