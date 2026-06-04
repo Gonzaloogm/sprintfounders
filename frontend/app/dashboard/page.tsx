@@ -4,15 +4,15 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/hooks/useAuth";
 import { format } from "date-fns";
-import { 
-    Sparkles, 
-    Loader2, 
-    ArrowRight, 
-    Trash2, 
-    Layers, 
-    Rocket, 
-    CheckCircle2, 
-    Clock, 
+import {
+    Sparkles,
+    Loader2,
+    ArrowRight,
+    Trash2,
+    Layers,
+    Rocket,
+    CheckCircle2,
+    Clock,
     LayoutDashboard,
     Plus,
     Search,
@@ -26,10 +26,10 @@ import {
     AlertCircle,
     Activity
 } from "lucide-react";
-import ObsidianCard, { 
-    ObsidianCardHeader, 
-    ObsidianCardContent, 
-    ObsidianCardFooter 
+import ObsidianCard, {
+    ObsidianCardHeader,
+    ObsidianCardContent,
+    ObsidianCardFooter
 } from "@/components/ui/ObsidianCard";
 import ObsidianButton from "@/components/ui/ObsidianButton";
 
@@ -76,6 +76,8 @@ export default function DashboardPage() {
     const API_BASE = "http://localhost:8000";
 
     useEffect(() => {
+        if (!authHeaders?.Authorization) return;
+
         async function fetchWorkspaces() {
             try {
                 const res = await fetch(`${API_BASE}/api/v1/workspaces`, {
@@ -89,13 +91,12 @@ export default function DashboardPage() {
                 const message = err instanceof Error ? err.message : "Failed to load workspaces via Sovereign Uplink.";
                 console.error("Error fetching workspaces:", err);
                 setError(message);
-                // Try to recover from previous supabase state if needed (optional)
             } finally {
                 setIsLoading(false);
             }
         }
         fetchWorkspaces();
-    }, []);
+    }, [authHeaders]);
 
     const handleCreateSprint = async () => {
         setIsCreating(true);
@@ -158,16 +159,16 @@ export default function DashboardPage() {
 
                 <div className="flex items-center gap-6">
                     {/* Status Indicator */}
-                <div className="flex items-center gap-6">
-                </div>
+                    <div className="flex items-center gap-6">
+                    </div>
 
                     <div className="h-4 w-px bg-white/10" />
-                    
+
                     <button onClick={() => router.push('/dashboard')} className="text-white hover:text-primary-brand transition-colors flex items-center gap-2 text-[10px] font-black tracking-widest uppercase">
                         <LayoutDashboard className="size-3.5" />
                         Dashboard
                     </button>
-                    
+
                     <button
                         onClick={signOut}
                         className="text-slate-500 hover:text-red-400 transition-colors text-[9px] font-black uppercase tracking-widest"
@@ -191,8 +192,8 @@ export default function DashboardPage() {
                         </p>
                     </div>
 
-                    <ObsidianButton 
-                        onClick={handleCreateSprint} 
+                    <ObsidianButton
+                        onClick={handleCreateSprint}
                         disabled={isCreating}
                         size="lg"
                         className="flex items-center gap-3 px-6 h-12 rounded-xl group"
@@ -215,15 +216,15 @@ export default function DashboardPage() {
                 ) : workspaces.length === 0 ? (
                     <div className="flex-1 flex flex-col items-center justify-center py-40 rounded-[40px] border border-white/5 bg-white/[0.01] backdrop-blur-sm">
                         <div className="size-24 bg-white/[0.02] rounded-3xl flex items-center justify-center mb-8 border border-white/5 shadow-2xl relative overflow-hidden group">
-                           <div className="absolute inset-0 bg-primary-brand/5 opacity-0 group-hover:opacity-100 transition-opacity" />
-                           <Layers className="size-10 text-slate-700 relative z-10" />
+                            <div className="absolute inset-0 bg-primary-brand/5 opacity-0 group-hover:opacity-100 transition-opacity" />
+                            <Layers className="size-10 text-slate-700 relative z-10" />
                         </div>
                         <h3 className="text-3xl font-black text-white mb-2 uppercase tracking-tighter">Void Detected</h3>
                         <p className="text-slate-500 text-center max-w-md mb-12 text-sm font-bold opacity-60 tracking-tight leading-relaxed">
                             No active ventures found in the decentralized ledger. Initiate a new sprint to manifest your vision.
                         </p>
                         <ObsidianButton onClick={handleCreateSprint} disabled={isCreating} variant="primary" className="px-10 h-14">
-                           <span className="text-xs font-black uppercase tracking-widest">{isCreating ? "Initializing..." : "Initiate Founder Protocol"}</span>
+                            <span className="text-xs font-black uppercase tracking-widest">{isCreating ? "Initializing..." : "Initiate Founder Protocol"}</span>
                         </ObsidianButton>
                     </div>
                 ) : (
@@ -236,20 +237,19 @@ export default function DashboardPage() {
                             >
                                 {/* Refined Glass Glow */}
                                 <div className="absolute -top-24 -right-24 size-48 bg-primary-brand/10 blur-[80px] rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-1000" />
-                                
+
                                 <ObsidianCardHeader className="p-8 pb-4 relative z-10">
                                     <div className="flex justify-between items-start mb-6">
                                         <div className="size-11 rounded-2xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-center text-primary-brand group-hover:scale-110 group-hover:bg-primary-brand/10 group-hover:border-primary-brand/40 transition-all duration-500 shadow-xl">
                                             {getPhaseIcon(ws.current_phase)}
                                         </div>
-                                        
-                                        <div className={`px-3 py-1 rounded-lg border text-[9px] font-black uppercase tracking-widest shadow-2xl backdrop-blur-md ${
-                                            ws.current_phase === 'Visualizer' 
-                                                ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' 
-                                                : ws.current_phase === 'Builder'
+
+                                        <div className={`px-3 py-1 rounded-lg border text-[9px] font-black uppercase tracking-widest shadow-2xl backdrop-blur-md ${ws.current_phase === 'Visualizer'
+                                            ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                                            : ws.current_phase === 'Builder'
                                                 ? 'bg-blue-500/10 text-blue-400 border-blue-500/20'
                                                 : 'bg-primary-brand/10 text-primary-brand border-primary-brand/20'
-                                        }`}>
+                                            }`}>
                                             {ws.current_phase || 'Ideation'}
                                         </div>
                                     </div>
@@ -274,7 +274,7 @@ export default function DashboardPage() {
                                     <div className="space-y-6">
                                         <div className="space-y-2">
                                             <div className="h-1.5 w-full bg-white/[0.03] rounded-full overflow-hidden border border-white/[0.02]">
-                                                <div 
+                                                <div
                                                     className="h-full bg-gradient-to-r from-primary-brand to-primary-brand/60 shadow-[0_0_20px_rgba(99,102,241,0.4)] transition-all duration-1000 ease-out rounded-full"
                                                     style={{ width: `${getProgress(ws.current_phase)}%` }}
                                                 />

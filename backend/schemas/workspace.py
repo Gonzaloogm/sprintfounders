@@ -1,6 +1,7 @@
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict, field_validator
 from datetime import datetime
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any, Union
+from uuid import UUID
 from .agent_results import (
     MarketResearchResult,
     FinancialModelResult,
@@ -11,7 +12,13 @@ from .agent_results import (
 
 class WorkspaceBase(BaseModel):
     name: str = Field(default="Unnamed Project", max_length=255)
-    raw_idea: Optional[str] = Field(default=None)
+    raw_idea: str = Field(default="")
+    
+    @field_validator('raw_idea', mode='before')
+    @classmethod
+    def coerce_null_raw_idea(cls, v):
+        return "" if v is None else v
+
     active_agent: str = "Market Research"
     current_phase: str = "RESEARCH"
     is_idea_locked: bool = False
@@ -31,11 +38,11 @@ class WorkspaceUpdate(BaseModel):
     is_idea_locked: Optional[bool] = None
     active_agent: Optional[str] = None
     current_phase: Optional[str] = None
-    market_research: Optional[MarketResearchResult] = None
-    financial_model: Optional[FinancialModelResult] = None
-    vc_analysis: Optional[VCAnalysisResult] = None
-    product_architecture: Optional[ProductArchitectureResult] = None
-    ui_ux_design: Optional[DesignSystemResult] = None
+    market_research: Optional[Dict[str, Any]] = None
+    financial_model: Optional[Dict[str, Any]] = None
+    vc_analysis: Optional[Dict[str, Any]] = None
+    product_architecture: Optional[Dict[str, Any]] = None
+    ui_ux_design: Optional[Dict[str, Any]] = None
     builder_data: Optional[Dict[str, Any]] = None
     
     is_research_validated: Optional[bool] = None
@@ -75,15 +82,15 @@ class ProjectEventOut(BaseModel):
     model_config = {"from_attributes": True}
 
 class WorkspaceOut(WorkspaceBase):
-    id: str
+    id: Union[str, UUID]
     user_id: Optional[str] = None
     created_at: datetime
     updated_at: datetime
-    market_research: Optional[MarketResearchResult] = None
-    financial_model: Optional[FinancialModelResult] = None
-    vc_analysis: Optional[VCAnalysisResult] = None
-    product_architecture: Optional[ProductArchitectureResult] = None
-    ui_ux_design: Optional[DesignSystemResult] = None
+    market_research: Optional[Dict[str, Any]] = None
+    financial_model: Optional[Dict[str, Any]] = None
+    vc_analysis: Optional[Dict[str, Any]] = None
+    product_architecture: Optional[Dict[str, Any]] = None
+    ui_ux_design: Optional[Dict[str, Any]] = None
     builder_data: Optional[Dict[str, Any]] = None
     idea_history: list = []
     

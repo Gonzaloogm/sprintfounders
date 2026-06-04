@@ -40,7 +40,8 @@ async def auto_migrate_workspaces():
                 "product_architecture": "JSON",
                 "ui_ux_design": "JSON",
                 "builder_data": "JSON",
-                "idea_history": "JSON"
+                "idea_history": "JSON",
+                "updated_at": "TIMESTAMP"
             }
 
             missing_cols = [

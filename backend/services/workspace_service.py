@@ -26,6 +26,16 @@ class WorkspaceService:
             data = obj_in.model_dump()
             data["user_id"] = user_id
             db_obj = Workspace(**data)
+            
+            # Explicitly initialize JSON columns as empty dictionaries if missing
+            json_fields = [
+                "market_research", "financial_model", "vc_analysis", 
+                "product_architecture", "ui_ux_design", "builder_data"
+            ]
+            for field in json_fields:
+                if getattr(db_obj, field) is None:
+                    setattr(db_obj, field, {})
+                    
             db.add(db_obj)
             await db.commit()
             await db.refresh(db_obj)
