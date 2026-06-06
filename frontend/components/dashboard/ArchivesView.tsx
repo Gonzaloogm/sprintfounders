@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Archive, Terminal, Activity, History, Sparkles, User, BarChart3, Layers, Landmark, Gavel } from "lucide-react";
+import { Archive, Terminal, Activity, History, Sparkles, User, BarChart3, Layers, Landmark, Gavel, Save } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import ReactMarkdown from "react-markdown";
@@ -81,7 +81,7 @@ export const ArchivesView = ({
     const fetchVersions = React.useCallback(async () => {
         setIsLoading(true);
         try {
-            const API_BASE = "http://localhost:8000";
+            const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
             const res = await fetch(`${API_BASE}/api/v1/workspaces/${workspaceId}/versions`);
             if (res.ok) {
                 const data = await res.json();
@@ -97,7 +97,7 @@ export const ArchivesView = ({
     const fetchEvents = React.useCallback(async () => {
         setIsLoading(true);
         try {
-            const API_BASE = "http://localhost:8000";
+            const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
             const res = await fetch(`${API_BASE}/api/v1/workspaces/${workspaceId}/events`);
             if (res.ok) {
                 const data = await res.json();
@@ -109,6 +109,36 @@ export const ArchivesView = ({
             setIsLoading(false);
         }
     }, [workspaceId]);
+
+    const handleManualSave = async () => {
+        setIsLoading(true);
+        try {
+            const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+            await fetch(`${API_BASE}/api/v1/workspaces/${workspaceId}/save-version`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+            });
+            await fetchVersions();
+        } catch (error) {
+            console.error("Error saving version:", error);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const handleRestoreVersion = async (snapshot: Snapshot) => {
+        const confirmed = window.confirm(
+            `Restore to ${snapshot.version_label || 'this version'}?\n\n` +
+            `Your current state will be auto-saved before restoring.\n` +
+            `The Builder output will need to be regenerated after restore.`
+        );
+        if (!confirmed) return;
+        
+        const snapshotToRestore = { ...snapshot };
+        delete snapshotToRestore.builder_data;
+        
+        onRestoreVersion(snapshotToRestore);
+    };
 
     React.useEffect(() => {
         if (activeTab === 'versions') fetchVersions();
@@ -130,10 +160,25 @@ export const ArchivesView = ({
             <div className="w-[320px] border-r border-white/5 flex flex-col bg-[#050505] shrink-0">
                 <div className="p-6 border-b border-white/5">
                     <div className="flex items-center justify-between mb-4">
-                        <h2 className="text-white text-xs font-black tracking-[0.2em] uppercase font-data flex items-center gap-2">
-                            <History className="size-3.5 text-primary-brand" />
-                            {activeTab === 'versions' ? 'Version Control' : 'Pulse Registry'}
-                        </h2>
+                        <div className="flex items-center gap-4">
+                            <h2 className="text-white text-xs font-black tracking-[0.2em] uppercase font-data flex items-center gap-2">
+                                <History className="size-3.5 text-primary-brand" />
+                                {activeTab === 'versions' ? 'Version Control' : 'Pulse Registry'}
+                            </h2>
+                            {activeTab === 'versions' && (
+                                <button
+                                    onClick={handleManualSave}
+                                    disabled={isBusy || isLoading}
+                                    className="flex items-center gap-2 px-3 py-1.5 text-[10px] 
+                                               border border-white/10 text-white/60 hover:bg-white/5
+                                               hover:text-white hover:border-white/20 
+                                               rounded-lg transition-colors font-mono uppercase tracking-widest disabled:opacity-50"
+                                >
+                                    <Save className="size-3" />
+                                    SAVE
+                                </button>
+                            )}
+                        </div>
                         {isBusy && (
                             <div className="flex items-center gap-2">
                                 <span className="text-[7px] text-primary-brand font-black uppercase tracking-[0.2em]">Processing</span>
@@ -191,28 +236,58 @@ export const ArchivesView = ({
                                             )}
                                         >
                                             {isActive && <div className="absolute left-0 top-0 bottom-0 w-1 bg-primary-brand" />}
-                                            <div className="flex items-center justify-between mb-3">
-                                                <div className="flex items-center gap-2">
-                                                    <span className={cn(
-                                                        "text-[10px] font-black uppercase tracking-[0.2em] font-data",
-                                                        isActive ? "text-primary-brand" : "text-white/40"
-                                                    )}>
-                                                        v{(ideaHistory.length - idx).toString().padStart(2, '0')}
-                                                    </span>
-                                                    {(entry.author as string)?.includes('AI') && (
-                                                        <Sparkles className="size-2.5 text-purple-400 opacity-50" />
-                                                    )}
-                                                </div>
-                                                <span className="text-[8px] font-bold text-white/20 uppercase tracking-widest font-data">
-                                                    {date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                            <div className="flex flex-col gap-1">
+                                              <div className="flex items-center justify-between">
+                                                <span className="text-white font-mono text-sm font-bold">
+                                                  {entry.version_label || `v${(ideaHistory.length - idx).toString().padStart(2, '0')}.0`}
                                                 </span>
-                                            </div>
-                                            <p className={cn(
-                                                "text-[11px] line-clamp-2 leading-relaxed font-medium uppercase tracking-tight",
+                                                <span className="text-slate-500 text-[10px]">
+                                                  {new Date(entry.timestamp as string).toLocaleDateString('en-US', {
+                                                    month: 'short', day: 'numeric', year: 'numeric',
+                                                    hour: '2-digit', minute: '2-digit'
+                                                  })}
+                                                </span>
+                                              </div>
+                                              
+                                              <span className="text-slate-400 text-xs">
+                                                Triggered by: {entry.triggered_by || entry.author || 'Manual save'}
+                                              </span>
+                                              
+                                              {/* Phase badges */}
+                                              <div className="flex flex-wrap gap-1 mt-1">
+                                                {(entry.phases_completed || []).map((phase: string) => (
+                                                  <span key={phase} 
+                                                        className="text-[9px] px-2 py-0.5 rounded-full 
+                                                                   bg-emerald-500/10 text-emerald-400 
+                                                                   border border-emerald-500/20">
+                                                    {phase}
+                                                  </span>
+                                                ))}
+                                              </div>
+                                              
+                                              {/* Scores */}
+                                              {(entry.viability_score || entry.vc_score) && (
+                                                <div className="flex gap-3 mt-1">
+                                                  {entry.viability_score && (
+                                                    <span className="text-[10px] text-blue-400 font-bold">
+                                                      Viability: {entry.viability_score}/100
+                                                    </span>
+                                                  )}
+                                                  {entry.vc_score && (
+                                                    <span className="text-[10px] text-purple-400 font-bold">
+                                                      VC: {entry.vc_score}/100
+                                                    </span>
+                                                  )}
+                                                </div>
+                                              )}
+                                              
+                                              <p className={cn(
+                                                "text-[11px] line-clamp-2 leading-relaxed font-medium uppercase tracking-tight mt-2",
                                                 isActive ? "text-white" : "text-white/60"
-                                            )}>
+                                              )}>
                                                 {getSafeString(entry.raw_idea || entry.idea || entry.rationale)}
-                                            </p>
+                                              </p>
+                                            </div>
                                         </button>
                                     );
                                 })
@@ -284,7 +359,7 @@ export const ArchivesView = ({
                             </div>
                             {selectedIdx !== 0 && (
                                 <button
-                                    onClick={() => onRestoreVersion(currentEntry)}
+                                    onClick={() => handleRestoreVersion(currentEntry)}
                                     className="px-8 py-4 bg-white/5 border border-white/10 text-white/80 hover:bg-white/10 hover:text-white text-[10px] font-black uppercase tracking-[0.3em] rounded-xl shadow-none transition-all active:scale-95 flex items-center gap-3"
                                 >
                                     Rollback Protocol

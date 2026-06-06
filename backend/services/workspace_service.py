@@ -75,17 +75,40 @@ class WorkspaceService:
 
     @staticmethod
     async def save_version(db: AsyncSession, db_obj: Workspace, rationale: str = "Manual Snapshot"):
+        history = list(db_obj.idea_history or [])
+        builder_raw = db_obj.builder_data or {}
+        
         history_entry = {
             "timestamp": datetime.utcnow().isoformat(),
+            "version_label": f"v{len(history) + 1}.0",
+            "triggered_by": "User/System",
+            "author": "System Snapshot",
+            "rationale": rationale,
+            "viability_score": db_obj.market_research.get("viability_score") if db_obj.market_research else None,
+            "vc_score": db_obj.vc_analysis.get("vc_score") if db_obj.vc_analysis else None,
+            "phases_completed": [
+                phase for phase, field in {
+                    "Market Research": "market_research",
+                    "CFO": "financial_model", 
+                    "VC Simulator": "vc_analysis",
+                    "Architect": "product_architecture",
+                    "UI/UX": "ui_ux_design",
+                }.items() if getattr(db_obj, field, None)
+            ],
             "raw_idea": db_obj.raw_idea,
             "market_research": db_obj.market_research,
             "financial_model": db_obj.financial_model,
             "vc_analysis": db_obj.vc_analysis,
             "product_architecture": db_obj.product_architecture,
-            "rationale": rationale
+            "ui_ux_design": db_obj.ui_ux_design,
+            "builder_data": {
+                "status": builder_raw.get("status"),
+                "generated_at": builder_raw.get("generated_at"),
+                "execution_logs": builder_raw.get("execution_logs"),
+                "file_count": len(builder_raw.get("files", {})),
+            } if builder_raw else None
         }
         
-        history = list(db_obj.idea_history or [])
         history.append(history_entry)
         db_obj.idea_history = history
         await db.commit()

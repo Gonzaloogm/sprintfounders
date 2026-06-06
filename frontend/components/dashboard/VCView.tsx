@@ -260,14 +260,22 @@ export default function VCView({
                                     <h4 className="text-[10px] font-bold uppercase tracking-widest text-cyan-500/70">Trigger Conditions</h4>
                                     <p className="text-[11px] font-mono text-cyan-400/90">{exit.trigger_conditions}</p>
                                 </div>
-                                <div className="space-y-2 md:col-span-1 bg-[#030303] border border-zinc-800 p-3 rounded-lg">
-                                    <div className="flex justify-between items-center">
-                                        <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest">Valuation</span>
-                                        <span className="text-xs font-mono font-bold text-white">{exit.valuation_multiple}</span>
+                                <div className="space-y-3 md:col-span-1 bg-[#030303] border border-zinc-800 p-3 rounded-lg max-w-full break-words">
+                                    <div>
+                                        <p className="text-[10px] text-slate-500 uppercase tracking-widest mb-1">
+                                            VALUATION MULTIPLE
+                                        </p>
+                                        <p className="text-white text-sm font-mono">
+                                            {exit?.valuation_multiple ? (typeof exit.valuation_multiple === 'string' ? exit.valuation_multiple : JSON.stringify(exit.valuation_multiple)) : 'N/A'}
+                                        </p>
                                     </div>
-                                    <div className="flex justify-between items-center">
-                                        <span className="text-[9px] font-bold text-emerald-500/70 uppercase tracking-widest">VC Return</span>
-                                        <span className="text-xs font-mono font-bold text-emerald-400">{exit.vc_return_math}</span>
+                                    <div>
+                                        <p className="text-[10px] text-slate-500 uppercase tracking-widest mb-1">
+                                            VC RETURN MATH
+                                        </p>
+                                        <p className="text-xs text-emerald-400 font-mono leading-relaxed">
+                                            {exit?.vc_return_math ? (typeof exit.vc_return_math === 'string' ? exit.vc_return_math : JSON.stringify(exit.vc_return_math)) : 'N/A'}
+                                        </p>
                                     </div>
                                 </div>
                             </div>
@@ -301,6 +309,18 @@ export default function VCView({
                     </div>
                 )}
             </div>
+
+            {vcAnalysis && (
+                <div className="mt-8 pt-6 border-t border-white/5 flex justify-end">
+                  <button
+                    onClick={() => onSelectAgent?.("Architect")}
+                    className="flex items-center gap-3 px-8 py-3 bg-primary-brand text-white text-xs font-black uppercase tracking-widest rounded-xl hover:opacity-90 transition-opacity"
+                  >
+                    PROCEED TO ARCHITECT
+                    <span>→</span>
+                  </button>
+                </div>
+            )}
 
             {/* Pivot Confirmation Modal */}
             {!isIdeaLocked && showPivotModal && (

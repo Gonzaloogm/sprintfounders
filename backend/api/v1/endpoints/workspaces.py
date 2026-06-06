@@ -139,9 +139,25 @@ async def push_milestone_snapshot(workspace_id: str, author_label: str):
         if isinstance(uiux_data, dict) and not uiux_data:
             uiux_data = None
 
+        builder_raw = workspace.get("builder_data") or {}
+        
         snapshot = {
             "timestamp": datetime.datetime.utcnow().isoformat() + "Z",
+            "version_label": f"v{len(idea_history) + 1}.0",
+            "triggered_by": author_label,
             "author": full_label,
+            "rationale": f"Snapshot generated for {author_label}",
+            "viability_score": workspace.get("market_research", {}).get("viability_score") if workspace.get("market_research") else None,
+            "vc_score": workspace.get("vc_analysis", {}).get("vc_score") if workspace.get("vc_analysis") else None,
+            "phases_completed": [
+                phase for phase, field in {
+                    "Market Research": "market_research",
+                    "CFO": "financial_model", 
+                    "VC Simulator": "vc_analysis",
+                    "Architect": "product_architecture",
+                    "UI/UX": "ui_ux_design",
+                }.items() if workspace.get(field)
+            ],
             "raw_idea": workspace.get("raw_idea", ""),
             "total_viability_score": workspace.get("market_research", {}).get("viability_score"),
             "market_research": copy.deepcopy(workspace.get("market_research", {})),
@@ -149,7 +165,12 @@ async def push_milestone_snapshot(workspace_id: str, author_label: str):
             "ui_ux_design": copy.deepcopy(uiux_data),
             "financial_model": copy.deepcopy(workspace.get("financial_model")),
             "vc_analysis": copy.deepcopy(workspace.get("vc_analysis")),
-            "builder_data": copy.deepcopy(workspace.get("builder_data"))
+            "builder_data": {
+                "status": builder_raw.get("status"),
+                "generated_at": builder_raw.get("generated_at"),
+                "execution_logs": builder_raw.get("execution_logs"),
+                "file_count": len(builder_raw.get("files", {})),
+            } if builder_raw else None
         }
 
         idea_history.append(snapshot)
@@ -346,6 +367,7 @@ async def run_architect(
         market_research = workspace.get("market_research", {})
 
         # Build Version Control: Snapshot current code/architecture if it exists
+        builder_data = workspace.get("builder_data") or {}
         if builder_data and builder_data.get("generated_code"):
             snapshot = {
                 "timestamp": datetime.datetime.now().isoformat(),
@@ -1694,10 +1716,53 @@ async def restore_workspace_version(
         workspace_data = db_fetch.data[0]
         idea_history = workspace_data.get("idea_history", [])
 
+        # Save current state before overwriting (self-preservation)
+        current_snapshot = {
+            "timestamp": datetime.datetime.utcnow().isoformat() + "Z",
+            "version_label": f"v{len(idea_history) + 1}.0",
+            "triggered_by": "system_auto_before_restore",
+            "author": "system_auto_before_restore",
+            "rationale": "Auto-saved before restore operation",
+            "viability_score": workspace_data.get("market_research", {}).get("viability_score") if workspace_data.get("market_research") else None,
+            "vc_score": workspace_data.get("vc_analysis", {}).get("vc_score") if workspace_data.get("vc_analysis") else None,
+            "phases_completed": [
+                phase for phase, field in {
+                    "Market Research": "market_research",
+                    "CFO": "financial_model", 
+                    "VC Simulator": "vc_analysis",
+                    "Architect": "product_architecture",
+                    "UI/UX": "ui_ux_design",
+                }.items() if workspace_data.get(field)
+            ],
+            "raw_idea": workspace_data.get("raw_idea"),
+            "total_viability_score": workspace_data.get("market_research", {}).get("viability_score") if workspace_data.get("market_research") else None,
+            "market_research": copy.deepcopy(workspace_data.get("market_research")),
+            "financial_model": copy.deepcopy(workspace_data.get("financial_model")),
+            "vc_analysis": copy.deepcopy(workspace_data.get("vc_analysis")),
+            "product_architecture": copy.deepcopy(workspace_data.get("product_architecture")),
+            "ui_ux_design": copy.deepcopy(workspace_data.get("ui_ux_design")),
+            "builder_data": None,  # Never store builder code in history
+        }
+        idea_history.append(current_snapshot)
+
         # Create the new immutable restored snapshot entry
         restored_entry = {
             "timestamp": datetime.datetime.utcnow().isoformat() + "Z",
+            "version_label": f"v{len(idea_history) + 1}.0",
+            "triggered_by": "System Restore",
             "author": "🔄 Restored Version",
+            "rationale": "Restored to previous version",
+            "viability_score": body.market_research.get("viability_score") if body.market_research else None,
+            "vc_score": body.vc_analysis.get("vc_score") if body.vc_analysis else None,
+            "phases_completed": [
+                phase for phase, field, payload_data in [
+                    ("Market Research", "market_research", body.market_research),
+                    ("CFO", "financial_model", body.financial_model), 
+                    ("VC Simulator", "vc_analysis", body.vc_analysis),
+                    ("Architect", "product_architecture", body.product_architecture),
+                    ("UI/UX", "ui_ux_design", body.ui_ux_design)
+                ] if payload_data
+            ],
             "raw_idea": body.raw_idea,
             "total_viability_score": body.total_viability_score,
             "market_research": copy.deepcopy(body.market_research),
@@ -1705,9 +1770,40 @@ async def restore_workspace_version(
             "ui_ux_design": copy.deepcopy(body.ui_ux_design),
             "financial_model": copy.deepcopy(body.financial_model),
             "vc_analysis": copy.deepcopy(body.vc_analysis),
-            "builder_data": copy.deepcopy(body.builder_data)
+            "builder_data": None # Excluded
         }
         idea_history.append(restored_entry)
+
+        # Reset phase gates to match restored state
+        current_phase = "Market Research"
+        active_agent = "Market Research"
+        is_research_validated = False
+        is_cfo_validated = False
+        is_vc_validated = False
+        is_architect_validated = False
+        is_uiux_validated = False
+        
+        # Then intelligently re-validate based on what data exists
+        if body.market_research:
+            is_research_validated = True
+            current_phase = "CFO"
+            active_agent = "CFO"
+        if body.financial_model:
+            is_cfo_validated = True
+            current_phase = "VC Simulator"
+            active_agent = "VC Simulator"
+        if body.vc_analysis:
+            is_vc_validated = True
+            current_phase = "Architect"
+            active_agent = "Architect"
+        if body.product_architecture:
+            is_architect_validated = True
+            current_phase = "UI/UX"
+            active_agent = "UI/UX"
+        if body.ui_ux_design:
+            is_uiux_validated = True
+            current_phase = "Builder"
+            active_agent = "Builder"
 
         # Update the database
         await db_execute(
@@ -1719,8 +1815,16 @@ async def restore_workspace_version(
                 "financial_model": body.financial_model,
                 "vc_analysis": body.vc_analysis,
                 "ui_ux_design": body.ui_ux_design,
-                "builder_data": body.builder_data,
-                "idea_history": idea_history
+                "builder_data": None,
+                "idea_history": idea_history,
+                "current_phase": current_phase,
+                "active_agent": active_agent,
+                "is_idea_locked": False,
+                "is_research_validated": is_research_validated,
+                "is_cfo_validated": is_cfo_validated,
+                "is_vc_validated": is_vc_validated,
+                "is_architect_validated": is_architect_validated,
+                "is_uiux_validated": is_uiux_validated
             })
             .eq("id", workspace_id)
             .execute()

@@ -282,6 +282,18 @@ export default function UIUXMasterView({ uiUXDesign, productArchitecture, isUIUX
                     </div>
                 </div>
             )}
+
+            {uiUXDesign && (
+                <div className="mt-8 pt-6 border-t border-white/5 flex justify-end">
+                  <button
+                    onClick={() => onSelectAgent?.("Builder")}
+                    className="flex items-center gap-3 px-8 py-3 bg-primary-brand text-white text-xs font-black uppercase tracking-widest rounded-xl hover:opacity-90 transition-opacity"
+                  >
+                    PROCEED TO BUILDER
+                    <span>→</span>
+                  </button>
+                </div>
+            )}
         </div>
     );
 }

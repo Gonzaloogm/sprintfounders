@@ -47,8 +47,7 @@ const PHASES = [
     "VC Analysis",
     "Architect",
     "UI/UX",
-    "Builder",
-    "Visualizer"
+    "Builder"
 ];
 
 const getPhaseIcon = (phase?: string) => {
@@ -59,7 +58,6 @@ const getPhaseIcon = (phase?: string) => {
         case "Architect": return <Compass className="size-4" />;
         case "UI/UX": return <Palette className="size-4" />;
         case "Builder": return <Cpu className="size-4" />;
-        case "Visualizer": return <Eye className="size-4" />;
         default: return <Sparkles className="size-4" />;
     }
 };
@@ -140,7 +138,7 @@ export default function DashboardPage() {
     const getProgress = (phase?: string) => {
         if (!phase) return 10;
         const p = phase.toLowerCase();
-        if (p.includes("builder") || p.includes("visualizer") || p.includes("ui/ux") || p.includes("architect") || p.includes("phase 4")) return 100;
+        if (p.includes("builder") || p.includes("ui/ux") || p.includes("architect") || p.includes("phase 4")) return 100;
         if (p.includes("vc") || p.includes("phase 3")) return 75;
         if (p.includes("cfo") || p.includes("financial") || p.includes("phase 2")) return 50;
         if (p.includes("research") || p.includes("market") || p.includes("phase 1")) return 25;
@@ -272,9 +270,7 @@ export default function DashboardPage() {
                                                     </div>
                                                 );
                                             })()}
-                                            <div className={`px-3 py-1 rounded-lg border text-[9px] font-black uppercase tracking-widest shadow-2xl backdrop-blur-md ${ws.current_phase === 'Visualizer'
-                                                ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                                                : ws.current_phase === 'Builder'
+                                            <div className={`px-3 py-1 rounded-lg border text-[9px] font-black uppercase tracking-widest shadow-2xl backdrop-blur-md ${ws.current_phase === 'Builder'
                                                     ? 'bg-blue-500/10 text-blue-400 border-blue-500/20'
                                                     : 'bg-primary-brand/10 text-primary-brand border-primary-brand/20'
                                                 }`}>

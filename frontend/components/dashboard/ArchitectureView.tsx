@@ -318,12 +318,12 @@ export default function ArchitectureView({
                 </div>
             </div>
 
-            {/* INTEGRATED MINI-TERMINAL HOOK (PREVISUALIZER) */}
+            {/* INTEGRATED MINI-TERMINAL HOOK (MVP BUILD) */}
             <div className="mt-2 bg-[#0a0a0c]/80 backdrop-blur-xl border border-white/[0.05] rounded-xl overflow-hidden shadow-2xl">
                 <div className="px-4 py-2 border-b border-white/5 bg-white/5 flex items-center justify-between">
                     <div className="flex items-center gap-2">
                         <Terminal className="size-3 text-emerald-500" />
-                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">E2B Visualizer Build Chain</span>
+                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">E2B MVP Build Chain</span>
                     </div>
                     <div className="flex items-center gap-3">
                         <div className="flex items-center gap-1.5">
@@ -376,6 +376,18 @@ export default function ArchitectureView({
                             </div>
                         )}
                     </div>
+                </div>
+            )}
+
+            {productArchitecture && (
+                <div className="mt-8 pt-6 border-t border-white/5 flex justify-end">
+                  <button
+                    onClick={() => onSelectAgent?.("UI/UX")}
+                    className="flex items-center gap-3 px-8 py-3 bg-primary-brand text-white text-xs font-black uppercase tracking-widest rounded-xl hover:opacity-90 transition-opacity"
+                  >
+                    PROCEED TO UI/UX DESIGN
+                    <span>→</span>
+                  </button>
                 </div>
             )}
         </div>

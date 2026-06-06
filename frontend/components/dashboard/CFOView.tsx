@@ -358,6 +358,18 @@ export default function CFOView({
                 </div>
             )}
 
+            {hasData && (
+                <div className="mt-8 pt-6 border-t border-white/5 flex justify-end">
+                  <button
+                    onClick={() => onRunVC?.()}
+                    className="flex items-center gap-3 px-8 py-3 bg-primary-brand text-white text-xs font-black uppercase tracking-widest rounded-xl hover:opacity-90 transition-opacity"
+                  >
+                    PROCEED TO VC SIMULATOR
+                    <span>→</span>
+                  </button>
+                </div>
+            )}
+
             {/* Strategic Pivot Confirmation Modal */}
             {!isIdeaLocked && showPivotModal && (
                 <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 font-sans">

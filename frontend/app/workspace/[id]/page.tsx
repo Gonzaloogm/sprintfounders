@@ -916,7 +916,8 @@ export default function WorkspacePage() {
                 isBusy={isSystemBusy}
                 onChangeTab={setActiveTab}
                 onCopy={() => sprintBoardRef.current?.handleCopy()}
-                onExport={() => sprintBoardRef.current?.handleExport()}
+                onExportBusinessReport={() => (sprintBoardRef.current as any)?.handleExportBusinessReport()}
+                onExportAIContext={() => (sprintBoardRef.current as any)?.handleExportAIContext()}
                 onUpdateName={async (newName) => {
                     setWorkspace((prev: Workspace | null) => prev ? { ...prev, name: newName } : null);
                     try {

@@ -15,7 +15,8 @@ interface HeaderProps {
     onChangeTab?: (tab: string) => void;
     onUpdateName?: (newName: string) => void;
     onCopy?: () => void;
-    onExport?: () => void;
+    onExportBusinessReport?: () => void;
+    onExportAIContext?: () => void;
 }
 
 export default function Header({
@@ -26,7 +27,8 @@ export default function Header({
     onChangeTab,
     onUpdateName,
     onCopy,
-    onExport
+    onExportBusinessReport,
+    onExportAIContext
 }: HeaderProps) {
     const router = useRouter();
     const [isCreating, setIsCreating] = useState(false);
@@ -186,13 +188,27 @@ export default function Header({
                     >
                         <Copy className="size-3.5" />
                     </button>
-                    <button
-                        onClick={onExport}
-                        className="p-1 text-slate-400 hover:text-white transition-all active:scale-90"
-                        title="Download Project (MD)"
-                    >
+                    {/* Export dropdown */}
+                    <div className="relative group">
+                      <button className="flex items-center gap-1 text-slate-400 hover:text-white transition-colors text-xs p-1" title="Export Project">
                         <Download className="size-3.5" />
-                    </button>
+                      </button>
+                      
+                      <div className="absolute right-0 top-full mt-1 bg-zinc-900 border border-white/10 rounded-lg overflow-hidden opacity-0 group-hover:opacity-100 transition-opacity z-50 min-w-[180px] pointer-events-none group-hover:pointer-events-auto">
+                        <button
+                          onClick={() => onExportBusinessReport?.()}
+                          className="w-full text-left px-4 py-2.5 text-xs text-white/70 hover:bg-white/5 hover:text-white transition-colors"
+                        >
+                          📄 Sprint Report (.md)
+                        </button>
+                        <button
+                          onClick={() => onExportAIContext?.()}
+                          className="w-full text-left px-4 py-2.5 text-xs text-white/70 hover:bg-white/5 hover:text-white transition-colors"
+                        >
+                          🤖 AI Context (CLAUDE.md)
+                        </button>
+                      </div>
+                    </div>
                 </div>
 
                 <div className="h-4 w-px bg-white/10 mx-1" />

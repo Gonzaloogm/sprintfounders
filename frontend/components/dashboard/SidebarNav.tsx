@@ -51,7 +51,6 @@ export const AGENTS: Agent[] = [
     { id: "architect", name: "Architect", icon: Layers },
     { id: "ui_ux", name: "UI/UX", icon: Palette },
     { id: "builder", name: "Builder", icon: Code },
-    { id: "visualizer", name: "Visualizer", icon: MonitorPlay },
     { id: "archives", name: "Archives", icon: Library },
 ];
 
@@ -121,14 +120,6 @@ export default function SidebarNav({
         
         // RULE 6: BUILDER requires UI/UX Design Data
         if (agentId === "builder") {
-            const hasData = !!ui_ux_design;
-            const isPhaseReached = currentPhase === "BUILDER" || currentPhase === "COMPLETED";
-            if (!hasData && !isUIUXValidated && !isPhaseReached) return { isLocked: true, message: "Awaiting UI Design Sign-off" };
-            return { isLocked: false, message: "" };
-        }
-
-        // RULE 7: Visualizer requires UI/UX Design Data (same as builder)
-        if (agentId === "visualizer") {
             const hasData = !!ui_ux_design;
             const isPhaseReached = currentPhase === "BUILDER" || currentPhase === "COMPLETED";
             if (!hasData && !isUIUXValidated && !isPhaseReached) return { isLocked: true, message: "Awaiting UI Design Sign-off" };
