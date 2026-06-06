@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import inspect, text
 from models.workspace import Base
 from core.database import engine
-from routers import workspace_router
+from routers import workspace_router, sse_router
 
 app = FastAPI(
     title="SprintFounders Enterprise API",
@@ -88,3 +88,5 @@ async def health_check():
 
 # Domain Routers
 app.include_router(workspace_router.router, prefix="/api/v1", tags=["Workspaces"])
+app.include_router(sse_router.router, prefix="/api/v1", tags=["SSE"])
+

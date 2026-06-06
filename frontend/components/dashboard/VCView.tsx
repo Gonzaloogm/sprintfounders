@@ -290,13 +290,6 @@ export default function VCView({
                         >
                             STRATEGIC PIVOT
                         </button>
-                        <button 
-                            onClick={() => onLockIdea?.()}
-                            className="px-6 py-3 bg-emerald-500/10 text-emerald-500 font-black uppercase tracking-widest text-[11px] rounded-xl hover:bg-emerald-500 hover:text-black border border-emerald-500/30 transition-colors active:scale-[0.98] flex items-center gap-2"
-                        >
-                            <ShieldCheck className="size-4" />
-                            SEAL THESIS & LOCK IDEA
-                        </button>
                     </>
                 ) : (
                     <div className="flex items-center gap-4 bg-zinc-900 border border-zinc-800 p-4 rounded-xl">

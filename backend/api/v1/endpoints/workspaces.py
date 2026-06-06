@@ -688,7 +688,8 @@ async def iterate_build_endpoint(
         # 2. Run the iteration logic
         current_phase_index = builder_data.get("current_phase_index", 0)
         ui_ux_design = workspace.get("ui_ux_design")
-        result = await BuilderAgent.run_builder_iteration(workspace_id, current_files, body.user_prompt, current_phase_index, ui_ux_design)
+        sandbox_id = builder_data.get("sandbox_id")
+        result = await BuilderAgent.run_builder_iteration(workspace_id, current_files, body.user_prompt, current_phase_index, ui_ux_design, sandbox_id)
 
         # 3. Update the database (Phase Lock)
         existing_builder_data = builder_data.copy()
@@ -793,8 +794,9 @@ async def iterate_build_next_phase_endpoint(
             if last_status == "failed"
             else None
         )
+        sandbox_id = builder_data.get("sandbox_id")
 
-        result = await run_builder_phase(workspace_id, current_files, roadmap, current_phase_index, ui_ux_design, last_error_log)
+        result = await run_builder_phase(workspace_id, current_files, roadmap, current_phase_index, ui_ux_design, last_error_log, sandbox_id)
 
         # 3. Merge new delta files into existing files
         existing_files = current_files if isinstance(current_files, dict) else {}

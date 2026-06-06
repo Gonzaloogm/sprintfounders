@@ -1,4 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.encoders import jsonable_encoder
+from core.event_bus import event_bus
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import List
 import logging
@@ -7,7 +9,7 @@ logger = logging.getLogger('uvicorn.error')
 from schemas.workspace import (
     WorkspaceCreate, WorkspaceUpdate, WorkspaceOut, ResearchInput, 
     PivotSuggestion, PivotAccept, TelemetryCreate, ProjectEventOut,
-    PhaseValidation
+    PhaseValidation, PhaseUpdate
 )
 from services.workspace_service import WorkspaceService
 from core.database import get_db
@@ -61,7 +63,9 @@ async def read_workspace(workspace_id: str, user_id: str = Depends(get_current_u
 async def update_workspace(workspace_id: str, obj_in: WorkspaceUpdate, user_id: str = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     normalized_id = workspace_id.replace('-', '')
     db_obj = await _get_owned_workspace(normalized_id, user_id, db)
-    return await WorkspaceService.update(db, db_obj, obj_in)
+    updated_obj = await WorkspaceService.update(db, db_obj, obj_in)
+    await event_bus.publish(normalized_id, jsonable_encoder(updated_obj))
+    return updated_obj
 
 @router.post("/telemetry", response_model=ProjectEventOut)
 async def log_telemetry(payload: TelemetryCreate, user_id: str = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
@@ -111,6 +115,7 @@ async def validate_phase_endpoint(workspace_id: str, payload: PhaseValidation, u
         
     await db.commit()
     await db.refresh(db_obj)
+    await event_bus.publish(normalized_id, jsonable_encoder(db_obj))
     return db_obj
 
 @router.post("/workspaces/{workspace_id}/research", response_model=WorkspaceOut)
@@ -156,6 +161,7 @@ async def run_research_endpoint(workspace_id: str, payload: ResearchInput, user_
         
         await db.commit()
         await db.refresh(db_obj)
+        await event_bus.publish(normalized_id, jsonable_encoder(db_obj))
         return db_obj
     except asyncio.CancelledError:
         await db.rollback()
@@ -185,6 +191,7 @@ async def accept_pivot_endpoint(workspace_id: str, payload: PivotAccept, user_id
     db_obj = await _get_owned_workspace(normalized_id, user_id, db)
     
     updated_obj = await WorkspaceService.accept_pivot(db, db_obj, payload.improved_idea)
+    await event_bus.publish(normalized_id, jsonable_encoder(updated_obj))
     return updated_obj
 
 @router.get("/workspaces/{workspace_id}/versions", response_model=List[dict])
@@ -198,7 +205,9 @@ async def save_workspace_version(workspace_id: str, user_id: str = Depends(get_c
     normalized_id = workspace_id.replace('-', '')
     db_obj = await _get_owned_workspace(normalized_id, user_id, db)
     
-    return await WorkspaceService.save_version(db, db_obj, rationale="Manual System Snapshot")
+    updated_obj = await WorkspaceService.save_version(db, db_obj, rationale="Manual System Snapshot")
+    await event_bus.publish(normalized_id, jsonable_encoder(updated_obj))
+    return updated_obj
 
 @router.post("/workspaces/{workspace_id}/architect", response_model=WorkspaceOut)
 async def run_architect_endpoint(workspace_id: str, user_id: str = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
@@ -218,6 +227,7 @@ async def run_architect_endpoint(workspace_id: str, user_id: str = Depends(get_c
         db_obj.current_phase = "UI/UX"
         await db.commit()
         await db.refresh(db_obj)
+        await event_bus.publish(normalized_id, jsonable_encoder(db_obj))
         return db_obj
     except asyncio.CancelledError:
         await db.rollback()
@@ -257,6 +267,7 @@ async def run_cfo_endpoint(workspace_id: str, user_id: str = Depends(get_current
         
         await db.commit()
         await db.refresh(db_obj)
+        await event_bus.publish(normalized_id, jsonable_encoder(db_obj))
         return db_obj
     except asyncio.CancelledError:
         await db.rollback()
@@ -304,6 +315,7 @@ async def run_vc_endpoint(workspace_id: str, user_id: str = Depends(get_current_
         db_obj.current_phase = "ARCHITECT"
         await db.commit()
         await db.refresh(db_obj)
+        await event_bus.publish(normalized_id, jsonable_encoder(db_obj))
         return db_obj
     except asyncio.CancelledError:
         await db.rollback()
@@ -323,6 +335,7 @@ async def run_vc_pivot_endpoint(workspace_id: str, user_id: str = Depends(get_cu
         db_obj.current_phase = "RESEARCH" # Reset to research phase for the new idea
         await db.commit()
         await db.refresh(db_obj)
+        await event_bus.publish(normalized_id, jsonable_encoder(db_obj))
         return db_obj
     except asyncio.CancelledError:
         await db.rollback()
@@ -346,6 +359,7 @@ async def run_uiux_endpoint(workspace_id: str, user_id: str = Depends(get_curren
         db_obj.current_phase = "BUILDER"
         await db.commit()
         await db.refresh(db_obj)
+        await event_bus.publish(normalized_id, jsonable_encoder(db_obj))
         return db_obj
     except asyncio.CancelledError:
         await db.rollback()
@@ -369,10 +383,27 @@ async def run_build_endpoint(workspace_id: str, user_id: str = Depends(get_curre
         db_obj.current_phase = "COMPLETED"
         await db.commit()
         await db.refresh(db_obj)
+        await event_bus.publish(normalized_id, jsonable_encoder(db_obj))
         return db_obj
     except asyncio.CancelledError:
         await db.rollback()
         raise
+
+@router.put("/workspaces/{workspace_id}/phase", response_model=WorkspaceOut)
+async def update_phase(
+    workspace_id: str,
+    payload: PhaseUpdate,
+    user_id: str = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Update workspace phase without triggering any agent."""
+    normalized_id = workspace_id.replace('-', '')
+    db_obj = await _get_owned_workspace(normalized_id, user_id, db)
+    db_obj.current_phase = payload.current_phase
+    await db.commit()
+    await db.refresh(db_obj)
+    await event_bus.publish(normalized_id, jsonable_encoder(db_obj))
+    return db_obj
 
 @router.patch("/workspaces/{workspace_id}/reset-sprint", response_model=WorkspaceOut)
 async def reset_sprint_endpoint(workspace_id: str, user_id: str = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
@@ -397,4 +428,5 @@ async def reset_sprint_endpoint(workspace_id: str, user_id: str = Depends(get_cu
     
     await db.commit()
     await db.refresh(db_obj)
+    await event_bus.publish(normalized_id, jsonable_encoder(db_obj))
     return db_obj

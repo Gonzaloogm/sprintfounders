@@ -113,14 +113,15 @@ class DataSchemaTable(BaseModel):
     description: str
 
 class MVPScopeDetail(BaseModel):
-    summary: str
-    full_details: str
+    summary: str = ""
+    full_details: Optional[str] = ""
 
 class ProductArchitectureResult(BaseModel):
-    mvp_scope: MVPScopeDetail
-    tech_stack: List[str]
-    roadmap: List[RoadmapPhase]
-    data_schema: List[DataSchemaTable]
+    model_config = ConfigDict(populate_by_name=True)
+    mvp_scope: Optional[MVPScopeDetail] = None
+    tech_stack: Optional[List[Dict[str, str]]] = None
+    roadmap: Optional[List[RoadmapPhase]] = None
+    data_schema: Optional[List[DataSchemaTable]] = None
 
 # --- UI/UX Design (ARIA) ---
 
@@ -137,6 +138,7 @@ class UserFlowStep(BaseModel):
     exit_condition: str
 
 class DesignSystemResult(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
     theme_name: str
     concept: str
     color_palette: Dict[str, str]

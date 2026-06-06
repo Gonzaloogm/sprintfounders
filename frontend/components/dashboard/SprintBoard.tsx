@@ -295,92 +295,73 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
 
     const [isCopied, setIsCopied] = useState(false);
 
-    const generateMarkdownString = () => {
-        let content = `# Sprint Founders - ${(workspaceName || "New Project").toUpperCase()}\n`;
-        content += `Generated: ${new Date().toLocaleDateString()}\n\n`;
-
+    const buildMarkdown = () => {
+        let md = `# ${workspaceName || rawIdea || "SprintFounders Project"}\n\n`;
+        md += `## Sprint Report — ${activeAgentName}\n\n`;
+        
         if (marketResearch && Object.keys(marketResearch).length > 0) {
-            content += `## Market Research\n\n`;
-            if (marketResearch.icp) content += `### Ideal Customer Profile\n${marketResearch.icp}\n\n`;
-            if (marketResearch.market_size_estimation) content += `### Market Size Estimation\n${marketResearch.market_size_estimation}\n\n`;
-            if (marketResearch.strategic_differentiators && marketResearch.strategic_differentiators.length > 0) {
-                content += `### Strategic Differentiators\n`;
-                marketResearch.strategic_differentiators.forEach((diff: string) => {
-                    content += `- ${diff}\n`;
-                });
-                content += `\n`;
-            }
-            if (marketResearch.viability_scoring) {
-                const vs = marketResearch.viability_scoring;
-                const score = (vs.pain_score || 0) + (vs.saturation_score || 0) + (vs.technical_score || 0) + (vs.monetization_score || 0);
-                const level = score >= 80 ? "High" : score >= 60 ? "Moderate" : "Low";
-                content += `### Viability Assessment\nScore: ${score}/100 (${level})\nNotes: ${vs.viability_notes}\n\n`;
-            }
+            md += `## Market Research\n\`\`\`json\n`;
+            md += JSON.stringify(marketResearch, null, 2);
+            md += `\n\`\`\`\n\n`;
         }
-
-        if (productArchitecture && Object.keys(productArchitecture).length > 0) {
-            content += `## Product Architecture\n\n`;
-            if (productArchitecture.mvp_scope) content += `### Strict MVP Scope\n${productArchitecture.mvp_scope}\n\n`;
-            if (productArchitecture.tech_stack && productArchitecture.tech_stack.length > 0) {
-                content += `### Modern Tech Stack\n${productArchitecture.tech_stack.join(', ')}\n\n`;
-            }
-            if (productArchitecture.roadmap && productArchitecture.roadmap.length > 0) {
-                content += `### Step-by-Step Roadmap\n`;
-                productArchitecture.roadmap.forEach((phase: any) => {
-                    content += `#### ${phase.phase_name} (${phase.duration})\n`;
-                    if (phase.key_tasks) {
-                        phase.key_tasks.forEach((task: string) => {
-                            content += `- ${task}\n`;
-                        });
-                    }
-                    content += `\n`;
-                });
-            }
-        }
-
         if (financialModel && Object.keys(financialModel).length > 0) {
-            content += `## Financial Model\n\n`;
-            if (financialModel.pricing_tiers && financialModel.pricing_tiers.length > 0) {
-                content += `### Pricing Tiers\n`;
-                financialModel.pricing_tiers.forEach((tier: any) => {
-                    content += `- **${tier.tier_name}**: $${tier.monthly_price}/mo - ${tier.features.join(', ')}\n`;
-                });
-                content += `\n`;
-            }
-            if (financialModel.break_even_metrics) {
-                content += `### Break-even Metrics\n`;
-                content += `- Target MRR: $${financialModel.break_even_metrics.target_mrr?.toLocaleString()}\n`;
-                content += `- Customers Needed: ${financialModel.break_even_metrics.customers_needed}\n\n`;
-            }
+            md += `## Financial Model\n\`\`\`json\n`;
+            md += JSON.stringify(financialModel, null, 2);
+            md += `\n\`\`\`\n\n`;
         }
-
         if (vcAnalysis && Object.keys(vcAnalysis).length > 0) {
-            content += `## VC Simulator Analysis\n\n`;
-            content += `### Funding Probability: ${vcAnalysis.vc_score}%\n\n`;
-            if (vcAnalysis.the_bear_case) content += `### The Bear Case\n${vcAnalysis.the_bear_case}\n\n`;
-            if (vcAnalysis.critical_questions && vcAnalysis.critical_questions.length > 0) {
-                content += `### Critical Questions\n`;
-                vcAnalysis.critical_questions.forEach((q: string) => {
-                    content += `- ${q}\n`;
-                });
-                content += `\n`;
-            }
+            md += `## VC Analysis\n\`\`\`json\n`;
+            md += JSON.stringify(vcAnalysis, null, 2);
+            md += `\n\`\`\`\n\n`;
         }
-
-        return content;
+        if (productArchitecture && Object.keys(productArchitecture).length > 0) {
+            md += `## Architecture\n\`\`\`json\n`;
+            md += JSON.stringify(productArchitecture, null, 2);
+            md += `\n\`\`\`\n\n`;
+        }
+        if (uiUXDesign && Object.keys(uiUXDesign).length > 0) {
+            md += `## UI/UX Design\n\`\`\`json\n`;
+            md += JSON.stringify(uiUXDesign, null, 2);
+            md += `\n\`\`\`\n\n`;
+        }
+        return md;
     };
 
     const handleCopyMarkdown = () => {
-        const content = generateMarkdownString();
-        navigator.clipboard.writeText(content).then(() => {
+        let contentToCopy = "";
+        
+        switch (activeAgentName) {
+            case "Market Research":
+                contentToCopy = marketResearch ? JSON.stringify(marketResearch, null, 2) : "No Market Research data available.";
+                break;
+            case "CFO":
+            case "Virtual CFO":
+                contentToCopy = financialModel ? JSON.stringify(financialModel, null, 2) : "No Financial Model data available.";
+                break;
+            case "VC Simulator":
+            case "VC":
+                contentToCopy = vcAnalysis ? JSON.stringify(vcAnalysis, null, 2) : "No VC Analysis data available.";
+                break;
+            case "Architect":
+            case "Architecture":
+                contentToCopy = productArchitecture ? JSON.stringify(productArchitecture, null, 2) : "No Architecture data available.";
+                break;
+            case "UI/UX":
+                contentToCopy = uiUXDesign ? JSON.stringify(uiUXDesign, null, 2) : "No UI/UX data available.";
+                break;
+            default:
+                contentToCopy = "No data available for the current agent.";
+        }
+
+        navigator.clipboard.writeText(contentToCopy).then(() => {
             setIsCopied(true);
             setTimeout(() => setIsCopied(false), 2000);
         });
     };
 
     const handleExport = () => {
-        const content = generateMarkdownString();
-        const blob = new Blob([content], { type: 'text/markdown' });
+        const md = buildMarkdown();
+        const blob = new Blob([md], { type: 'text/markdown' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -519,21 +500,26 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                             onStrategicPivot={onRunVCPivot}
                         />
                         {isCFOReady && !isCFOing && (
-                            <div className="flex justify-center gap-4 pt-8 border-t border-white/5 pb-12">
-                                <button 
-                                    onClick={() => onReAnalyze?.("CFO")}
-                                    className="px-6 py-2 bg-white/5 text-white/60 text-[10px] font-bold uppercase tracking-widest border border-white/10 rounded-full hover:bg-white/10 transition-all flex items-center gap-2"
-                                >
-                                    <RotateCw className="size-3" />
-                                    RE-SIMULATE
-                                </button>
-                                {!isCFOValidated && (
+                            <div className="flex flex-col items-center gap-3 pt-8 border-t border-white/5 pb-12 w-full">
+                                <div className="flex justify-center gap-4 w-full">
                                     <button 
-                                        onClick={() => onProceed?.("CFO", "VC Simulator")}
-                                        className="px-8 py-3 bg-primary-brand text-white text-xs font-black uppercase tracking-widest rounded-full hover:bg-blue-600 transition-all flex items-center gap-3"
+                                        onClick={() => onReAnalyze?.("CFO")}
+                                        className="px-6 py-2 bg-white/5 text-white/60 text-[10px] font-bold uppercase tracking-widest border border-white/10 rounded-full hover:bg-white/10 transition-all flex items-center gap-2"
                                     >
-                                        PROCEED TO VC
+                                        <RotateCw className="size-3" />
+                                        RE-SIMULATE
                                     </button>
+                                </div>
+                                {!isCFOValidated && (
+                                    <div className="flex flex-col items-center gap-2 w-full max-w-lg">
+                                        <button 
+                                            onClick={() => onProceed?.("CFO", "VC Simulator")}
+                                            className="w-full px-8 py-4 bg-emerald-500 text-white text-sm font-black uppercase tracking-[0.15em] rounded-xl hover:bg-emerald-400 transition-all flex items-center justify-center gap-3 shadow-lg shadow-emerald-500/20"
+                                        >
+                                            VALIDATE & PROCEED TO VC SIMULATOR →
+                                        </button>
+                                        <p className="text-[9px] text-zinc-500 text-center font-mono tracking-wide">Proceeding validates this phase and moves to the next agent</p>
+                                    </div>
                                 )}
                             </div>
                         )}
@@ -584,32 +570,36 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                             onSelectAgent={onChangeAgentName}
                         />
                         {isVCReady && !isVCing && (
-                            <div className="flex justify-center gap-4 pt-8 border-t border-white/5 pb-12">
-                                <button 
-                                    onClick={() => onReAnalyze?.("VC Simulator")}
-                                    className="px-6 py-2.5 bg-white/5 text-white/60 text-[10px] font-black uppercase tracking-[0.2em] border border-white/10 rounded-full hover:bg-white/10 transition-all flex items-center gap-3 font-data group"
-                                >
-                                    <RotateCw className="size-3.5 group-hover:rotate-180 transition-transform duration-500" />
-                                    RE-ANALYZE
-                                </button>
+                            <div className="flex flex-col items-center gap-3 pt-8 border-t border-white/5 pb-12 w-full">
+                                <div className="flex justify-center gap-4 w-full">
+                                    <button 
+                                        onClick={() => onReAnalyze?.("VC Simulator")}
+                                        className="px-6 py-2.5 bg-white/5 text-white/60 text-[10px] font-black uppercase tracking-[0.2em] border border-white/10 rounded-full hover:bg-white/10 transition-all flex items-center gap-3 font-data group"
+                                    >
+                                        <RotateCw className="size-3.5 group-hover:rotate-180 transition-transform duration-500" />
+                                        RE-ANALYZE
+                                    </button>
+
+                                    <button 
+                                        onClick={onGlobalPivot}
+                                        className="px-6 py-2.5 bg-amber-500/10 text-amber-500 text-[10px] font-black uppercase tracking-[0.2em] border border-amber-500/20 rounded-full hover:bg-amber-500 hover:text-white transition-all flex items-center gap-3 font-data group"
+                                    >
+                                        <AlertTriangle className="size-3.5 group-hover:scale-110 transition-transform" />
+                                        STRATEGIC PIVOT (RESET)
+                                    </button>
+                                </div>
 
                                 {!isVCValidated && (
-                                    <button 
-                                        onClick={() => onProceed?.("VC Simulator", "Architect")}
-                                        className="px-8 py-3 bg-primary-brand text-white text-xs font-black uppercase tracking-[0.2em] rounded-full hover:bg-blue-600 transition-all flex items-center gap-3 font-data group"
-                                    >
-                                        PROCEED TO ARCHITECT
-                                        <ChevronRight className="size-4 group-hover:translate-x-1 transition-transform" />
-                                    </button>
+                                    <div className="flex flex-col items-center gap-2 w-full max-w-lg">
+                                        <button 
+                                            onClick={() => onProceed?.("VC Simulator", "Architect")}
+                                            className="w-full px-8 py-4 bg-emerald-500 text-white text-sm font-black uppercase tracking-[0.15em] rounded-xl hover:bg-emerald-400 transition-all flex items-center justify-center gap-3 shadow-lg shadow-emerald-500/20"
+                                        >
+                                            VALIDATE & PROCEED TO ARCHITECT →
+                                        </button>
+                                        <p className="text-[9px] text-zinc-500 text-center font-mono tracking-wide">Proceeding validates this phase and moves to the next agent</p>
+                                    </div>
                                 )}
-                                
-                                <button 
-                                    onClick={onGlobalPivot}
-                                    className="px-6 py-2.5 bg-amber-500/10 text-amber-500 text-[10px] font-black uppercase tracking-[0.2em] border border-amber-500/20 rounded-full hover:bg-amber-500 hover:text-white transition-all flex items-center gap-3 font-data group"
-                                >
-                                    <AlertTriangle className="size-3.5 group-hover:scale-110 transition-transform" />
-                                    STRATEGIC PIVOT (RESET)
-                                </button>
                             </div>
                         )}
                     </div>

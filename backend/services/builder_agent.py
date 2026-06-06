@@ -238,6 +238,7 @@ class SandboxOrchestrator:
     @staticmethod
     def start_server(sandbox, files: dict) -> None:
         """Orchestrates the server launch for FastAPI/Next.js applications."""
+        sandbox.commands.run("fuser -k 8000/tcp || true", timeout=10)
         paths = list(files.keys())
         if any("package.json" in p for p in paths):
             pkg = files.get("package.json", "")
@@ -606,7 +607,7 @@ class BuilderAgent:
                 # Guarantee that code is in the DB before any sandbox interaction
                 await PersistenceShield.force_atomic_save(workspace_id, files, 0)
 
-                sandbox = Sandbox.create(timeout=900)
+                sandbox = Sandbox.create(timeout=3600)
                 SandboxOrchestrator.write_files(sandbox, files)
                 SandboxOrchestrator.install_deps(sandbox, files)
                 # Task 1: Scoped Server Start
@@ -629,7 +630,7 @@ class BuilderAgent:
                 status = "failed"
             finally:
                 try:
-                    if 'sandbox' in locals():
+                    if 'sandbox' in locals() and status != "success":
                         sandbox.kill()
                 except Exception:
                     pass
@@ -645,6 +646,7 @@ class BuilderAgent:
                 "execution_logs": execution_logs,
                 "status": status,
                 "live_url": live_url,
+                "sandbox_id": sandbox.sandbox_id if 'sandbox' in locals() and status == "success" else None,
                 "suggestions": suggestions,
                 "current_phase_index": 1 if status == "success" else 0
             }
@@ -657,7 +659,7 @@ class BuilderAgent:
             }
 
     @staticmethod
-    async def run_builder_iteration(workspace_id: str, current_files: Dict[str, str], user_prompt: str, phase_index: int = 0, ui_ux_design: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    async def run_builder_iteration(workspace_id: str, current_files: Dict[str, str], user_prompt: str, phase_index: int = 0, ui_ux_design: Optional[Dict[str, Any]] = None, sandbox_id: Optional[str] = None) -> Dict[str, Any]:
         """
         Modifies existing codebase based on a user prompt and executes it in a fresh E2B Sandbox.
         """
@@ -719,7 +721,16 @@ class BuilderAgent:
                 # --- SYSTEMIC STABILITY: PRE-EXECUTION PERSISTENCE LOCK ---
                 await PersistenceShield.force_atomic_save(workspace_id, files, phase_index)
 
-                sandbox = Sandbox.create(timeout=900)
+                if sandbox_id:
+                    try:
+                        sandbox = Sandbox.connect(sandbox_id)
+                        print(f"Reconnected to existing sandbox: {sandbox_id}")
+                    except Exception as e:
+                        print(f"Failed to reconnect to sandbox, creating new: {e}")
+                        sandbox = Sandbox.create(timeout=3600)
+                else:
+                    sandbox = Sandbox.create(timeout=3600)
+                
                 SandboxOrchestrator.write_files(sandbox, files)
                 SandboxOrchestrator.install_deps(sandbox, files)
                 # Task 1: Scoped Server Start
@@ -742,7 +753,7 @@ class BuilderAgent:
                 status = "failed"
             finally:
                 try:
-                    if 'sandbox' in locals():
+                    if 'sandbox' in locals() and status != "success":
                         sandbox.kill()
                 except Exception:
                     pass
@@ -758,6 +769,7 @@ class BuilderAgent:
                 "execution_logs": execution_logs,
                 "status": status,
                 "live_url": live_url,
+                "sandbox_id": sandbox.sandbox_id if 'sandbox' in locals() and status == "success" else None,
                 "suggestions": suggestions,
                 "current_phase_index": 1
             }
@@ -771,7 +783,7 @@ class BuilderAgent:
             }
 
     @staticmethod
-    async def run_builder_phase(workspace_id: str, current_files: Dict[str, str], roadmap: List[Dict[str, Any]], phase_index: int, ui_ux_design: Optional[Dict[str, Any]] = None, last_error_log: Optional[str] = None) -> Dict[str, Any]:
+    async def run_builder_phase(workspace_id: str, current_files: Dict[str, str], roadmap: List[Dict[str, Any]], phase_index: int, ui_ux_design: Optional[Dict[str, Any]] = None, last_error_log: Optional[str] = None, sandbox_id: Optional[str] = None) -> Dict[str, Any]:
         """
         Executes a single phase and strictly evaluates success/failure within an E2B Sandbox.
         """
@@ -875,7 +887,16 @@ class BuilderAgent:
                 # --- SYSTEMIC STABILITY: PRE-EXECUTION PERSISTENCE LOCK ---
                 await PersistenceShield.force_atomic_save(workspace_id, all_files, phase_index)
 
-                sandbox = Sandbox.create(timeout=900)
+                if sandbox_id:
+                    try:
+                        sandbox = Sandbox.connect(sandbox_id)
+                        print(f"Reconnected to existing sandbox: {sandbox_id}")
+                    except Exception as e:
+                        print(f"Failed to reconnect to sandbox, creating new: {e}")
+                        sandbox = Sandbox.create(timeout=3600)
+                else:
+                    sandbox = Sandbox.create(timeout=3600)
+
                 SandboxOrchestrator.write_files(sandbox, all_files, clear=True)
                 SandboxOrchestrator.install_deps(sandbox, all_files)
                 # Task 1: Scoped Server Start
@@ -912,6 +933,7 @@ class BuilderAgent:
                 "execution_logs": execution_logs,
                 "status": status,
                 "live_url": live_url,
+                "sandbox_id": sandbox.sandbox_id if 'sandbox' in locals() and status == "success" else None,
                 "suggestions": suggestions,
                 "current_phase_index": phase_index + 1
             }

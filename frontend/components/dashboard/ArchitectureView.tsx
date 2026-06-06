@@ -46,15 +46,50 @@ export default function ArchitectureView({
     });
 
     const data = productArchitecture || defaultArchitecture;
-    const isDataMissing = !productArchitecture?.mvp_scope;
+
+    // Top-level null safety guard — prevent crash on missing/incomplete data
+    if (!productArchitecture || !productArchitecture.mvp_scope) {
+        if (isArchitecting) {
+            return (
+                <div className="flex-1 flex flex-col items-center justify-center p-20 space-y-6 bg-zinc-950 rounded-3xl border border-zinc-800 m-6 animate-in fade-in duration-500">
+                    <div className="relative">
+                        <div className="size-16 rounded-full border border-indigo-500/30 bg-indigo-500/10 flex items-center justify-center animate-pulse">
+                            <Layers className="size-6 text-indigo-500" />
+                        </div>
+                        <div className="absolute inset-0 rounded-full border border-indigo-500 animate-ping opacity-20" />
+                    </div>
+                    <div className="flex flex-col items-center gap-2">
+                        <h3 className="text-xl font-bold tracking-tight text-white">Designing Architecture...</h3>
+                        <p className="text-sm text-slate-400 font-mono">Generating technical blueprint and data schemas...</p>
+                    </div>
+                </div>
+            );
+        }
+        return (
+            <div className="w-full animate-in fade-in duration-700">
+                <EmptyAgentState 
+                    icon={Layers}
+                    title="Technical Architect Ready"
+                    description="Architecture analysis pending. Run the Architect agent to generate the technical blueprint."
+                    actionLabel="Generate technical blueprint"
+                    onAction={onRunArchitect}
+                    isBusy={isArchitecting}
+                    busyLabel="Designing Architecture..."
+                    colorClassName="text-indigo-400"
+                />
+            </div>
+        );
+    }
 
     const mvpScopeContent = typeof data.mvp_scope === 'string' 
         ? data.mvp_scope 
-        : data.mvp_scope.full_details;
+        : data.mvp_scope?.full_details ?? '';
         
     const mvpScopeSummary = typeof data.mvp_scope === 'string'
         ? data.mvp_scope
-        : data.mvp_scope.summary;
+        : data.mvp_scope?.summary ?? '';
+
+    const isDataMissing = !mvpScopeContent && !mvpScopeSummary;
 
     if (isDataMissing) {
         return (
@@ -142,12 +177,42 @@ export default function ArchitectureView({
                                 <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Core Stack</span>
                             </div>
                         </div>
-                        <div className="p-3 flex flex-wrap gap-1.5">
-                            {data.tech_stack?.map((tech, idx) => (
-                                <div key={idx} className="px-2 py-0.5 rounded bg-indigo-500/10 border border-indigo-500/20 text-[9px] font-bold text-indigo-300/80">
-                                    {tech}
-                                </div>
-                            ))}
+                        <div className="p-3 space-y-2">
+                            {data.tech_stack?.map((tech, idx) => {
+                                // Handle both string items and object items
+                                if (typeof tech === 'string') {
+                                    return (
+                                        <div key={idx} className="px-2 py-0.5 rounded bg-indigo-500/10 border border-indigo-500/20 text-[9px] font-bold text-indigo-300/80 inline-block mr-1.5 mb-1">
+                                            {tech}
+                                        </div>
+                                    );
+                                }
+                                // Object item: { technology, role, version, justification, rejected_alternative }
+                                const item = tech as Record<string, string>;
+                                return (
+                                    <div key={idx} className="p-2.5 rounded-lg bg-white/[0.02] border border-white/5 hover:border-indigo-500/20 transition-colors space-y-1.5">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="text-[11px] font-bold text-white truncate">{item.technology ?? item.name ?? ''}</span>
+                                            {item.version && (
+                                                <span className="text-[8px] font-mono font-bold text-indigo-400 bg-indigo-500/10 border border-indigo-500/20 px-1.5 py-0.5 rounded-md shrink-0">
+                                                    {item.version}
+                                                </span>
+                                            )}
+                                        </div>
+                                        {item.role && (
+                                            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">{item.role}</p>
+                                        )}
+                                        {item.justification && (
+                                            <p className="text-[9px] text-slate-500 leading-relaxed line-clamp-2">{item.justification}</p>
+                                        )}
+                                        {item.rejected_alternative && (
+                                            <p className="text-[8px] text-slate-600 italic">
+                                                vs. <span className="line-through">{item.rejected_alternative}</span>
+                                            </p>
+                                        )}
+                                    </div>
+                                );
+                            })}
                         </div>
                     </Card>
 
@@ -159,7 +224,9 @@ export default function ArchitectureView({
                                 <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Infra</span>
                             </div>
                             <p className="text-[10px] text-slate-400 font-mono leading-tight">
-                                {data.infrastructure?.split('.')[0] || "Scaled AWS Logic"}
+                                {typeof data.infrastructure === 'string'
+                                    ? (data.infrastructure?.split('.')[0] || "Scaled AWS Logic")
+                                    : "Scaled AWS Logic"}
                             </p>
                         </div>
 
@@ -169,12 +236,16 @@ export default function ArchitectureView({
                                 <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Roadmap</span>
                             </div>
                             <div className="space-y-1.5">
-                                {data.roadmap?.slice(0, 3).map((phase, idx) => (
-                                    <div key={idx} className="flex items-center justify-between text-[9px]">
-                                        <span className="text-white/60 truncate max-w-[80px]">{phase.phase_name}</span>
-                                        <span className="text-amber-500/60 font-mono">{phase.duration}</span>
-                                    </div>
-                                ))}
+                                {data.roadmap?.slice(0, 3).map((phase, idx) => {
+                                    const phaseName = typeof phase === 'string' ? phase : (phase?.phase_name ?? '');
+                                    const duration = typeof phase === 'string' ? '' : (phase?.duration ?? '');
+                                    return (
+                                        <div key={idx} className="flex items-center justify-between text-[9px]">
+                                            <span className="text-white/60 truncate max-w-[80px]">{phaseName}</span>
+                                            {duration && <span className="text-amber-500/60 font-mono">{duration}</span>}
+                                        </div>
+                                    );
+                                })}
                             </div>
                         </div>
                     </div>
@@ -208,15 +279,15 @@ export default function ArchitectureView({
                                                 <div className="p-1.5 rounded-md bg-indigo-500/10 border border-indigo-500/20">
                                                     <Table2 className="size-3 text-indigo-400" />
                                                 </div>
-                                                <span className="text-white font-bold font-mono text-[12px] tracking-tight">{table.table_name}</span>
+                                                <span className="text-white font-bold font-mono text-[12px] tracking-tight">{table?.table_name ?? 'unknown'}</span>
                                             </div>
                                             <div className="flex-1">
                                                 <table className="w-full text-left text-[11px] font-mono">
                                                     <tbody className="divide-y divide-white/[0.03]">
-                                                        {table.columns.map((col, j) => (
+                                                        {(table?.columns ?? []).map((col, j) => (
                                                             <tr key={j} className="hover:bg-white/[0.02] transition-colors group/row">
-                                                                <td className="px-4 py-2 text-slate-300 font-medium">{col.name}</td>
-                                                                <td className="px-4 py-2 text-indigo-400/60 text-[10px] uppercase">{col.type}</td>
+                                                                <td className="px-4 py-2 text-slate-300 font-medium">{col?.name ?? ''}</td>
+                                                                <td className="px-4 py-2 text-indigo-400/60 text-[10px] uppercase">{col?.type ?? ''}</td>
                                                                 <td className="px-4 py-2 text-right">
                                                                     <div className="flex gap-1.5 justify-end">
                                                                         {col.is_primary_key && <span className="text-[9px] font-black text-amber-500/80 px-1.5 py-0.5 rounded-md border border-amber-500/20 bg-amber-500/10">PK</span>}
@@ -228,9 +299,9 @@ export default function ArchitectureView({
                                                     </tbody>
                                                 </table>
                                             </div>
-                                            {table.description && (
+                                            {table?.description && (
                                                 <div className="px-4 py-2 border-t border-white/5 bg-black/20 text-[9px] text-slate-500 italic line-clamp-1">
-                                                    {table.description}
+                                                    {typeof table.description === 'string' ? table.description : JSON.stringify(table.description)}
                                                 </div>
                                             )}
                                         </div>

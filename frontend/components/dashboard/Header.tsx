@@ -83,7 +83,7 @@ export default function Header({
     };
 
     return (
-        <header className="flex items-center justify-between whitespace-nowrap border-b border-white/[0.05] bg-[#030303]/40 backdrop-blur-2xl px-6 py-1 shrink-0 z-30 sticky top-0 h-10">
+        <header className="flex items-center justify-between whitespace-nowrap border-b border-white/[0.05] bg-[#030303]/40 backdrop-blur-2xl pr-6 pl-[70px] py-1 shrink-0 z-30 sticky top-0 h-10">
             <div className="flex items-center gap-4 min-w-0">
                 {/* Logo & Brand */}
                 <Link href="/dashboard" className="flex items-center gap-2 text-white group hover:opacity-80 transition-opacity">

@@ -26,6 +26,11 @@ load_dotenv()
 # ─── System Prompt ────────────────────────────────────────────────────────────
 
 _SYSTEM_PROMPT = (
+    "CRITICAL OUTPUT CONSTRAINT: Your total JSON response must fit within 12000 tokens. Be concise. "
+    "For MVP scope: 3-5 core features maximum. For database schema: list table names and their 3-4 most important "
+    "columns only. For roadmap: maximum 6 phases, maximum 3 tasks per phase. For tech stack: list technology, role, "
+    "and justification only. For API endpoints: list endpoint name and method only, no request/response body schemas. "
+    "Quality over quantity — a focused MVP beats an exhaustive spec that never ships.\n\n"
     "You are NEXUS — Non-negotiable Execution & Architecture eXpert for Unified Systems — the fractional CTO at SprintFounders. "
     "You have architected and shipped 30+ B2B SaaS products from zero to Series A. You know that the most dangerous "
     "sentence in early-stage engineering is 'we'll refactor that later.' Your job is to make irreversible decisions "
@@ -203,28 +208,47 @@ async def run_product_architect(raw_idea: str, market_research: dict, vc_analysi
         f"VC Analysis:\n{json.dumps(vc_analysis, indent=2)}\n"
     )
 
-    response = await client.aio.models.generate_content(
-        model="gemini-2.5-flash",
-        contents=prompt_content,
-        config={
-            "system_instruction": _SYSTEM_PROMPT,
-            "response_mime_type": "application/json",
-            "response_json_schema": ProductArchitectureResult.model_json_schema(),
-            "temperature": 0.1,
-        },
-    )
+    import logging
+    logger = logging.getLogger(__name__)
+    active_prompt = prompt_content
 
-    if not response.text:
-        raise ValueError("Gemini returned an empty response for product architecture.")
+    for attempt in range(3):
+        try:
+            response = await client.aio.models.generate_content(
+                model="gemini-2.5-flash",
+                contents=active_prompt,
+                config={
+                    "system_instruction": _SYSTEM_PROMPT,
+                    "response_mime_type": "application/json",
+                    "response_json_schema": ProductArchitectureResult.model_json_schema(),
+                    "temperature": 0.4,
+                    "max_output_tokens": 16384,
+                },
+            )
 
-    text = response.text.strip()
-    if text.startswith("```"):
-        text = text.split("```")[1]
-        if text.startswith("json"):
-            text = text[4:]
-    text = text.strip()
+            if not response.text:
+                raise ValueError("Gemini returned an empty response for product architecture.")
 
-    return ProductArchitectureResult.model_validate_json(text)
+            text = response.text.strip()
+            if text.startswith("```"):
+                text = text.split("```")[1]
+                if text.startswith("json"):
+                    text = text[4:]
+            text = text.strip()
+
+            return ProductArchitectureResult.model_validate_json(text)
+        except Exception as e:
+            logger.error(f"Attempt {attempt+1} failed: {e}")
+            if attempt < 2:
+                # On retry, add explicit brevity instruction to avoid truncation
+                active_prompt = (
+                    prompt_content +
+                    "\n\nCRITICAL: Previous attempt produced truncated JSON. Respond with a SHORTER version. "
+                    "Maximum 3 features in MVP scope, maximum 4 phases in roadmap, maximum 3 tables in DB schema. "
+                    "Completeness matters more than detail."
+                )
+            else:
+                raise ValueError(f"Failed to generate valid Product Architecture after 3 attempts. Last error: {e}")
 
 
 # ─── LangGraph Node ───────────────────────────────────────────────────────────

@@ -177,46 +177,48 @@ async def run_uiux_agent(raw_idea: str, market_research: Dict[str, Any], product
         "Generate the UX Architecture, User Flows, View Blueprints, and Matte Design Tokens now."
     )
 
-    try:
-        response = await client.aio.models.generate_content(
-            model="gemini-2.5-flash",
-            contents=prompt,
-            config={
-                "system_instruction": _UIUX_SYSTEM_PROMPT,
-                "response_mime_type": "application/json",
-                "temperature": 0.4,
-            },
-        )
+    for attempt in range(3):
+        try:
+            response = await client.aio.models.generate_content(
+                model="gemini-2.5-flash",
+                contents=prompt,
+                config={
+                    "system_instruction": _UIUX_SYSTEM_PROMPT,
+                    "response_mime_type": "application/json",
+                    "response_json_schema": DesignSystemResult.model_json_schema(),
+                    "temperature": 0.7,
+                    "max_output_tokens": 8192,
+                },
+            )
 
-        if not response.text:
-            logger.error("Gemini returned empty text locally")
-            raise ValueError("Upstream AI Error: Empty Response")
+            if not response.text:
+                logger.error("Gemini returned empty text locally")
+                raise ValueError("Upstream AI Error: Empty Response")
 
-        # Bulletproof Unwrapping
-        text = response.text.strip()
-        # Remove markdown code blocks if the model ignored system instruction
-        if text.startswith("```"):
-            text = text.split("\n", 1)[-1]
-            if text.endswith("```"):
-                text = text.rsplit("```", 1)[0]
-        text = text.strip()
+            # Bulletproof Unwrapping
+            text = response.text.strip()
+            # Remove markdown code blocks if the model ignored system instruction
+            if text.startswith("```"):
+                text = text.split("\n", 1)[-1]
+                if text.endswith("```"):
+                    text = text.rsplit("```", 1)[0]
+            text = text.strip()
 
-        parsed_data = json.loads(text)
-        
-        # Handle wrapped responses
-        if isinstance(parsed_data, dict):
-            # Check for common wrapper keys
-            if "design_system" in parsed_data:
-                parsed_data = parsed_data["design_system"]
-            elif "design_results" in parsed_data:
-                parsed_data = parsed_data["design_results"]
-            elif "result" in parsed_data:
-                parsed_data = parsed_data["result"]
+            parsed_data = json.loads(text)
+            
+            # Handle wrapped responses
+            if isinstance(parsed_data, dict):
+                # Check for common wrapper keys
+                if "design_system" in parsed_data:
+                    parsed_data = parsed_data["design_system"]
+                elif "design_results" in parsed_data:
+                    parsed_data = parsed_data["design_results"]
+                elif "result" in parsed_data:
+                    parsed_data = parsed_data["result"]
 
-        return DesignSystemResult.model_validate(parsed_data)
+            return DesignSystemResult.model_validate(parsed_data)
 
-    except Exception as e:
-        logger.error(f"UI/UX Agent Execution Failure: {str(e)}")
-        # Provide a fail-safe empty/default model if technically viable, 
-        # but here we raise to let the service layer handle user notification.
-        raise ValueError(f"Technical Audit Failed: {str(e)}")
+        except Exception as e:
+            logger.error(f"UI/UX Agent Execution Failure on attempt {attempt+1}: {str(e)}")
+            if attempt == 2:
+                raise ValueError(f"Technical Audit Failed after 3 attempts: {str(e)}")

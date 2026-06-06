@@ -327,17 +327,6 @@ export default function CFOView({
                 </CardContent>
             </Card>
 
-            {/* Proceed Actions */}
-            <div className="flex justify-end pt-4">
-                <button
-                    onClick={() => {
-                        if (onRunVC) onRunVC();
-                    }}
-                    className="px-8 py-3 bg-white/5 border border-white/10 text-white/80 font-black uppercase tracking-widest text-[11px] rounded-xl hover:bg-white/10 hover:text-white transition-colors active:scale-[0.98]"
-                >
-                    PROCEED TO BOARD SIMULATION
-                </button>
-            </div>
 
             {/* Strategic Pivot Confirmation Modal */}
             {!isIdeaLocked && showPivotModal && (

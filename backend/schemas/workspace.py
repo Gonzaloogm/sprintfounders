@@ -63,6 +63,9 @@ class VCPayload(BaseModel):
 class PhaseValidation(BaseModel):
     phase: str
 
+class PhaseUpdate(BaseModel):
+    current_phase: str
+
 class PivotSuggestion(BaseModel):
     improved_idea: str
     pivot_rationale: str
@@ -83,6 +86,11 @@ class ProjectEventOut(BaseModel):
     created_at: datetime
 
     model_config = {"from_attributes": True}
+
+    @field_validator('id', 'workspace_id', mode='before')
+    @classmethod
+    def uuid_to_str(cls, v):
+        return str(v) if isinstance(v, UUID) else v
 
 class WorkspaceOut(WorkspaceBase):
     id: Union[str, UUID]

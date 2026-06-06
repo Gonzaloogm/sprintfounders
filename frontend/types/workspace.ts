@@ -61,9 +61,17 @@ export interface DataSchemaTable {
   description: string;
 }
 
+export interface TechStackItem {
+  technology: string;
+  role?: string;
+  version?: string;
+  justification?: string;
+  rejected_alternative?: string;
+}
+
 export interface ProductArchitecture {
   mvp_scope: MVPScopeDetail | string;
-  tech_stack: string[];
+  tech_stack: (string | TechStackItem)[];
   roadmap: RoadmapPhase[];
   infrastructure?: string;
   data_schema?: DataSchemaTable[];
