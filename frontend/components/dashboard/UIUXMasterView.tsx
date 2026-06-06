@@ -252,6 +252,36 @@ export default function UIUXMasterView({ uiUXDesign, productArchitecture, isUIUX
                     <p className="text-[10px] text-zinc-500 mt-2 max-w-sm">Please regenerate the UX Architecture to convert visual rules into structural User Flows and View Blueprints.</p>
                 </div>
             )}
+            {/* Assumptions & Open Questions */}
+            {((data as any).weak_points?.length > 0 || (data as any).open_questions?.length > 0) && (
+                <div className="mt-8 border-t border-amber-900/30 pt-6">
+                    <div className="flex items-center gap-2 mb-4">
+                        <span className="text-amber-500 font-bold uppercase tracking-widest text-xs">⚠ Assumptions & Open Questions</span>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {(data as any).weak_points?.length > 0 && (
+                            <div className="bg-amber-500/5 border border-amber-500/20 rounded-xl p-4">
+                                <h4 className="text-[10px] text-amber-400 font-bold uppercase mb-2 tracking-widest">Weak Points</h4>
+                                <ul className="list-disc pl-4 space-y-1">
+                                    {(data as any).weak_points.map((point: string, i: number) => (
+                                        <li key={i} className="text-[11px] text-amber-300/80 leading-relaxed">{point}</li>
+                                    ))}
+                                </ul>
+                            </div>
+                        )}
+                        {(data as any).open_questions?.length > 0 && (
+                            <div className="bg-amber-500/5 border border-amber-500/20 rounded-xl p-4">
+                                <h4 className="text-[10px] text-amber-400 font-bold uppercase mb-2 tracking-widest">Open Questions</h4>
+                                <ul className="list-disc pl-4 space-y-1">
+                                    {(data as any).open_questions.map((question: string, i: number) => (
+                                        <li key={i} className="text-[11px] text-amber-300/80 leading-relaxed">{question}</li>
+                                    ))}
+                                </ul>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

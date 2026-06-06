@@ -147,6 +147,15 @@ export default function DashboardPage() {
         return 10;
     };
 
+    const calculateSprintScore = (ws: any) => {
+        if (ws.vc_analysis?.vc_score != null) return ws.vc_analysis.vc_score;
+        if (ws.market_research?.viability_scoring) {
+            const vs = ws.market_research.viability_scoring;
+            return (vs.pain_score || 0) + (vs.saturation_score || 0) + (vs.technical_score || 0) + (vs.monetization_score || 0);
+        }
+        return null;
+    };
+
     return (
         <main className="min-h-screen bg-[#030303] flex flex-col items-center">
             {/* Enterprise Header */}
@@ -247,13 +256,30 @@ export default function DashboardPage() {
                                             {getPhaseIcon(ws.current_phase)}
                                         </div>
 
-                                        <div className={`px-3 py-1 rounded-lg border text-[9px] font-black uppercase tracking-widest shadow-2xl backdrop-blur-md ${ws.current_phase === 'Visualizer'
-                                            ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                                            : ws.current_phase === 'Builder'
-                                                ? 'bg-blue-500/10 text-blue-400 border-blue-500/20'
-                                                : 'bg-primary-brand/10 text-primary-brand border-primary-brand/20'
-                                            }`}>
-                                            {ws.current_phase || 'Ideation'}
+                                        <div className="flex items-center gap-2">
+                                            {(() => {
+                                                const score = calculateSprintScore(ws);
+                                                if (score === null) return null;
+                                                
+                                                let colorClass = "bg-red-500/10 text-red-400 border-red-500/20";
+                                                if (score >= 40 && score <= 69) colorClass = "bg-amber-500/10 text-amber-400 border-amber-500/20";
+                                                else if (score >= 70 && score <= 84) colorClass = "bg-blue-500/10 text-blue-400 border-blue-500/20";
+                                                else if (score >= 85) colorClass = "bg-emerald-500/10 text-emerald-400 border-emerald-500/20";
+
+                                                return (
+                                                    <div className={`px-3 py-1 rounded-lg border text-[9px] font-black uppercase tracking-widest shadow-2xl backdrop-blur-md ${colorClass}`}>
+                                                        Sprint Score: {score}
+                                                    </div>
+                                                );
+                                            })()}
+                                            <div className={`px-3 py-1 rounded-lg border text-[9px] font-black uppercase tracking-widest shadow-2xl backdrop-blur-md ${ws.current_phase === 'Visualizer'
+                                                ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                                                : ws.current_phase === 'Builder'
+                                                    ? 'bg-blue-500/10 text-blue-400 border-blue-500/20'
+                                                    : 'bg-primary-brand/10 text-primary-brand border-primary-brand/20'
+                                                }`}>
+                                                {ws.current_phase || 'Ideation'}
+                                            </div>
                                         </div>
                                     </div>
 

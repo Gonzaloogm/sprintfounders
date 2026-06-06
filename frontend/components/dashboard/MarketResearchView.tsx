@@ -38,12 +38,33 @@ export default function MarketResearchView({
     isProceeding,
     textareaRef
 }: MarketResearchViewProps) {
+    const [loadingMessageIdx, setLoadingMessageIdx] = React.useState(0);
+    const messages = [
+        "Scanning competitive landscape...",
+        "Identifying ideal customer profile...",
+        "Estimating TAM, SAM, and SOM...",
+        "Evaluating technical barriers...",
+        "Scoring market viability...",
+        "Cross-referencing global trends..."
+    ];
+
+    React.useEffect(() => {
+        if (!marketResearch) {
+            const interval = setInterval(() => {
+                setLoadingMessageIdx((prev) => (prev + 1) % messages.length);
+            }, 3000);
+            return () => clearInterval(interval);
+        }
+    }, [marketResearch]);
+
     if (!marketResearch) return (
         <div className="flex-1 flex flex-col items-center justify-center p-20 space-y-6 bg-zinc-950 rounded-3xl border border-zinc-800 m-6">
             <div className="size-16 rounded-full border-2 border-white/10 border-t-white/40 animate-spin" />
             <div className="text-center space-y-2">
                 <h3 className="text-white/40 text-[10px] font-black uppercase tracking-[0.3em]">Data Acquisition in Progress</h3>
-                <p className="text-white/10 text-[8px] font-bold uppercase tracking-widest">Synchronizing Market Fragments...</p>
+                <p className="text-white/60 text-[10px] font-bold uppercase tracking-widest transition-opacity duration-500">
+                    {messages[loadingMessageIdx]}
+                </p>
             </div>
         </div>
     );

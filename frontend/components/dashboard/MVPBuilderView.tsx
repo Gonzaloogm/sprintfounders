@@ -193,8 +193,8 @@ export default function MVPBuilderView({
                                 <div className="size-2 rounded-full bg-emerald-500/50 border border-emerald-500/20" />
                             </div>
                         </div>
-                        <div className="flex-1 overflow-auto relative group custom-scrollbar bg-black/40">
-                            <pre className="p-8 text-[13px] font-mono text-slate-300 leading-relaxed selection:bg-indigo-500/30 selection:text-indigo-200 min-h-full">
+                        <div className="flex-1 overflow-auto relative group custom-scrollbar bg-black/40 min-h-0">
+                            <pre className="p-8 text-[13px] font-mono text-slate-300 leading-relaxed selection:bg-indigo-500/30 selection:text-indigo-200">
                                 {activeFile ? files[activeFile] : "// No file selected"}
                             </pre>
                             

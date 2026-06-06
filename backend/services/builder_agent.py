@@ -94,171 +94,6 @@ def _parse_llm_xml(raw_text: str) -> dict:
     return files
 
 
-# ─── Sandbox Orchestrator ───────────────────────────────────────────────────
-
-class SandboxOrchestrator:
-    """
-    Handles file writing, dependency installation, and server orchestration 
-    within the E2B Sandbox. Encapsulates all side-effects.
-    """
-
-    @staticmethod
-    def write_files(sandbox, files: dict, clear: bool = True) -> None:
-        """Writes each file to its own absolute path."""
-        if clear:
-            sandbox.commands.run("rm -rf /home/user/* /home/user/.[!.]*", timeout=10)
-        for filepath, code in files.items():
-            if not isinstance(code, str):
-                code = str(code)
-            clean_path = filepath.lstrip("/")
-            full_path = f"/home/user/{clean_path}"
-            dir_name = os.path.dirname(full_path)
-            if dir_name and dir_name != "/home/user":
-                sandbox.commands.run(f"mkdir -p {dir_name}", timeout=10)
-            print(f"[Sandbox] Writing {full_path} ({len(code)} chars)")
-            sandbox.files.write(full_path, code)
-
-    @staticmethod
-    def ensure_package_integrity(files: dict) -> dict:
-        """
-        Ensures that necessary Python package structures (directories and __init__.py)
-        exist for the application to run. Triggered on every audit.
-        """
-        # Systemic Rule: Any subdirectory in 'app/' MUST have an __init__.py
-        app_dirs = set()
-        for filepath in files.keys():
-            if filepath.startswith("app/"):
-                dir_path = os.path.dirname(filepath)
-                while dir_path and dir_path != "app":
-                    app_dirs.add(dir_path)
-                    dir_path = os.path.dirname(dir_path)
-                if dir_path == "app":
-                    app_dirs.add("app")
-
-        for d in app_dirs:
-            init_file = f"{d}/__init__.py"
-            if init_file not in files:
-                content = ""
-                # Systemic Integrity: Routers should have a clean __all__
-                if d == "app/routers":
-                    content = "__all__ = []"
-                print(f"[Orchestrator] Systemic Integrity: Injecting {init_file}")
-                files[init_file] = content
-        return files
-
-    @staticmethod
-    def scrub_missing_routers(files: dict) -> dict:
-        """
-        Task 1: Static analysis of main.py. 
-        Comments out imports and include_router calls if the router file is missing.
-        """
-        if "main.py" not in files:
-            return files
-            
-        main_content = files["main.py"]
-        lines = main_content.split('\n')
-        new_lines = []
-        
-        for line in lines:
-            # Match: from app.routers import auth
-            match = re.search(r'(from\s+app\.routers\s+import\s+([a-zA-Z0-9_]+))', line)
-            if match:
-                full_import = match.group(1)
-                module_name = match.group(2)
-                expected_file = f"app/routers/{module_name}.py"
-                if expected_file not in files:
-                    print(f"[Orchestrator] Scrubbing missing router import: {module_name}")
-                    line = line.replace(full_import, f"# {full_import}  # SCRUBBED: missing {expected_file}")
-            
-            # Match: app.include_router(auth.router, ...)
-            match_include = re.search(r'([a-zA-Z0-9._]+\.include_router\s*\(\s*([a-zA-Z0-9_]+)\.router)', line)
-            if match_include:
-                full_include = match_include.group(1)
-                module_name = match_include.group(2)
-                expected_file = f"app/routers/{module_name}.py"
-                if expected_file not in files:
-                    print(f"[Orchestrator] Scrubbing missing router inclusion: {module_name}")
-                    line = line.replace(full_include, f"# {full_include}  # SCRUBBED: missing {expected_file}")
-            
-            new_lines.append(line)
-            
-        files["main.py"] = '\n'.join(new_lines)
-        return files
-
-    @staticmethod
-    def audit_and_fix_dependencies(files: dict, error_logs: Optional[str] = None) -> dict:
-        """
-        Surgically ensures all required PyPI packages are in requirements.txt
-        based on both code imports and server error logs.
-        """
-        req_file = next((k for k in files.keys() if k.endswith("requirements.txt")), "requirements.txt")
-        reqs = files.get(req_file, "")
-        
-        # 0. Ensure directory structure and import integrity
-        files = SandboxOrchestrator.ensure_package_integrity(files)
-        files = SandboxOrchestrator.scrub_missing_routers(files)
-        
-        # 1. Scan code for imports requiring specific PyPI packages
-        new_reqs = []
-        for path, content in files.items():
-            if not path.endswith(".py"):
-                continue
-            for module_name, pypi_package in DEPENDENCY_MAP.items():
-                if f"import {module_name}" in content or f"from {module_name}" in content:
-                    if pypi_package not in reqs and pypi_package not in new_reqs:
-                        new_reqs.append(pypi_package)
-        
-        # 2. Analyze error logs for ModuleNotFoundError
-        if error_logs:
-            # Match ModuleNotFoundError: No module named 'jose'
-            match = re.search(r"ModuleNotFoundError: No module named ['\"]([^'\"]+)['\"]", error_logs)
-            if match:
-                missing_module = match.group(1)
-                pypi_package = DEPENDENCY_MAP.get(missing_module)
-                if pypi_package and pypi_package not in reqs and pypi_package not in new_reqs:
-                    print(f"[Orchestrator] Fixing missing dependency: {missing_module} -> {pypi_package}")
-                    new_reqs.append(pypi_package)
-
-        # 3. Clean up requirements.txt
-        if new_reqs:
-            reqs += "\n" + "\n".join(new_reqs)
-        files[req_file] = reqs.strip()
-        return files
-
-    @staticmethod
-    def install_deps(sandbox, files: dict) -> None:
-        """Installs dependencies from requirements.txt."""
-        paths = list(files.keys())
-        req_file = next((p for p in paths if p.endswith("requirements.txt")), None)
-        
-        if req_file:
-            abs_req = f"/home/user/{req_file.lstrip('/')}"
-            sandbox.commands.run(f"pip install -r {abs_req} -q", timeout=180)
-
-    @staticmethod
-    def start_server(sandbox, files: dict) -> None:
-        """Orchestrates the server launch for FastAPI/Next.js applications."""
-        sandbox.commands.run("fuser -k 8000/tcp || true", timeout=10)
-        paths = list(files.keys())
-        if any("package.json" in p for p in paths):
-            pkg = files.get("package.json", "")
-            if "next" in pkg.lower():
-                cmd = "cd /home/user && PORT=8000 npm run dev > /home/user/server.log 2>&1"
-            else:
-                entry = next((p for p in paths if p.split("/")[-1] in ("index.js", "server.js")), "src/index.js")
-                cmd = f"cd /home/user && node {entry} > /home/user/server.log 2>&1"
-        else:
-            cmd = "cd /home/user && export PYTHONPATH=$PYTHONPATH:/home/user && uvicorn main:app --host 0.0.0.0 --port 8000 --log-level debug > /home/user/server.log 2>&1"
-        
-        print(f"[Sandbox] Server: {cmd}")
-        sandbox.commands.run(cmd, background=True)
-
-
-# Legacy Aliases for compatibility
-_write_files_to_sandbox = SandboxOrchestrator.write_files
-_install_deps = SandboxOrchestrator.install_deps
-_start_sandbox_server = SandboxOrchestrator.start_server
-
 
 # System Prompt
 _BUILDER_SYSTEM_PROMPT = (
@@ -525,13 +360,17 @@ class BuilderAgent:
     """
 
     @staticmethod
-    async def run_builder(workspace_id: str, raw_idea: str, architecture_data: Dict[str, Any], ui_ux_design: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    async def run_builder(workspace_id: str, sprint_context: dict) -> Dict[str, Any]:
         """
         Phase 0 only: Generates the project scaffold and Phase 1 files in an E2B Sandbox.
         """
         api_key = os.getenv("GEMINI_API_KEY")
         client = genai.Client(api_key=api_key)
 
+        raw_idea = sprint_context.get("raw_idea", "")
+        architecture_data = sprint_context.get("product_architecture", {})
+        ui_ux_design = sprint_context.get("ui_ux_design", {})
+        
         roadmap = architecture_data.get("roadmap", [])
         phase_0 = roadmap[0] if roadmap else {}
         phase_name = phase_0.get("phase_name", "Phase 1: Foundation")
@@ -595,45 +434,15 @@ class BuilderAgent:
                     "suggestions": [],
                 }
 
-            execution_logs = ""
+            execution_logs = "Code generated successfully. Download your MVP below."
             status = "success"
-            live_url = None
 
             try:
-                # --- SURGICAL DEPENDENCY AUDIT ---
-                files = SandboxOrchestrator.audit_and_fix_dependencies(files)
-
                 # --- SYSTEMIC STABILITY: PRE-EXECUTION PERSISTENCE LOCK ---
-                # Guarantee that code is in the DB before any sandbox interaction
                 await PersistenceShield.force_atomic_save(workspace_id, files, 0)
-
-                sandbox = Sandbox.create(timeout=3600)
-                SandboxOrchestrator.write_files(sandbox, files)
-                SandboxOrchestrator.install_deps(sandbox, files)
-                # Task 1: Scoped Server Start
-                await BuilderAgent._start_sandbox_server(sandbox, files, workspace_id)
-                await asyncio.sleep(5)
-                try:
-                    server_logs = sandbox.files.read("/home/user/server.log")
-                except Exception:
-                    server_logs = "(server.log not found)"
-                if "Traceback" in server_logs or "command not found" in server_logs:
-                    execution_logs = f"--- SERVER CRASHED ---\n{server_logs}"
-                    status = "failed"
-                else:
-                    live_url = f"https://{sandbox.get_host(8000)}"
-                    execution_logs = f"--- SERVER RUNNING ---\nLive URL: {live_url}\n\n--- LOGS ---\n{server_logs}"
-                    status = "success"
-
             except Exception as e:
-                execution_logs = f"E2B Cloud Execution failed: {str(e)}"
+                execution_logs = f"Failed to save to database: {str(e)}"
                 status = "failed"
-            finally:
-                try:
-                    if 'sandbox' in locals() and status != "success":
-                        sandbox.kill()
-                except Exception:
-                    pass
 
             suggestions = []
             if status == "success":
@@ -645,8 +454,9 @@ class BuilderAgent:
                 "files": files,
                 "execution_logs": execution_logs,
                 "status": status,
-                "live_url": live_url,
-                "sandbox_id": sandbox.sandbox_id if 'sandbox' in locals() and status == "success" else None,
+                "generated_at": datetime.utcnow().isoformat(),
+                "live_url": None,
+                "sandbox_id": None,
                 "suggestions": suggestions,
                 "current_phase_index": 1 if status == "success" else 0
             }
@@ -659,7 +469,7 @@ class BuilderAgent:
             }
 
     @staticmethod
-    async def run_builder_iteration(workspace_id: str, current_files: Dict[str, str], user_prompt: str, phase_index: int = 0, ui_ux_design: Optional[Dict[str, Any]] = None, sandbox_id: Optional[str] = None) -> Dict[str, Any]:
+    async def run_builder_iteration(workspace_id: str, current_files: Dict[str, str], user_prompt: str, phase_index: int = 0, ui_ux_design: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         """
         Modifies existing codebase based on a user prompt and executes it in a fresh E2B Sandbox.
         """
@@ -710,53 +520,15 @@ class BuilderAgent:
                     "status": "failed",
                 }
 
-            execution_logs = ""
+            execution_logs = "Iteration complete. Download your MVP below."
             status = "success"
-            live_url = None
 
             try:
-                # --- SURGICAL DEPENDENCY AUDIT ---
-                files = SandboxOrchestrator.audit_and_fix_dependencies(files)
-
                 # --- SYSTEMIC STABILITY: PRE-EXECUTION PERSISTENCE LOCK ---
                 await PersistenceShield.force_atomic_save(workspace_id, files, phase_index)
-
-                if sandbox_id:
-                    try:
-                        sandbox = Sandbox.connect(sandbox_id)
-                        print(f"Reconnected to existing sandbox: {sandbox_id}")
-                    except Exception as e:
-                        print(f"Failed to reconnect to sandbox, creating new: {e}")
-                        sandbox = Sandbox.create(timeout=3600)
-                else:
-                    sandbox = Sandbox.create(timeout=3600)
-                
-                SandboxOrchestrator.write_files(sandbox, files)
-                SandboxOrchestrator.install_deps(sandbox, files)
-                # Task 1: Scoped Server Start
-                await BuilderAgent._start_sandbox_server(sandbox, files, workspace_id)
-                await asyncio.sleep(5)
-                try:
-                    server_logs = sandbox.files.read("/home/user/server.log")
-                except Exception:
-                    server_logs = "(server.log not found)"
-                if "Traceback" in server_logs or "command not found" in server_logs:
-                    execution_logs = f"--- SERVER CRASHED ---\n{server_logs}"
-                    status = "failed"
-                else:
-                    live_url = f"https://{sandbox.get_host(8000)}"
-                    execution_logs = f"--- SERVER RUNNING (Iteration) ---\nLive URL: {live_url}\n\n--- LOGS ---\n{server_logs}"
-                    status = "success"
-
             except Exception as e:
-                execution_logs = f"E2B Cloud Iteration failed: {str(e)}"
+                execution_logs = f"Failed to save to database: {str(e)}"
                 status = "failed"
-            finally:
-                try:
-                    if 'sandbox' in locals() and status != "success":
-                        sandbox.kill()
-                except Exception:
-                    pass
 
             suggestions = []
             if status == "success":
@@ -768,8 +540,9 @@ class BuilderAgent:
                 "files": files,
                 "execution_logs": execution_logs,
                 "status": status,
-                "live_url": live_url,
-                "sandbox_id": sandbox.sandbox_id if 'sandbox' in locals() and status == "success" else None,
+                "generated_at": datetime.utcnow().isoformat(),
+                "live_url": None,
+                "sandbox_id": None,
                 "suggestions": suggestions,
                 "current_phase_index": 1
             }
@@ -783,7 +556,7 @@ class BuilderAgent:
             }
 
     @staticmethod
-    async def run_builder_phase(workspace_id: str, current_files: Dict[str, str], roadmap: List[Dict[str, Any]], phase_index: int, ui_ux_design: Optional[Dict[str, Any]] = None, last_error_log: Optional[str] = None, sandbox_id: Optional[str] = None) -> Dict[str, Any]:
+    async def run_builder_phase(workspace_id: str, current_files: Dict[str, str], roadmap: List[Dict[str, Any]], phase_index: int, ui_ux_design: Optional[Dict[str, Any]] = None, last_error_log: Optional[str] = None) -> Dict[str, Any]:
         """
         Executes a single phase and strictly evaluates success/failure within an E2B Sandbox.
         """
@@ -880,46 +653,14 @@ class BuilderAgent:
 
             all_files = {**all_files, **new_files}
 
-            try:
-                # --- SURGICAL DEPENDENCY AUDIT ---
-                all_files = SandboxOrchestrator.audit_and_fix_dependencies(all_files, last_error_log)
+            execution_logs = "Phase complete. Download your MVP below."
+            status = "success"
 
+            try:
                 # --- SYSTEMIC STABILITY: PRE-EXECUTION PERSISTENCE LOCK ---
                 await PersistenceShield.force_atomic_save(workspace_id, all_files, phase_index)
-
-                if sandbox_id:
-                    try:
-                        sandbox = Sandbox.connect(sandbox_id)
-                        print(f"Reconnected to existing sandbox: {sandbox_id}")
-                    except Exception as e:
-                        print(f"Failed to reconnect to sandbox, creating new: {e}")
-                        sandbox = Sandbox.create(timeout=3600)
-                else:
-                    sandbox = Sandbox.create(timeout=3600)
-
-                SandboxOrchestrator.write_files(sandbox, all_files, clear=True)
-                SandboxOrchestrator.install_deps(sandbox, all_files)
-                # Task 1: Scoped Server Start
-                await BuilderAgent._start_sandbox_server(sandbox, all_files, workspace_id)
-                await asyncio.sleep(5)
-                try:
-                    server_logs = sandbox.files.read("/home/user/server.log")
-                except Exception:
-                    server_logs = "(server.log not found)"
-                    
-                success_signatures = ["Application startup complete", "Uvicorn running on", "compiled client and server successfully"]
-                is_success = any(sig in server_logs for sig in success_signatures)
-                
-                if "Traceback" in server_logs or "command not found" in server_logs or "ERROR:" in server_logs or not is_success:
-                    execution_logs = f"--- SERVER CRASHED (Silent or Explicit) ---\n{server_logs}"
-                    status = "failed"
-                else:
-                    live_url = f"https://{sandbox.get_host(8000)}"
-                    execution_logs = f"--- SERVER RUNNING ({phase_name}) ---\nLive URL: {live_url}\n\n--- LOGS ---\n{server_logs}"
-                    status = "success"
-
             except Exception as e:
-                execution_logs = f"E2B Cloud Phased Build failed: {str(e)}"
+                execution_logs = f"Failed to save to database: {str(e)}"
                 status = "failed"
 
             suggestions = []
@@ -932,8 +673,9 @@ class BuilderAgent:
                 "files": all_files,
                 "execution_logs": execution_logs,
                 "status": status,
-                "live_url": live_url,
-                "sandbox_id": sandbox.sandbox_id if 'sandbox' in locals() and status == "success" else None,
+                "generated_at": datetime.utcnow().isoformat(),
+                "live_url": None,
+                "sandbox_id": None,
                 "suggestions": suggestions,
                 "current_phase_index": phase_index + 1
             }
@@ -1005,19 +747,9 @@ class BuilderAgent:
         from services.debugger_agent import analyze_and_fix
         return await analyze_and_fix(workspace_id, current_files, error_logs, phase_index, roadmap, product_architecture)
 
-    @staticmethod
-    async def _start_sandbox_server(sandbox, all_files: Dict[str, str], workspace_id: Optional[str] = None):
-        """
-        Explicitly scoped server start for internal orchestration.
-        Guarantees that uvicorn is launched correctly with the absolute PYTHONPATH.
-        """
-        print(f"[Orchestrator] Hard Starting Sandbox Server for Workspace: {workspace_id or 'N/A'}")
-        return SandboxOrchestrator.start_server(sandbox, all_files)
-
 # Legacy Wrappers for backward compatibility
 run_builder = BuilderAgent.run_builder
 run_builder_iteration = BuilderAgent.run_builder_iteration
 run_builder_phase = BuilderAgent.run_builder_phase
 generate_suggestions = BuilderAgent.generate_suggestions
 repair_code = BuilderAgent.repair_code
-_start_sandbox_server = BuilderAgent._start_sandbox_server

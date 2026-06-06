@@ -397,8 +397,33 @@ export default function WorkspacePage() {
                 signal: activeAbortControllerRef.current.signal
             });
             if (res.ok) {
-                const data = await res.json();
-                setWorkspace(data);
+                const reader = res.body?.getReader();
+                const decoder = new TextDecoder("utf-8");
+                if (reader) {
+                    let done = false;
+                    let buffer = "";
+                    while (!done) {
+                        const { value, done: doneReading } = await reader.read();
+                        done = doneReading;
+                        if (value) {
+                            buffer += decoder.decode(value, { stream: true });
+                            const lines = buffer.split('\n');
+                            buffer = lines.pop() || "";
+                            for (const line of lines) {
+                                if (line.startsWith('data: ')) {
+                                    try {
+                                        const parsed = JSON.parse(line.substring(6));
+                                        if (parsed.status === 'complete' && parsed.data) {
+                                            setWorkspace(parsed.data);
+                                        }
+                                    } catch (e) {
+                                        // ignore parse errors
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             } else {
                 const errorData = await res.json().catch(() => ({}));
                 const errorMessage = errorData.detail || `Market research failed: ${res.status}`;
@@ -912,6 +937,7 @@ export default function WorkspacePage() {
                     key={`sidebar-lock-${workspace?.is_idea_locked}`}
                     workspaceId={id}
                     isBusy={isSystemBusy}
+                    onStopCurrentAgent={handleAbortCurrentAgent}
                     activeAgentName={activeAgentName}
                     onChangeAgentName={(name) => {
                         handleSetAgent(name);
@@ -1017,10 +1043,14 @@ export default function WorkspacePage() {
                         <div className="flex items-center gap-6">
                             <div className="flex items-center gap-2">
                                 {isSystemBusy ? (
-                                    <>
-                                        <div className="size-1.5 rounded-full bg-primary-brand animate-pulse" />
-                                        <span className="text-[8px] font-black text-primary-brand uppercase tracking-[0.2em] font-data">Processing...</span>
-                                    </>
+                                    <div 
+                                        className="flex items-center gap-2 cursor-pointer group hover:opacity-80 transition-opacity" 
+                                        onClick={handleAbortCurrentAgent}
+                                        title="Click to stop current agent"
+                                    >
+                                        <div className="size-1.5 rounded-full bg-amber-500 animate-pulse" />
+                                        <span className="text-[8px] font-black text-amber-500 uppercase tracking-[0.2em] font-data group-hover:text-red-400 transition-colors">PROCESSING... (click to stop)</span>
+                                    </div>
                                 ) : (
                                     <>
                                         <div className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
@@ -1047,18 +1077,6 @@ export default function WorkspacePage() {
                         </div>
                     </footer>
                 </div>
-
-                {isExecuting && (
-                    <div className="fixed bottom-10 left-1/2 -translate-x-1/2 z-[9999] animate-in fade-in slide-in-from-bottom-5 duration-300">
-                        <button
-                            onClick={handleAbortCurrentAgent}
-                            className="px-8 py-4 bg-red-600/90 hover:bg-red-500 text-white font-black text-xl tracking-widest rounded-full shadow-[0_0_40px_rgba(220,38,38,0.6)] animate-pulse flex items-center gap-3 transition-transform hover:scale-105 active:scale-95 border border-red-400"
-                        >
-                            <div className="size-3 rounded-full bg-white animate-ping" />
-                            STOP EXECUTION
-                        </button>
-                    </div>
-                )}
                 
                 {/* Global Toast Notification for Aborts */}
                 {toastMessage && (

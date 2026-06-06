@@ -146,7 +146,14 @@ _UIUX_SYSTEM_PROMPT = (
     "  ✗ Markdown, prose explanations, or wrapper keys in the output — RAW JSON ONLY\n\n"
 
     "═══════════════════════════════════════════════════════════\n"
-    "SECTION 8 — OUTPUT PROTOCOL\n"
+    "SECTION 8 — SELF-CRITIQUE PROTOCOL\n"
+    "═══════════════════════════════════════════════════════════\n"
+    "Before returning the final schema, identify:\n"
+    "  - weak_points: 2-3 UX flaws or technical debts intentionally incurred for speed.\n"
+    "  - open_questions: 1-2 major unknowns that need to be resolved later.\n\n"
+
+    "═══════════════════════════════════════════════════════════\n"
+    "SECTION 9 — OUTPUT PROTOCOL\n"
     "═══════════════════════════════════════════════════════════\n"
     "Return ONLY a single, valid, raw JSON object conforming exactly to the DesignSystemResult schema.\n"
     "No markdown fences. No prose. No apologies. No wrapper keys. No trailing commas.\n"
@@ -154,7 +161,7 @@ _UIUX_SYSTEM_PROMPT = (
     "Depth of thought is demonstrated through the precision of your field values, not through explanation."
 )
 
-async def run_uiux_agent(raw_idea: str, market_research: Dict[str, Any], product_architecture: Dict[str, Any]) -> DesignSystemResult:
+async def run_uiux_agent(sprint_context: Dict[str, Any]) -> DesignSystemResult:
     """
     Invokes Gemini to generate a full UX architecture based on SQL schemas and market data.
     """
@@ -166,14 +173,15 @@ async def run_uiux_agent(raw_idea: str, market_research: Dict[str, Any], product
     client = genai.Client(api_key=api_key)
     
     # Context Injection
+    market_research = sprint_context.get("market_research", {})
     icp = market_research.get('icp', 'N/A')
     differentiators = market_research.get('strategic_differentiators', [])
     
     prompt = (
-        f"STARTUP PRODUCT: {raw_idea}\n\n"
+        f"STARTUP PRODUCT: {sprint_context.get('raw_idea', '')}\n\n"
         f"CORE ICP: {icp}\n"
         f"STRATEGIC DIFFERENTIATORS: {', '.join(differentiators)}\n\n"
-        f"TECHNICAL ARCHITECTURE (SCHEMA/SYSTEMS):\n{json.dumps(product_architecture, indent=2)}\n\n"
+        f"TECHNICAL ARCHITECTURE (SCHEMA/SYSTEMS):\n{json.dumps(sprint_context.get('product_architecture', {}), indent=2)}\n\n"
         "Generate the UX Architecture, User Flows, View Blueprints, and Matte Design Tokens now."
     )
 

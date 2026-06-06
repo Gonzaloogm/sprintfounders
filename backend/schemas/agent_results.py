@@ -65,6 +65,8 @@ class FinancialModelResult(BaseModel):
     cfo_summary: Optional[str] = None
     scenario_base_case_months_runway: Optional[float] = None
     scenario_slow_growth_months_runway: Optional[float] = None
+    weak_points: Optional[List[str]] = None
+    open_questions: Optional[List[str]] = None
 
 # --- VC Analysis (MARCUS) ---
 
@@ -122,6 +124,8 @@ class ProductArchitectureResult(BaseModel):
     tech_stack: Optional[List[Dict[str, str]]] = None
     roadmap: Optional[List[RoadmapPhase]] = None
     data_schema: Optional[List[DataSchemaTable]] = None
+    weak_points: Optional[List[str]] = None
+    open_questions: Optional[List[str]] = None
 
 # --- UI/UX Design (ARIA) ---
 
@@ -148,3 +152,5 @@ class DesignSystemResult(BaseModel):
     tailwind_tokens: Dict[str, Any]
     component_specs: Dict[str, str]
     interaction_contracts: Dict[str, str] = Field(default_factory=dict)
+    weak_points: Optional[List[str]] = None
+    open_questions: Optional[List[str]] = None

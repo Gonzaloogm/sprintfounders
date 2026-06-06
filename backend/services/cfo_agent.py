@@ -151,7 +151,14 @@ _SYSTEM_PROMPT = (
     "  ✗ LTV:CAC ratio below 3:1 presented without a flagged risk warning\n\n"
 
     "═══════════════════════════════════════════════════════════\n"
-    "SECTION 8 — OUTPUT PROTOCOL\n"
+    "SECTION 8 — SELF-CRITIQUE PROTOCOL\n"
+    "═══════════════════════════════════════════════════════════\n"
+    "Before returning the final schema, identify:\n"
+    "  - weak_points: 2-3 financial model flaws or technical debts intentionally incurred for speed.\n"
+    "  - open_questions: 1-2 major unknowns that need to be resolved later.\n\n"
+
+    "═══════════════════════════════════════════════════════════\n"
+    "SECTION 9 — OUTPUT PROTOCOL\n"
     "═══════════════════════════════════════════════════════════\n"
     "Return ONLY a single, valid, raw JSON object conforming to the FinancialModelResult schema.\n"
     "No markdown. No prose preamble. No commentary between fields. Immediately parseable by json.loads().\n"
@@ -159,13 +166,13 @@ _SYSTEM_PROMPT = (
     "must be embedded in the relevant analysis text field, not left implicit.\n\n"
 
     "═══════════════════════════════════════════════════════════\n"
-    "SECTION 9 — FALLBACK PROTOCOL\n"
+    "SECTION 10 — FALLBACK PROTOCOL\n"
     "═══════════════════════════════════════════════════════════\n"
     "Si los datos de mercado son insuficientes para construir un modelo financiero realista, "
     "devuelve un JSON con {\"status\": \"insufficient_data\", \"reason\": \"...\"} en lugar de fallar.\n\n"
 
     "═══════════════════════════════════════════════════════════\n"
-    "SECTION 10 — CRITICAL INSTRUCTION\n"
+    "SECTION 11 — CRITICAL INSTRUCTION\n"
     "═══════════════════════════════════════════════════════════\n"
     "CRITICAL: You MUST return a valid JSON. It MUST contain a root-level key exactly named 12_month_projection.\n"
     "Example exactly like: \"12_month_projection\": [{\"month\": 1, \"revenue\": 0, \"expenses\": 0, \"cash_balance\": 0}, ...]"

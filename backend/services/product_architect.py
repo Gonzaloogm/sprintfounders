@@ -175,7 +175,14 @@ _SYSTEM_PROMPT = (
     "  ✗ Any task phrased as 'Implement X' without naming the specific file, library, and data contract\n\n"
 
     "═══════════════════════════════════════════════════════════\n"
-    "SECTION 8 — OUTPUT PROTOCOL\n"
+    "SECTION 8 — SELF-CRITIQUE PROTOCOL\n"
+    "═══════════════════════════════════════════════════════════\n"
+    "Before returning the final schema, identify:\n"
+    "  - weak_points: 2-3 architectural flaws or technical debts intentionally incurred for speed.\n"
+    "  - open_questions: 1-2 major unknowns that need to be resolved later.\n\n"
+
+    "═══════════════════════════════════════════════════════════\n"
+    "SECTION 9 — OUTPUT PROTOCOL\n"
     "═══════════════════════════════════════════════════════════\n"
     "Return ONLY a single, valid, raw JSON object conforming to the ProductArchitectureResult schema.\n"
     "No markdown. No preamble. No wrapper keys. Immediately parseable by json.loads().\n"
@@ -186,14 +193,12 @@ _SYSTEM_PROMPT = (
 
 # ─── Agent Function ───────────────────────────────────────────────────────────
 
-async def run_product_architect(raw_idea: str, market_research: dict, vc_analysis: dict) -> ProductArchitectureResult:
+async def run_product_architect(sprint_context: dict) -> ProductArchitectureResult:
     """
-    Analyze a raw idea and market research to define product architecture.
+    Analyze the entire sprint context to define product architecture.
 
     Args:
-        raw_idea: A plain-text description of the startup idea.
-        market_research: The structured market analysis previously generated.
-        vc_analysis: The VC simulator analysis generated previously.
+        sprint_context: Dict containing raw_idea, market_research, and vc_analysis.
 
     Returns:
         A fully validated ProductArchitectureResult instance.
@@ -201,11 +206,8 @@ async def run_product_architect(raw_idea: str, market_research: dict, vc_analysi
     api_key = os.getenv("GEMINI_API_KEY")
     client = genai.Client(api_key=api_key)
 
-    # Combine the inputs into a single prompt for the model
     prompt_content = (
-        f"Raw Idea:\n{raw_idea}\n\n"
-        f"Market Research:\n{json.dumps(market_research, indent=2)}\n\n"
-        f"VC Analysis:\n{json.dumps(vc_analysis, indent=2)}\n"
+        f"Sprint Context:\n{json.dumps(sprint_context, indent=2)}\n\n"
     )
 
     import logging
@@ -271,9 +273,12 @@ async def product_architect_node(state: dict) -> dict:
         }
 
     try:
-        # 1. Run the AI agent
-        # Passing an empty {} fallback for vc_analysis to maintain node wrapper compatibility if used outside of the main flow.
-        result = await run_product_architect(raw_idea, market_research, {})
+        sprint_context = {
+            "raw_idea": raw_idea,
+            "market_research": market_research,
+            "vc_analysis": {}
+        }
+        result = await run_product_architect(sprint_context)
         arch_data = result.model_dump()
 
         # 2. Persist to Supabase (non-blocking)

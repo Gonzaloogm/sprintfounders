@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel
 from fastapi.encoders import jsonable_encoder
 from core.event_bus import event_bus
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,6 +19,9 @@ from models.workspace import Workspace
 
 # Agent Service Imports
 import asyncio
+from fastapi.responses import StreamingResponse
+from google import genai
+import json
 from services.market_researcher import run_market_research
 from services.product_architect import run_product_architect
 from services.cfo_agent import run_cfo
@@ -35,6 +39,16 @@ async def _get_owned_workspace(workspace_id: str, user_id: str, db: AsyncSession
     if not ws:
         raise HTTPException(status_code=404, detail="Workspace not found")
     return ws
+
+def build_sprint_context(db_obj: Workspace) -> dict:
+    return {
+        "raw_idea": db_obj.raw_idea,
+        "market_research": db_obj.market_research or {},
+        "financial_model": db_obj.financial_model or {},
+        "vc_analysis": db_obj.vc_analysis or {},
+        "product_architecture": db_obj.product_architecture or {},
+        "ui_ux_design": db_obj.ui_ux_design or {}
+    }
 
 @router.get("/workspaces", response_model=List[WorkspaceOut])
 async def read_workspaces(user_id: str = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
@@ -118,62 +132,76 @@ async def validate_phase_endpoint(workspace_id: str, payload: PhaseValidation, u
     await event_bus.publish(normalized_id, jsonable_encoder(db_obj))
     return db_obj
 
-@router.post("/workspaces/{workspace_id}/research", response_model=WorkspaceOut)
+@router.post("/workspaces/{workspace_id}/research")
 async def run_research_endpoint(workspace_id: str, payload: ResearchInput, user_id: str = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
-    try:
-        normalized_id = workspace_id.replace('-', '')
-        db_obj = await _get_owned_workspace(normalized_id, user_id, db)
+    normalized_id = workspace_id.replace('-', '')
+    db_obj = await _get_owned_workspace(normalized_id, user_id, db)
+    
+    if payload.raw_idea and payload.raw_idea.strip() != "":
+        db_obj.raw_idea = payload.raw_idea.strip()
+    
+    if not db_obj.raw_idea or db_obj.raw_idea.strip() == "":
+        raise HTTPException(status_code=400, detail="Project idea (raw_idea) is required to start research")
+    
+    db_obj.active_agent = "Market Research"
+    db_obj.current_phase = "RESEARCH"
+    await db.commit()
+    
+    async def event_generator():
+        yield f"data: {json.dumps({'status': 'running', 'message': 'Starting Market Research...'})}\n\n"
         
-        # Update raw_idea if provided in payload
-        if payload.raw_idea and payload.raw_idea.strip() != "":
-            db_obj.raw_idea = payload.raw_idea.strip()
-        
-        if not db_obj.raw_idea or db_obj.raw_idea.strip() == "":
-            raise HTTPException(status_code=400, detail="Project idea (raw_idea) is required to start research")
-        
-        # Update active_agent and current_phase for tracking
-        db_obj.active_agent = "Market Research"
-        db_obj.current_phase = "RESEARCH"
-        
-        result = await run_market_research(db_obj.raw_idea)
-        market_data = result.model_dump()
-        
-        # Calculate viability from nested viability_scoring object
-        vs = market_data.get("viability_scoring", {})
-        total_score = (
-            vs.get("pain_score", 0) +
-            vs.get("saturation_score", 0) +
-            vs.get("technical_score", 0) +
-            vs.get("monetization_score", 0)
-        )
-        market_data["viability_score"] = total_score
-        market_data["viability_level"] = "High" if total_score > 75 else ("Moderate" if total_score >= 40 else "Low")
-        
-        # Strict schema validation before DB commit
-        from schemas.agent_results import MarketResearchResult
-        MarketResearchResult.model_validate(result.model_dump())
-        
-        db_obj.market_research = market_data
-        db_obj.current_phase = "RESEARCH"
-        
-        # Automatic Sync Trigger
-        await WorkspaceService.save_version(db, db_obj, rationale="Market Research Protocol Completed")
-        
-        await db.commit()
-        await db.refresh(db_obj)
-        await event_bus.publish(normalized_id, jsonable_encoder(db_obj))
-        return db_obj
-    except asyncio.CancelledError:
-        await db.rollback()
-        raise
-    except Exception as exc:
-        await db.rollback()
-        db_obj.active_agent = None
         try:
+            result = await run_market_research(db_obj.raw_idea)
+            market_data = result.model_dump()
+            
+            vs = market_data.get("viability_scoring", {})
+            total_score = (
+                vs.get("pain_score", 0) +
+                vs.get("saturation_score", 0) +
+                vs.get("technical_score", 0) +
+                vs.get("monetization_score", 0)
+            )
+            market_data["viability_score"] = total_score
+            market_data["viability_level"] = "High" if total_score > 75 else ("Moderate" if total_score >= 40 else "Low")
+            
+            # Strict schema validation
+            from schemas.agent_results import MarketResearchResult
+            MarketResearchResult.model_validate(result.model_dump())
+            
+            db_obj.market_research = market_data
+            
+            # Auto-Naming
+            if not db_obj.name or db_obj.name.startswith("New Project"):
+                try:
+                    import os
+                    client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+                    prompt = f"Based on this idea, give a short, punchy 1-3 word startup name. Just the name, no quotes or explanation.\nIdea: {db_obj.raw_idea}"
+                    name_response = await client.aio.models.generate_content(
+                        model="gemini-2.5-flash",
+                        contents=prompt
+                    )
+                    if name_response.text:
+                        db_obj.name = name_response.text.strip().replace('"', '')
+                except Exception as e:
+                    logger.error(f"Failed to auto-name project: {e}")
+
+            db_obj.current_phase = "RESEARCH"
+            await WorkspaceService.save_version(db, db_obj, rationale="Market Research Protocol Completed")
+            
             await db.commit()
-        except Exception as commit_exc:
-            logger.error(f"Failed to commit transaction during exception handling: {commit_exc}")
-        raise HTTPException(status_code=500, detail=f"Market Research failed: {str(exc)}")
+            await db.refresh(db_obj)
+            await event_bus.publish(normalized_id, jsonable_encoder(db_obj))
+            
+            yield f"data: {json.dumps({'status': 'complete', 'data': jsonable_encoder(db_obj)})}\n\n"
+        except Exception as exc:
+            db_obj.active_agent = None
+            try:
+                await db.commit()
+            except Exception as commit_exc:
+                logger.error(f"Commit failed: {commit_exc}")
+            yield f"data: {json.dumps({'status': 'error', 'detail': str(exc)})}\n\n"
+
+    return StreamingResponse(event_generator(), media_type="text/event-stream")
 
 @router.post("/workspaces/{workspace_id}/auto-pivot", response_model=PivotSuggestion)
 async def auto_pivot_endpoint(workspace_id: str, user_id: str = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
@@ -222,7 +250,8 @@ async def run_architect_endpoint(workspace_id: str, user_id: str = Depends(get_c
         if not db_obj.market_research or not db_obj.vc_analysis:
             raise HTTPException(status_code=400, detail={"error": "Data Missing", "message": "Market Research and VC Analysis required before Architect phase"})
             
-        result = await run_product_architect(db_obj.raw_idea, db_obj.market_research, db_obj.vc_analysis)
+        sprint_context = build_sprint_context(db_obj)
+        result = await run_product_architect(sprint_context)
         db_obj.product_architecture = result.model_dump()
         db_obj.current_phase = "UI/UX"
         await db.commit()
@@ -354,7 +383,8 @@ async def run_uiux_endpoint(workspace_id: str, user_id: str = Depends(get_curren
         if not db_obj.product_architecture:
             raise HTTPException(status_code=400, detail={"error": "Data Missing", "message": "Product Architecture required before UI/UX phase"})
             
-        result = await run_uiux_agent(db_obj.raw_idea, db_obj.market_research, db_obj.product_architecture)
+        sprint_context = build_sprint_context(db_obj)
+        result = await run_uiux_agent(sprint_context)
         db_obj.ui_ux_design = result.model_dump()
         db_obj.current_phase = "BUILDER"
         await db.commit()
@@ -378,9 +408,114 @@ async def run_build_endpoint(workspace_id: str, user_id: str = Depends(get_curre
         if not db_obj.ui_ux_design:
             raise HTTPException(status_code=400, detail={"error": "Data Missing", "message": "UI/UX Design required before Build phase"})
             
-        result = await BuilderAgent.run_builder(normalized_id, db_obj.raw_idea, db_obj.product_architecture, db_obj.ui_ux_design)
+        sprint_context = build_sprint_context(db_obj)
+        result = await BuilderAgent.run_builder(normalized_id, sprint_context)
+        
+        if result.get("status") == "failed":
+            current_files = result.get("files", {})
+            error_logs = result.get("execution_logs", "")
+            roadmap = db_obj.product_architecture.get("roadmap", []) if db_obj.product_architecture else []
+            result = await BuilderAgent.repair_code(
+                normalized_id,
+                current_files,
+                error_logs,
+                result.get("current_phase_index", 0),
+                roadmap,
+                db_obj.product_architecture
+            )
+
         db_obj.builder_data = result
         db_obj.current_phase = "COMPLETED"
+        await db.commit()
+        await db.refresh(db_obj)
+        await event_bus.publish(normalized_id, jsonable_encoder(db_obj))
+        return db_obj
+    except asyncio.CancelledError:
+        await db.rollback()
+        raise
+
+class IterationInput(BaseModel):
+    user_prompt: str
+
+@router.post("/workspaces/{workspace_id}/build/iterate", response_model=WorkspaceOut)
+async def run_build_iterate_endpoint(workspace_id: str, payload: IterationInput, user_id: str = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    try:
+        normalized_id = workspace_id.replace('-', '')
+        db_obj = await _get_owned_workspace(normalized_id, user_id, db)
+        
+        builder_data = db_obj.builder_data or {}
+        current_files = builder_data.get("files", {})
+        
+        result = await BuilderAgent.run_builder_iteration(
+            normalized_id, 
+            current_files, 
+            payload.user_prompt, 
+            builder_data.get("current_phase_index", 0),
+            db_obj.ui_ux_design
+        )
+        db_obj.builder_data = result
+        await db.commit()
+        await db.refresh(db_obj)
+        await event_bus.publish(normalized_id, jsonable_encoder(db_obj))
+        return db_obj
+    except asyncio.CancelledError:
+        await db.rollback()
+        raise
+
+@router.post("/workspaces/{workspace_id}/build/next-phase", response_model=WorkspaceOut)
+async def run_build_next_phase_endpoint(workspace_id: str, user_id: str = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    try:
+        normalized_id = workspace_id.replace('-', '')
+        db_obj = await _get_owned_workspace(normalized_id, user_id, db)
+        
+        builder_data = db_obj.builder_data or {}
+        current_files = builder_data.get("files", {})
+        phase_index = builder_data.get("current_phase_index", 0)
+        
+        roadmap = []
+        if db_obj.product_architecture:
+            roadmap = db_obj.product_architecture.get("roadmap", [])
+            
+        result = await BuilderAgent.run_builder_phase(
+            normalized_id, 
+            current_files, 
+            roadmap,
+            phase_index,
+            db_obj.ui_ux_design,
+            None
+        )
+        db_obj.builder_data = result
+        await db.commit()
+        await db.refresh(db_obj)
+        await event_bus.publish(normalized_id, jsonable_encoder(db_obj))
+        return db_obj
+    except asyncio.CancelledError:
+        await db.rollback()
+        raise
+
+@router.post("/workspaces/{workspace_id}/fix", response_model=WorkspaceOut)
+async def run_fix_endpoint(workspace_id: str, user_id: str = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    try:
+        normalized_id = workspace_id.replace('-', '')
+        db_obj = await _get_owned_workspace(normalized_id, user_id, db)
+        
+        builder_data = db_obj.builder_data or {}
+        current_files = builder_data.get("files", {})
+        phase_index = builder_data.get("current_phase_index", 0)
+        error_logs = builder_data.get("execution_logs", "")
+        roadmap = []
+        if db_obj.product_architecture:
+            roadmap = db_obj.product_architecture.get("roadmap", [])
+            
+        result = await BuilderAgent.repair_code(
+            normalized_id, 
+            current_files, 
+            error_logs,
+            phase_index,
+            roadmap,
+            db_obj.product_architecture
+        )
+        db_obj.builder_data = result
         await db.commit()
         await db.refresh(db_obj)
         await event_bus.publish(normalized_id, jsonable_encoder(db_obj))

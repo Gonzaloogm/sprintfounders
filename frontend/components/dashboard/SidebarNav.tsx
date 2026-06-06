@@ -13,7 +13,8 @@ import {
     Library,
     MonitorPlay,
     Home,
-    CheckCircle
+    CheckCircle,
+    X
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -33,6 +34,7 @@ interface SidebarNavProps {
     isUIUXValidated?: boolean;
     isBusy?: boolean;
     currentPhase?: string;
+    onStopCurrentAgent?: () => void;
 }
 
 interface Agent {
@@ -68,7 +70,8 @@ export default function SidebarNav({
     isArchitectValidated,
     isUIUXValidated,
     isBusy,
-    currentPhase
+    currentPhase,
+    onStopCurrentAgent
 }: SidebarNavProps) {
     const router = useRouter();
     const searchParams = useSearchParams();
@@ -185,6 +188,11 @@ export default function SidebarNav({
                                         console.error(`[NAV] Blocked: ${agent.name} is locked. ${gate.message}`);
                                         return;
                                     }
+                                    if (isActive && isBusy) {
+                                        console.log(`[NAV] Stopping agent: ${agent.name}`);
+                                        if (onStopCurrentAgent) onStopCurrentAgent();
+                                        return;
+                                    }
                                     console.log(`[NAV] Switching to: ${agent.name}`);
                                     onChangeAgentName(agent.name);
                                     
@@ -192,17 +200,23 @@ export default function SidebarNav({
                                     url.searchParams.set('agent', agent.name);
                                     window.history.replaceState(null, '', url.toString());
                                 }}
-                                disabled={isLocked || isBusy}
+                                disabled={isLocked || (isBusy && !isActive)}
                                 className={cn(
                                     "size-8 rounded-lg flex items-center justify-center transition-all duration-300 relative",
-                                    isActive 
-                                        ? "bg-primary-brand/20 text-primary-brand border border-primary-brand/50 opacity-100" 
-                                        : "text-slate-500 hover:text-white hover:bg-white/[0.03] hover:border-white/10 border border-transparent opacity-60",
-                                    isActive && "shadow-[0_0_20px_rgba(0,112,243,0.4)]",
+                                    isActive && !isBusy && "bg-primary-brand/20 text-primary-brand border border-primary-brand/50 opacity-100 shadow-[0_0_20px_rgba(0,112,243,0.4)]",
+                                    isActive && isBusy && "bg-amber-500/20 text-amber-500 border border-amber-500/50 opacity-100 shadow-[0_0_20px_rgba(245,158,11,0.4)] animate-pulse hover:bg-red-500/20 hover:text-red-500 hover:border-red-500/50 hover:shadow-[0_0_20px_rgba(239,68,68,0.4)]",
+                                    !isActive && "text-slate-500 hover:text-white hover:bg-white/[0.03] hover:border-white/10 border border-transparent opacity-60",
                                     isLocked && "opacity-20 pointer-events-none"
                                 )}
                             >
-                                <agent.icon className={cn("size-[1.125rem]", isActive && shouldGlow && "scale-105")} />
+                                {isActive && isBusy ? (
+                                    <>
+                                        <agent.icon className="size-[1.125rem] group-hover:hidden transition-all duration-300 scale-105" />
+                                        <X className="size-[1.125rem] hidden group-hover:block transition-all duration-300 scale-105" />
+                                    </>
+                                ) : (
+                                    <agent.icon className={cn("size-[1.125rem]", isActive && shouldGlow && "scale-105")} />
+                                )}
                                 
                                 {isLocked && !isActive && (
                                     <div className="absolute -top-1 -right-1 bg-[#030303]/80 backdrop-blur-sm rounded-full p-0.5 border border-white/10 shadow-sm">
