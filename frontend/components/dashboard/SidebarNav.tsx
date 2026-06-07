@@ -35,6 +35,12 @@ interface SidebarNavProps {
     isBusy?: boolean;
     currentPhase?: string;
     onStopCurrentAgent?: () => void;
+    isResearching?: boolean;
+    isCFOing?: boolean;
+    isVCing?: boolean;
+    isArchitecting?: boolean;
+    isUIUXing?: boolean;
+    isBuilding?: boolean;
 }
 
 interface Agent {
@@ -70,7 +76,13 @@ export default function SidebarNav({
     isUIUXValidated,
     isBusy,
     currentPhase,
-    onStopCurrentAgent
+    onStopCurrentAgent,
+    isResearching,
+    isCFOing,
+    isVCing,
+    isArchitecting,
+    isUIUXing,
+    isBuilding
 }: SidebarNavProps) {
     const router = useRouter();
     const searchParams = useSearchParams();
@@ -163,8 +175,18 @@ export default function SidebarNav({
                     // High-fidelity active state rules
                     const shouldGlow = isActive;
 
+                    const isThisAgentRunning = (agentName: string): boolean => {
+                        if (agentName === 'Market Research') return !!isResearching;
+                        if (agentName === 'CFO') return !!isCFOing;
+                        if (agentName === 'VC Simulator') return !!isVCing;
+                        if (agentName === 'Architect') return !!isArchitecting;
+                        if (agentName === 'UI/UX') return !!isUIUXing;
+                        if (agentName === 'Builder') return !!isBuilding;
+                        return false;
+                    };
+
                     return (
-                        <div key={agent.id} className="relative group">
+                        <div key={agent.id} className="relative group/agent">
                             {/* Obsidian Tooltip */}
                             <div className="absolute left-full ml-3 px-3 py-1.5 bg-[#030303]/90 text-slate-200 text-[10px] font-black uppercase tracking-widest rounded-lg border border-white/5 backdrop-blur-xl whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50 shadow-2xl top-1/2 -translate-y-1/2">
                                 {(isLocked && !isActive) 
@@ -195,22 +217,14 @@ export default function SidebarNav({
                                 className={cn(
                                     "size-8 rounded-lg flex items-center justify-center transition-all duration-300 relative",
                                     isActive && !isBusy && "bg-primary-brand/20 text-primary-brand border border-primary-brand/50 opacity-100 shadow-[0_0_20px_rgba(0,112,243,0.4)]",
-                                    isActive && isBusy && "bg-amber-500/20 text-amber-500 border border-amber-500/50 opacity-100 shadow-[0_0_20px_rgba(245,158,11,0.4)] animate-pulse hover:bg-red-500/20 hover:text-red-500 hover:border-red-500/50 hover:shadow-[0_0_20px_rgba(239,68,68,0.4)]",
                                     !isActive && "text-slate-500 hover:text-white hover:bg-white/[0.03] hover:border-white/10 border border-transparent opacity-60",
                                     isLocked && "opacity-20 pointer-events-none"
                                 )}
                             >
-                                {isActive && isBusy ? (
-                                    <>
-                                        <agent.icon className="size-[1.125rem] group-hover:hidden transition-all duration-300 scale-105" />
-                                        <X className="size-[1.125rem] hidden group-hover:block transition-all duration-300 scale-105" />
-                                    </>
-                                ) : (
                                     <agent.icon className={cn("size-[1.125rem]", isActive && shouldGlow && "scale-105")} />
-                                )}
                                 
                                 {isLocked && !isActive && (
-                                    <div className="absolute -top-1 -right-1 bg-[#030303]/80 backdrop-blur-sm rounded-full p-0.5 border border-white/10 shadow-sm">
+                                    <div className="absolute -top-1 -right-1 bg-[#030303]/80 backdrop-blur-sm rounded-full p-0.5 border border-white/10 shadow-sm z-10">
                                         <Lock className="size-2 text-slate-500" />
                                     </div>
                                 )}
@@ -220,6 +234,26 @@ export default function SidebarNav({
                                     </div>
                                 )}
                             </button>
+                            
+                            {/* Running indicator */}
+                            {isThisAgentRunning(agent.name) && (
+                                <>
+                                    {/* Pulsing amber ring */}
+                                    <div className="absolute inset-0 rounded-lg border-2 border-amber-500/60 animate-pulse pointer-events-none" />
+                                    
+                                    {/* Stop button on hover */}
+                                    <button
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            onStopCurrentAgent?.();
+                                        }}
+                                        className="absolute inset-0 rounded-lg bg-black/70 items-center justify-center text-amber-500 text-xs font-black hidden group-hover/agent:flex transition-all duration-150 z-20"
+                                        title="Stop agent"
+                                    >
+                                        ✕
+                                    </button>
+                                </>
+                            )}
                         </div>
                     );
                 })}

@@ -15,6 +15,7 @@ import SmartAnalysisModal from "@/components/ui/SmartAnalysisModal";
 import EmptyAgentState from "./EmptyAgentState";
 import { cn } from "@/lib/utils";
 import ReactMarkdown from "react-markdown";
+import { SkeletonCard, SkeletonMetric } from "@/components/ui/Skeleton";
 
 interface SprintBoardProps {
     workspaceId: string;
@@ -54,7 +55,9 @@ interface SprintBoardProps {
     onUpdateWorkspace?: (workspace: any) => void;
     onCancelResearch?: () => void;
     onStopCurrentAgent?: () => void;
+    isWorkspaceBusy?: boolean;
     setIsWorkspaceBusy: (busy: boolean) => void;
+    pivotMessage?: string | null;
     // Validation Gate Props
     isResearchValidated?: boolean;
     isCFOValidated?: boolean;
@@ -150,6 +153,7 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
         onCancelResearch,
         onStopCurrentAgent,
         setIsWorkspaceBusy,
+        pivotMessage,
         isAdapting,
         isResearchValidated,
         isCFOValidated,
@@ -840,12 +844,24 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
 
     const renderMarketResearch = () => {
         if (!marketResearch) return (
-            <div className="flex-1 flex flex-col items-center justify-center animate-in fade-in duration-500">
-                <div className="size-16 rounded-full border-2 border-primary-brand/20 border-t-primary-brand animate-spin" />
-                <div className="text-center space-y-2">
-                    <h3 className="text-white/40 text-[10px] font-black uppercase tracking-[0.3em] font-data">Data Acquisition in Progress</h3>
-                    <p className="text-white/10 text-[8px] font-bold uppercase tracking-widest">Synchronizing Neural Market Fragments...</p>
+            <div className="flex-1 w-full flex flex-col space-y-6 animate-in fade-in duration-500 container mx-auto p-6 relative">
+                {pivotMessage && (
+                    <div className="w-full flex justify-center pb-2">
+                        <p className="text-xs text-amber-400 font-mono animate-pulse mt-2 text-center">
+                            {pivotMessage}
+                        </p>
+                    </div>
+                )}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <SkeletonMetric />
+                    <SkeletonMetric />
+                    <SkeletonMetric />
                 </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <SkeletonCard />
+                    <SkeletonCard />
+                </div>
+                <SkeletonCard />
             </div>
         );
 
@@ -875,13 +891,17 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
 
         if (isInitialLoading || isFullReanalyzing) {
             return (
-                <div className="flex-1 flex flex-col items-center justify-center animate-in fade-in duration-500">
-                    <div className="size-12 rounded-xl bg-white/[0.03] border border-white/10 flex items-center justify-center mb-4 shadow-2xl backdrop-blur-xl">
-                       <Loader2 className="size-6 text-primary-brand animate-spin" />
+                <div className="flex-1 w-full space-y-6 animate-in fade-in duration-500 container mx-auto p-6">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <SkeletonMetric />
+                        <SkeletonMetric />
+                        <SkeletonMetric />
                     </div>
-                    <span className="text-[10px] font-black text-white/40 font-mono uppercase tracking-[0.2em]">
-                        {isFullReanalyzing ? "System Re-calculating..." : "Synchronizing Phase..."}
-                    </span>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <SkeletonCard />
+                        <SkeletonCard />
+                    </div>
+                    <SkeletonCard />
                 </div>
             );
         }
@@ -894,15 +914,19 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                             <EmptyAgentState 
                                 icon={Search}
                                 title="Market Analyst Ready"
-                                description="Define your startup's core concept. Our primary agent will scour global markets to architect your strategic foundation."
+                                description={
+                                    rawIdea?.trim() 
+                                        ? "The Analyst is ready to decompose your idea, identify the ICP, analyze the market, and run initial viability scoring. Initiate the protocol when ready."
+                                        : "Waiting for your startup idea. Provide a detailed concept to unlock comprehensive market analysis."
+                                }
                                 showInput={true}
                                 inputValue={messageDraft}
                                 onInputChange={setMessageDraft}
                                 inputPlaceholder="Describe your vision (e.g., 'A decentralized marketplace for vintage electronics with AI-verified authenticity')..."
-                                actionLabel="Launch Sprint"
-                                onAction={handleSend}
+                                actionLabel={rawIdea?.trim() ? "Initiate Research Protocol" : "Launch Sprint"}
+                                onAction={rawIdea?.trim() ? () => onRunResearch(rawIdea) : handleSend}
                                 isBusy={isProcessing}
-                                busyLabel="Scouring Global Markets..."
+                                busyLabel={pivotMessage || "Scouring Global Markets..."}
                                 colorClassName="text-primary-brand"
                             />
                         </div>
@@ -930,19 +954,19 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
             case "CFO":
                 if (isCFOing && (!financialModel || Object.keys(financialModel).length === 0)) {
                     return (
-                        <div className="flex-1 flex flex-col items-center justify-center animate-in fade-in duration-500">
-                            <div className="size-16 rounded-full border-2 border-emerald-500/20 border-t-emerald-500 animate-spin" />
-                            <div className="text-center space-y-2 mt-6">
-                                <h3 className="text-white/40 text-[10px] font-black uppercase tracking-[0.3em] font-data">Financial Modeling in Progress</h3>
-                                <p className="text-white/10 text-[8px] font-bold uppercase tracking-widest">Simulating Unit Economics & Runway...</p>
+                        <div className="flex-1 w-full space-y-6 animate-in fade-in duration-500 container mx-auto p-6">
+                            <SkeletonCard />
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <SkeletonMetric />
+                                <SkeletonMetric />
                             </div>
+                            <SkeletonCard />
                         </div>
                     );
                 }
                 return (
                     <div className="space-y-6">
                         <CFOView 
-
                             financialModel={financialModel} 
                             isCFOing={!!isCFOing} 
                             isIdeaLocked={isIdeaLocked}
@@ -950,42 +974,21 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                             onStop={onStopCurrentAgent!}
                             onRunVC={onRunVC}
                             onStrategicPivot={onRunVCPivot}
+                            onProceed={onProceed}
+                            onReAnalyze={onReAnalyze}
                         />
-                        {isCFOReady && !isCFOing && (
-                            <div className="flex flex-col items-center gap-3 pt-8 border-t border-white/5 pb-12 w-full">
-                                <div className="flex justify-center gap-4 w-full">
-                                    <button 
-                                        onClick={() => onReAnalyze?.("CFO")}
-                                        className="px-6 py-2 bg-white/5 text-white/60 text-[10px] font-bold uppercase tracking-widest border border-white/10 rounded-full hover:bg-white/10 transition-all flex items-center gap-2"
-                                    >
-                                        <RotateCw className="size-3" />
-                                        RE-SIMULATE
-                                    </button>
-                                </div>
-                                {!isCFOValidated && (
-                                    <div className="flex flex-col items-center gap-2 w-full max-w-lg">
-                                        <button 
-                                            onClick={() => onProceed?.("CFO", "VC Simulator")}
-                                            className="w-full px-8 py-4 bg-emerald-500 text-white text-sm font-black uppercase tracking-[0.15em] rounded-xl hover:bg-emerald-400 transition-all flex items-center justify-center gap-3 shadow-lg shadow-emerald-500/20"
-                                        >
-                                            VALIDATE & PROCEED TO VC SIMULATOR →
-                                        </button>
-                                        <p className="text-[9px] text-zinc-500 text-center font-mono tracking-wide">Proceeding validates this phase and moves to the next agent</p>
-                                    </div>
-                                )}
-                            </div>
-                        )}
                     </div>
                 );
 
             case "VC Simulator":
                 if (isVCing && (!vcAnalysis || Object.keys(vcAnalysis).length === 0)) {
                     return (
-                        <div className="flex-1 flex flex-col items-center justify-center animate-in fade-in duration-500 w-full">
-                            <div className="size-16 rounded-full border-2 border-rose-500/20 border-t-rose-500 animate-spin" />
-                            <div className="text-center space-y-2 mt-6">
-                                <h3 className="text-white/40 text-[10px] font-black uppercase tracking-[0.3em] font-data">VC Simulation in Progress</h3>
-                                <p className="text-white/10 text-[8px] font-bold uppercase tracking-widest">Evaluating Thesis Against Market Risk...</p>
+                        <div className="flex-1 w-full space-y-6 animate-in fade-in duration-500 container mx-auto p-6">
+                            <SkeletonCard />
+                            <SkeletonCard />
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <SkeletonCard />
+                                <SkeletonCard />
                             </div>
                         </div>
                     );
@@ -1020,40 +1023,9 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                             onGlobalPivot={onGlobalPivot}
                             hasProceeded={isVCValidated}
                             onSelectAgent={onChangeAgentName}
+                            onProceed={onProceed}
+                            onReAnalyze={onReAnalyze}
                         />
-                        {isVCReady && !isVCing && (
-                            <div className="flex flex-col items-center gap-3 pt-8 border-t border-white/5 pb-12 w-full">
-                                <div className="flex justify-center gap-4 w-full">
-                                    <button 
-                                        onClick={() => onReAnalyze?.("VC Simulator")}
-                                        className="px-6 py-2.5 bg-white/5 text-white/60 text-[10px] font-black uppercase tracking-[0.2em] border border-white/10 rounded-full hover:bg-white/10 transition-all flex items-center gap-3 font-data group"
-                                    >
-                                        <RotateCw className="size-3.5 group-hover:rotate-180 transition-transform duration-500" />
-                                        RE-ANALYZE
-                                    </button>
-
-                                    <button 
-                                        onClick={onGlobalPivot}
-                                        className="px-6 py-2.5 bg-amber-500/10 text-amber-500 text-[10px] font-black uppercase tracking-[0.2em] border border-amber-500/20 rounded-full hover:bg-amber-500 hover:text-white transition-all flex items-center gap-3 font-data group"
-                                    >
-                                        <AlertTriangle className="size-3.5 group-hover:scale-110 transition-transform" />
-                                        STRATEGIC PIVOT (RESET)
-                                    </button>
-                                </div>
-
-                                {!isVCValidated && (
-                                    <div className="flex flex-col items-center gap-2 w-full max-w-lg">
-                                        <button 
-                                            onClick={() => onProceed?.("VC Simulator", "Architect")}
-                                            className="w-full px-8 py-4 bg-emerald-500 text-white text-sm font-black uppercase tracking-[0.15em] rounded-xl hover:bg-emerald-400 transition-all flex items-center justify-center gap-3 shadow-lg shadow-emerald-500/20"
-                                        >
-                                            VALIDATE & PROCEED TO ARCHITECT →
-                                        </button>
-                                        <p className="text-[9px] text-zinc-500 text-center font-mono tracking-wide">Proceeding validates this phase and moves to the next agent</p>
-                                    </div>
-                                )}
-                            </div>
-                        )}
                     </div>
                 );
 
@@ -1080,35 +1052,9 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                             isArchitecting={!!isArchitecting} 
                             onRunArchitect={onRunArchitect!}
                             onStop={onStopCurrentAgent!}
+                            onProceed={onProceed}
+                            onReAnalyze={onReAnalyze}
                         />
-                        {isArchitectReady && !isArchitecting && (
-                            <div className="flex justify-center gap-4 pt-8 border-t border-white/5 pb-12">
-                                <button 
-                                    onClick={() => onReAnalyze?.("Architect")}
-                                    className="px-6 py-2 bg-white/5 text-white/60 text-[10px] font-bold uppercase tracking-widest border border-white/10 rounded-full hover:bg-white/10 transition-all flex items-center gap-2"
-                                >
-                                    <RotateCw className="size-3" />
-                                    RE-ANALYZE
-                                </button>
-                                {!isArchitectValidated && (
-                                    (() => {
-                                        const isSchemaValid = productArchitecture?.data_schema && Array.isArray(productArchitecture.data_schema) && productArchitecture.data_schema.length > 0;
-                                        return (
-                                            <button 
-                                                onClick={() => isSchemaValid && onProceed?.("Architect", "UI/UX")}
-                                                disabled={!isSchemaValid}
-                                                className={cn(
-                                                    "px-8 py-3 bg-primary-brand text-white text-xs font-black uppercase tracking-widest rounded-full transition-all flex items-center gap-3",
-                                                    isSchemaValid ? "hover:bg-blue-600" : "opacity-50 cursor-not-allowed grayscale hover:bg-primary-brand"
-                                                )}
-                                            >
-                                                PROCEED TO UI DESIGN
-                                            </button>
-                                        );
-                                    })()
-                                )}
-                            </div>
-                        )}
                     </div>
                 );
 
@@ -1136,26 +1082,9 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                             onRunUIUX={onRunUIUX!}
                             onStop={onStopCurrentAgent!}
                             onSelectAgent={onChangeAgentName}
+                            onProceed={onProceed}
+                            onReAnalyze={onReAnalyze}
                         />
-                        {isUIUXReady && !isUIUXing && (
-                            <div className="flex justify-center gap-4 pt-8 border-t border-white/5 pb-12">
-                                <button 
-                                    onClick={() => onReAnalyze?.("UI/UX")}
-                                    className="px-6 py-2 bg-white/5 text-white/60 text-[10px] font-bold uppercase tracking-widest border border-white/10 rounded-full hover:bg-white/10 transition-all flex items-center gap-2"
-                                >
-                                    <RotateCw className="size-3" />
-                                    RE-ANALYZE
-                                </button>
-                                {!isUIUXValidated && (
-                                    <button 
-                                        onClick={() => onProceed?.("UI/UX", "Builder")}
-                                        className="px-8 py-3 bg-primary-brand text-white text-xs font-black uppercase tracking-widest rounded-full hover:bg-blue-600 transition-all flex items-center gap-3"
-                                    >
-                                        PROCEED TO BUILDER
-                                    </button>
-                                )}
-                            </div>
-                        )}
                     </div>
                 );
 
@@ -1251,29 +1180,11 @@ const SprintBoard = forwardRef<any, SprintBoardProps>((props, ref) => {
                                 <span className="text-[9px] text-white/40 uppercase tracking-widest font-sans mt-0.5">Specifications Frozen • Ready for Execution</span>
                             </div>
                         </div>
-                        {isProcessing && (
-                            <button
-                                onClick={() => onStopCurrentAgent?.()}
-                                className="size-10 bg-red-600/10 border border-red-500/20 text-red-500 hover:bg-red-600 hover:text-white rounded-xl flex items-center justify-center transition-all active:scale-95 group/stop shrink-0"
-                                title="Stop Protocol"
-                            >
-                                <div className="size-3 bg-current rounded-sm" />
-                            </button>
-                        )}
                     </div>
                 </div>
             ) : activeAgentName === "Market Research" && !!rawIdea && (
                 <div className="p-4 border-t border-white/5 bg-[#030303]/90 backdrop-blur-xl z-40 shrink-0 w-full">
                     <div className="max-w-4xl mx-auto relative group flex gap-3 items-end">
-                         {isProcessing && (
-                            <button
-                                onClick={() => onStopCurrentAgent?.()}
-                                className="size-11 bg-red-600/10 border border-red-500/20 text-red-500 hover:bg-red-600 hover:text-white rounded-xl flex items-center justify-center transition-all active:scale-95 group/stop shrink-0 mb-0.5"
-                                title="Stop Protocol"
-                            >
-                                <div className="size-3 bg-current rounded-sm" />
-                            </button>
-                        )}
                         <div className="relative flex-1">
                             <textarea
                                 ref={textareaRef}

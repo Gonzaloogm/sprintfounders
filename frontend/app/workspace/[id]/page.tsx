@@ -60,24 +60,34 @@ export default function WorkspacePage() {
     const [activeTab, setActiveTab] = useState("sprint_board");
 
     const [activeAgentName, setActiveAgentName] = useState(() => searchParams.get('agent') || "Home");
+    const [isTransitioning, setIsTransitioning] = useState(false);
 
     // Sync state with URL parameter on mount only (one-way: URL → state)
     useEffect(() => {
         const agent = searchParams.get('agent') || "Home";
         if (agent !== activeAgentName) {
-            setActiveAgentName(agent);
+            setIsTransitioning(true);
+            setTimeout(() => {
+                setActiveAgentName(agent);
+                setIsTransitioning(false);
+            }, 150);
         }
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [searchParams]);
 
     // Function to change agent and update URL
     const handleSetAgent = (name: string) => {
-        setActiveAgentName(name);
-        if (name === "Home") {
-            router.push(`/workspace/${id}`);
-        } else {
-            router.push(`/workspace/${id}?agent=${encodeURIComponent(name)}`);
-        }
+        if (name === activeAgentName) return;
+        setIsTransitioning(true);
+        setTimeout(() => {
+            setActiveAgentName(name);
+            setIsTransitioning(false);
+            if (name === "Home") {
+                router.push(`/workspace/${id}`);
+            } else {
+                router.push(`/workspace/${id}?agent=${encodeURIComponent(name)}`);
+            }
+        }, 150);
     };
 
     // HITL orchestration states — decoupled for viability gate
@@ -88,42 +98,80 @@ export default function WorkspacePage() {
     const [isVCing, setIsVCing] = useState(false);
     const [isBuilding, setIsBuilding] = useState(false);
     const [isWorkspaceBusy, setIsWorkspaceBusy] = useState(false);
+    const [pivotMessage, setPivotMessage] = useState<string | null>(null);
 
     useEffect(() => {
+        if (!id) return;
+        
         let eventSource: EventSource | null = null;
-        let reconnectTimeout: NodeJS.Timeout;
+        let reconnectTimeout: NodeJS.Timeout | null = null;
+        let reconnectAttempts = 0;
+        const MAX_RECONNECT_ATTEMPTS = 10;
+        const BASE_RECONNECT_DELAY = 2000; // 2 seconds
+        let isUnmounted = false;
 
-        const connectSSE = () => {
-            if (!id) return;
+        const connect = () => {
+            if (isUnmounted) return;
             
-            eventSource = new EventSource(`http://localhost:8000/api/v1/workspaces/${id}/stream`);
-            
+            const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+            eventSource = new EventSource(
+                `${API_BASE}/api/v1/workspaces/${id}/stream`
+            );
+
             eventSource.onmessage = (event) => {
                 try {
                     const data = JSON.parse(event.data);
-                    if (data.type === 'heartbeat') return;
+                    if (data.type === 'heartbeat') {
+                        // Heartbeat received — connection alive, reset counter
+                        reconnectAttempts = 0;
+                        return;
+                    }
+                    // Update workspace data only — no navigation
                     setWorkspace(data);
                     setLoading(false);
+                    reconnectAttempts = 0; // Reset on successful message
                 } catch (e) {
                     console.error('SSE parse error:', e);
                 }
             };
 
-            eventSource.onerror = (error) => {
-                console.error("SSE connection error:", error);
+            eventSource.onerror = () => {
+                if (isUnmounted) return;
+                
+                // Close the broken connection
                 eventSource?.close();
-                // Reconnect strategy
-                reconnectTimeout = setTimeout(connectSSE, 3000);
+                eventSource = null;
+
+                if (reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
+                    console.error('SSE: Max reconnect attempts reached');
+                    return;
+                }
+
+                // Exponential backoff: 2s, 4s, 8s... max 30s
+                const delay = Math.min(
+                    BASE_RECONNECT_DELAY * Math.pow(2, reconnectAttempts),
+                    30000
+                );
+                reconnectAttempts++;
+                
+                console.log(`SSE reconnecting in ${delay}ms (attempt ${reconnectAttempts})`);
+                reconnectTimeout = setTimeout(connect, delay);
+            };
+
+            eventSource.onopen = () => {
+                reconnectAttempts = 0; // Reset on successful open
             };
         };
 
-        connectSSE();
+        connect();
 
         return () => {
+            isUnmounted = true;
+            if (reconnectTimeout) clearTimeout(reconnectTimeout);
             if (eventSource) {
                 eventSource.close();
+                eventSource = null;
             }
-            clearTimeout(reconnectTimeout);
         };
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [id]);
@@ -610,8 +658,26 @@ export default function WorkspacePage() {
     };
 
     // HITL Phase 4b: VC-Driven Pivot
+    const PIVOT_MESSAGES = [
+        "Ingesting VC feedback into strategic context...",
+        "Reconstructing market hypothesis...",
+        "Re-analyzing competitive landscape...",
+        "Synthesizing pivot thesis...",
+        "Finalizing strategic direction...",
+    ];
+
     const handleRunVCPivot = async () => {
         setIsWorkspaceBusy(true);
+        setIsResearching(true); // Show research loading state
+        setActiveAgentName("Market Research"); // Route immediately to Research View
+
+        // Start rotating messages
+        setPivotMessage(PIVOT_MESSAGES[0]);
+        let msgIndex = 0;
+        const msgInterval = setInterval(() => {
+            msgIndex = (msgIndex + 1) % PIVOT_MESSAGES.length;
+            setPivotMessage(PIVOT_MESSAGES[msgIndex]);
+        }, 4000);
 
         setPreExecutionSnapshot(workspace ? structuredClone(workspace) : null);
         setIsExecuting(true);
@@ -621,7 +687,7 @@ export default function WorkspacePage() {
             const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/vc-pivot`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json", ...authHeaders },
-                signal: activeAbortControllerRef.current.signal
+                signal: AbortSignal.timeout(300000) // 5 minute timeout
             });
             if (res.ok) {
                 const data = await res.json();
@@ -631,7 +697,6 @@ export default function WorkspacePage() {
                     type: "Strategic Pivot Accepted",
                     message: "VC-driven strategic pivot accepted. Returning to Research phase."
                 });
-                setActiveAgentName("Market Researcher");
                 setActiveTab("sprint_board");
             } else {
                 const errData = await res.json().catch(() => ({}));
@@ -643,11 +708,12 @@ export default function WorkspacePage() {
                 console.error("Error running VC Pivot:", err.message || err);
             }
         } finally {
+            clearInterval(msgInterval as any);
+            setPivotMessage(null);
             setIsVCing(false);
             setIsResearching(false);
             setIsExecuting(false);
             setIsWorkspaceBusy(false);
-            setIsExecuting(false);
         }
     };
     // HITL Phase 5: MVP Builder
@@ -959,11 +1025,17 @@ export default function WorkspacePage() {
                     product_architecture={workspace?.product_architecture}
                     ui_ux_design={workspace?.ui_ux_design}
                     currentPhase={workspace?.current_phase as string}
+                    isResearching={isResearching}
+                    isCFOing={isCFOing}
+                    isVCing={isVCing}
+                    isArchitecting={isArchitecting}
+                    isUIUXing={isUIUXing}
+                    isBuilding={isBuilding}
                 />
 
                 <div className="flex-1 flex flex-col relative bg-[#030303]/50 ml-[46px] overflow-hidden">
                     {activeTab === "sprint_board" && (
-                        <div className="h-full flex flex-col">
+                        <div className={`h-full flex flex-col transition-opacity duration-150 ease-in-out ${isTransitioning ? 'opacity-0' : 'opacity-100'}`}>
                             {activeAgentName === "Home" ? (
                                 <SummaryView
                                     workspace={workspace}
@@ -1021,7 +1093,9 @@ export default function WorkspacePage() {
                                     onUpdateWorkspace={(workspace) => setWorkspace(workspace)}
                                     onCancelResearch={() => researchAbortControllerRef.current?.abort()}
                                     onStopCurrentAgent={handleAbortCurrentAgent}
+                                    isWorkspaceBusy={isWorkspaceBusy}
                                     setIsWorkspaceBusy={setIsWorkspaceBusy}
+                                    pivotMessage={pivotMessage}
                                     onProceed={handleProceed}
                                     onReAnalyze={handleReAnalyze}
                                     onGlobalPivot={handleGlobalPivot}
@@ -1044,19 +1118,29 @@ export default function WorkspacePage() {
                         <div className="flex items-center gap-6">
                             <div className="flex items-center gap-2">
                                 {isSystemBusy ? (
-                                    <div 
-                                        className="flex items-center gap-2 cursor-pointer group hover:opacity-80 transition-opacity" 
+                                    <button
                                         onClick={handleAbortCurrentAgent}
+                                        className="flex items-center gap-2 group cursor-pointer"
                                         title="Click to stop current agent"
                                     >
                                         <div className="size-1.5 rounded-full bg-amber-500 animate-pulse" />
-                                        <span className="text-[8px] font-black text-amber-500 uppercase tracking-[0.2em] font-data group-hover:text-red-400 transition-colors">PROCESSING... (click to stop)</span>
-                                    </div>
+                                        <span className="text-[8px] font-black text-amber-500 uppercase tracking-[0.2em] font-data">
+                                            Processing...
+                                        </span>
+                                        <span className="text-[8px] font-black text-white/20 uppercase tracking-[0.2em] font-data opacity-0 group-hover:opacity-100 transition-opacity">
+                                            (click to stop)
+                                        </span>
+                                        <div className="size-3 rounded-full border border-amber-500/40 text-amber-500 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-[8px] font-black ml-1">
+                                            ✕
+                                        </div>
+                                    </button>
                                 ) : (
-                                    <>
+                                    <div className="flex items-center gap-2">
                                         <div className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                                        <span className="text-[8px] font-black text-white/40 uppercase tracking-[0.2em] font-data">System Nominal</span>
-                                    </>
+                                        <span className="text-[8px] font-black text-white/40 uppercase tracking-[0.2em] font-data">
+                                            System Nominal
+                                        </span>
+                                    </div>
                                 )}
                             </div>
                             <div className="w-px h-3 bg-white/5" />

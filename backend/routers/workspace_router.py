@@ -359,12 +359,43 @@ async def run_vc_pivot_endpoint(workspace_id: str, user_id: str = Depends(get_cu
         if not db_obj.market_research or not db_obj.vc_analysis:
             raise HTTPException(status_code=400, detail="Market Research and VC Analysis required before Pivot")
             
-        result = await run_vc_pivot(db_obj.raw_idea, db_obj.market_research, db_obj.vc_analysis)
-        db_obj.market_research = result # Overwrite with pivoted research
-        db_obj.current_phase = "RESEARCH" # Reset to research phase for the new idea
+        original_market_research = db_obj.market_research
+        original_vc_analysis = db_obj.vc_analysis
+        
+        db_obj.market_research = None
+        db_obj.financial_model = None
+        db_obj.vc_analysis = None
+        db_obj.product_architecture = None
+        db_obj.ui_ux_design = None
+        db_obj.builder_data = None
+        
+        db_obj.is_idea_locked = False
+        db_obj.is_research_validated = False
+        db_obj.is_cfo_validated = False
+        db_obj.is_vc_validated = False
+        db_obj.is_architect_validated = False
+        db_obj.is_uiux_validated = False
+        
+        db_obj.current_phase = "RESEARCH"
+        db_obj.active_agent = "Market Research"
+        
         await db.commit()
         await db.refresh(db_obj)
-        await event_bus.publish(normalized_id, jsonable_encoder(db_obj))
+        
+        payload = jsonable_encoder(db_obj)
+        payload["pivot_status"] = "Analyzing VC feedback..."
+        await event_bus.publish(normalized_id, payload)
+        
+        result = await run_vc_pivot(db_obj.raw_idea, original_market_research, original_vc_analysis)
+        db_obj.market_research = result # Overwrite with pivoted research
+        
+        await db.commit()
+        await db.refresh(db_obj)
+        
+        payload = jsonable_encoder(db_obj)
+        payload["pivot_status"] = "Research complete. Updating strategy..."
+        await event_bus.publish(normalized_id, payload)
+        
         return db_obj
     except asyncio.CancelledError:
         await db.rollback()

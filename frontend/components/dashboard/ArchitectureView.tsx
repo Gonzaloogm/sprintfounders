@@ -20,7 +20,11 @@ interface ArchitectureViewProps {
     onSelectAgent?: (name: string) => void;
     onFinalizeBlueprint?: () => void;
     telemetryLog?: string[];
+    onProceed?: (current: string, next: string) => void;
+    onReAnalyze?: (agent: string) => void;
 }
+
+import { AgentActionBar } from "./AgentActionBar";
 
 const defaultArchitecture: ProductArchitecture = {
     mvp_scope: "",
@@ -36,7 +40,9 @@ export default function ArchitectureView({
     onStop,
     onSelectAgent,
     onFinalizeBlueprint,
-    telemetryLog = []
+    telemetryLog = [],
+    onProceed,
+    onReAnalyze
 }: ArchitectureViewProps) {
     const [analysisModal, setAnalysisModal] = useState<{ isOpen: boolean; title: string; content: string; icon: React.ReactNode }>({
         isOpen: false,
@@ -134,7 +140,7 @@ export default function ArchitectureView({
                 </div>
             </div>
 
-            <div className="grid grid-cols-12 gap-4 w-full h-[calc(100vh-280px)] min-h-[700px]">
+            <div className="grid grid-cols-12 gap-4 w-full h-[calc(100vh-280px)] min-h-[700px] animate-fade-in-up" style={{ animationDelay: '0ms' }}>
                 {/* LEFT SIDEBAR (col-span-3): Blueprint & Strategy */}
                 <div className="col-span-12 lg:col-span-3 flex flex-col gap-4 overflow-y-auto custom-scrollbar pr-1">
                     
@@ -318,36 +324,7 @@ export default function ArchitectureView({
                 </div>
             </div>
 
-            {/* INTEGRATED MINI-TERMINAL HOOK (MVP BUILD) */}
-            <div className="mt-2 bg-[#0a0a0c]/80 backdrop-blur-xl border border-white/[0.05] rounded-xl overflow-hidden shadow-2xl">
-                <div className="px-4 py-2 border-b border-white/5 bg-white/5 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                        <Terminal className="size-3 text-emerald-500" />
-                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">E2B MVP Build Chain</span>
-                    </div>
-                    <div className="flex items-center gap-3">
-                        <div className="flex items-center gap-1.5">
-                            <div className="size-1.5 rounded-full bg-emerald-500" />
-                            <span className="text-[8px] font-black text-emerald-500/60 uppercase">Runtime Ready</span>
-                        </div>
-                    </div>
-                </div>
-                <div className="p-3 bg-black flex items-center justify-between group cursor-pointer hover:bg-white/[0.02] transition-colors" onClick={onFinalizeBlueprint}>
-                    <div className="flex items-center gap-4">
-                        <div className="p-1.5 rounded bg-indigo-500/10 border border-indigo-500/20">
-                            <Rocket className="size-3 text-indigo-400" />
-                        </div>
-                        <div className="flex flex-col">
-                            <span className="text-[10px] font-black text-white uppercase tracking-widest">Deploy Architecture to Sandbox</span>
-                            <p className="text-[9px] text-slate-500 font-mono tracking-tighter lowercase">&gt; sh initialize_cloud_environment.sh --env=production --provider=e2b</p>
-                        </div>
-                    </div>
-                    <div className="flex items-center gap-2 text-indigo-400 group-hover:translate-x-1 transition-transform">
-                        <span className="text-[10px] font-black uppercase tracking-widest">Proceed to MVP Build</span>
-                        <ChevronRight className="size-4" />
-                    </div>
-                </div>
-            </div>
+
             {/* Assumptions & Open Questions */}
             {((data as any).weak_points?.length > 0 || (data as any).open_questions?.length > 0) && (
                 <div className="mt-8 border-t border-amber-900/30 pt-6">
@@ -380,15 +357,18 @@ export default function ArchitectureView({
             )}
 
             {productArchitecture && (
-                <div className="mt-8 pt-6 border-t border-white/5 flex justify-end">
-                  <button
-                    onClick={() => onSelectAgent?.("UI/UX")}
-                    className="flex items-center gap-3 px-8 py-3 bg-primary-brand text-white text-xs font-black uppercase tracking-widest rounded-xl hover:opacity-90 transition-opacity"
-                  >
-                    PROCEED TO UI/UX DESIGN
-                    <span>→</span>
-                  </button>
-                </div>
+                <AgentActionBar
+                  primaryLabel="Validate & Proceed to UI/UX Design"
+                  onPrimary={() => onProceed?.('Architect', 'UI/UX')}
+                  secondaryActions={[
+                    {
+                      label: '↺ Re-analyze',
+                      onClick: () => onReAnalyze?.('Architect'),
+                      variant: 'default'
+                    }
+                  ]}
+                  hint="Proceeding validates architecture and generates design specs"
+                />
             )}
         </div>
     );

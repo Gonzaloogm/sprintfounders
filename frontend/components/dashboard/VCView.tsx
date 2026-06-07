@@ -20,7 +20,11 @@ interface VCViewProps {
     onGlobalPivot?: () => void;
     hasProceeded?: boolean;
     onSelectAgent?: (name: string) => void;
+    onProceed?: (current: string, next: string) => void;
+    onReAnalyze?: (agent: string) => void;
 }
+
+import { AgentActionBar } from "./AgentActionBar";
 
 export default function VCView({ 
     vcAnalysis, 
@@ -34,7 +38,9 @@ export default function VCView({
     onLockIdea,
     onGlobalPivot,
     hasProceeded,
-    onSelectAgent
+    onSelectAgent,
+    onProceed,
+    onReAnalyze
 }: VCViewProps) {
     const [showPivotModal, setShowPivotModal] = useState(false);
 
@@ -107,6 +113,7 @@ export default function VCView({
         <div className="flex flex-col gap-6 w-full p-6 container mx-auto auto-rows-min font-sans bg-black">
             
             {/* SECTION 1: SCORE & BREAKDOWN */}
+            <div className="animate-fade-in-up" style={{ animationDelay: '0ms' }}>
             <Card className="bg-zinc-950 border-zinc-800 rounded-2xl overflow-hidden shadow-none">
                 <CardHeader className="border-b border-zinc-800/50 pb-4 flex flex-row items-center justify-between">
                     <div className="flex items-center gap-3">
@@ -154,8 +161,10 @@ export default function VCView({
                     </div>
                 </CardContent>
             </Card>
+            </div>
 
             {/* SECTION 2.5: DUE DILIGENCE RISKS */}
+            <div className="animate-fade-in-up" style={{ animationDelay: '80ms' }}>
             <Card className="bg-zinc-950 border-zinc-800 rounded-2xl overflow-hidden shadow-none">
                 <CardHeader className="border-b border-zinc-800/50 pb-4">
                     <div className="flex items-center gap-3">
@@ -195,8 +204,9 @@ export default function VCView({
                     </div>
                 </CardContent>
             </Card>
+            </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full animate-fade-in-up" style={{ animationDelay: '160ms' }}>
                 {/* BULL CASE */}
                 <Card className="bg-zinc-950 border-zinc-800 rounded-2xl shadow-none">
                     <CardHeader className="border-b border-zinc-800/50 pb-4">
@@ -232,6 +242,7 @@ export default function VCView({
             </div>
 
             {/* SECTION 4: EXIT & RETURNS */}
+            <div className="animate-fade-in-up" style={{ animationDelay: '240ms' }}>
             <Card className="bg-zinc-950 border-zinc-800 rounded-2xl overflow-hidden shadow-none">
                 <CardHeader className="border-b border-zinc-800/50 pb-4">
                     <div className="flex items-center gap-3">
@@ -287,39 +298,26 @@ export default function VCView({
                     </div>
                 </CardContent>
             </Card>
-            
-            {/* Action Bar */}
-            <div className="flex justify-end pt-4 gap-4">
-                {!isIdeaLocked ? (
-                    <>
-                        <button 
-                            onClick={() => setShowPivotModal(true)}
-                            className="px-6 py-3 bg-red-950/20 text-red-500 font-black uppercase tracking-widest text-[11px] rounded-xl hover:bg-red-900/30 border border-red-900/30 transition-colors active:scale-[0.98]"
-                        >
-                            STRATEGIC PIVOT
-                        </button>
-                    </>
-                ) : (
-                    <div className="flex items-center gap-4 bg-zinc-900 border border-zinc-800 p-4 rounded-xl">
-                        <CheckCircle className="size-5 text-emerald-500" />
-                        <div className="flex flex-col">
-                            <span className="text-[10px] font-black text-white uppercase tracking-[0.2em]">Platform Locked</span>
-                            <span className="text-[10px] text-zinc-500 uppercase tracking-widest font-mono mt-0.5">Proceed to Product Design</span>
-                        </div>
-                    </div>
-                )}
             </div>
-
+            
             {vcAnalysis && (
-                <div className="mt-8 pt-6 border-t border-white/5 flex justify-end">
-                  <button
-                    onClick={() => onSelectAgent?.("Architect")}
-                    className="flex items-center gap-3 px-8 py-3 bg-primary-brand text-white text-xs font-black uppercase tracking-widest rounded-xl hover:opacity-90 transition-opacity"
-                  >
-                    PROCEED TO ARCHITECT
-                    <span>→</span>
-                  </button>
-                </div>
+                <AgentActionBar
+                  primaryLabel="Validate & Proceed to Architect"
+                  onPrimary={() => onProceed?.('VC Simulator', 'Architect')}
+                  secondaryActions={[
+                    {
+                      label: '⚡ VC PIVOT — Restart with VC Feedback',
+                      onClick: () => onRunVCPivot?.(),
+                      variant: 'warning'
+                    },
+                    {
+                      label: '↺ Full Reset',
+                      onClick: () => setShowPivotModal(true),
+                      variant: 'default'
+                    }
+                  ]}
+                  hint="Proceeding locks the thesis and moves to architecture"
+                />
             )}
 
             {/* Pivot Confirmation Modal */}

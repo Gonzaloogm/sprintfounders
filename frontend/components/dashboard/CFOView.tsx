@@ -12,7 +12,11 @@ interface CFOViewProps {
     onRunVC?: () => void;
     onStrategicPivot?: () => void;
     telemetryLog?: string[];
+    onProceed?: (current: string, next: string) => void;
+    onReAnalyze?: (agent: string) => void;
 }
+
+import { AgentActionBar } from "./AgentActionBar";
 
 export default function CFOView({
     financialModel,
@@ -22,7 +26,9 @@ export default function CFOView({
     onStop,
     onRunVC,
     onStrategicPivot,
-    telemetryLog = []
+    telemetryLog = [],
+    onProceed,
+    onReAnalyze
 }: CFOViewProps) {
     const [scenario, setScenario] = useState<"Base Case" | "Slow Growth Case">("Base Case");
     const [showWarningModal, setShowWarningModal] = useState(false);
@@ -95,6 +101,7 @@ export default function CFOView({
         <div className="flex flex-col gap-6 w-full p-6 container mx-auto auto-rows-min font-sans bg-black">
 
             {/* 1. THE BURN MAP (Line Chart) */}
+            <div className="animate-fade-in-up" style={{ animationDelay: '0ms' }}>
             <Card className="bg-zinc-950 border-zinc-800 rounded-2xl overflow-hidden shadow-none min-h-[350px] flex flex-col">
                 <CardHeader className="border-b border-zinc-800/50 pb-4">
                     <div className="flex items-center justify-between">
@@ -158,8 +165,9 @@ export default function CFOView({
                     )}
                 </CardContent>
             </Card>
+            </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-6 w-full">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-6 w-full animate-fade-in-up" style={{ animationDelay: '80ms' }}>
 
                 {/* 2. PRICING TIERS */}
                 <Card className="md:col-span-8 bg-zinc-950 border-zinc-800 rounded-2xl shadow-none min-h-[350px] flex flex-col">
@@ -262,6 +270,7 @@ export default function CFOView({
             </div>
 
             {/* 4. ASSUMPTIONS & MOATS */}
+            <div className="animate-fade-in-up" style={{ animationDelay: '160ms' }}>
             <Card className="bg-zinc-950 border-zinc-800 rounded-2xl shadow-none">
                 <CardHeader className="border-b border-zinc-800/50 pb-4">
                     <div className="flex items-center gap-3">
@@ -326,6 +335,7 @@ export default function CFOView({
                     )}
                 </CardContent>
             </Card>
+            </div>
 
             {/* Assumptions & Open Questions */}
             {(m.weak_points?.length > 0 || m.open_questions?.length > 0) && (
@@ -359,15 +369,18 @@ export default function CFOView({
             )}
 
             {hasData && (
-                <div className="mt-8 pt-6 border-t border-white/5 flex justify-end">
-                  <button
-                    onClick={() => onRunVC?.()}
-                    className="flex items-center gap-3 px-8 py-3 bg-primary-brand text-white text-xs font-black uppercase tracking-widest rounded-xl hover:opacity-90 transition-opacity"
-                  >
-                    PROCEED TO VC SIMULATOR
-                    <span>→</span>
-                  </button>
-                </div>
+                <AgentActionBar
+                    primaryLabel="Validate & Proceed to VC Simulator"
+                    onPrimary={() => onProceed?.('CFO', 'VC Simulator')}
+                    secondaryActions={[
+                        { 
+                            label: '↺ Re-analyze', 
+                            onClick: () => onReAnalyze?.('CFO'),
+                            variant: 'default'
+                        }
+                    ]}
+                    hint="Proceeding validates this phase and runs the VC Simulator"
+                />
             )}
 
             {/* Strategic Pivot Confirmation Modal */}

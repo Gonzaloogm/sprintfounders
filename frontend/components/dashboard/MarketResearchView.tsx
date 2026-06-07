@@ -136,6 +136,7 @@ export default function MarketResearchView({
         <div className="flex flex-col gap-5 w-full p-6 container mx-auto">
 
             {/* ── SECTION 1: VIABILITY RADAR ── */}
+            <div className="animate-fade-in-up" style={{ animationDelay: '0ms' }}>
             <Card className="bg-zinc-950 border border-zinc-800 shadow-none rounded-2xl overflow-hidden">
                 <CardHeader className="pb-4 border-b border-zinc-800/60 px-6 pt-5">
                     <div className="flex items-center justify-between">
@@ -209,8 +210,10 @@ export default function MarketResearchView({
                     )}
                 </CardContent>
             </Card>
+            </div>
 
             {/* ── SECTION 2: MARKET VALIDATION MATH ── */}
+            <div className="animate-fade-in-up" style={{ animationDelay: '80ms' }}>
             <Card className="bg-zinc-950 border border-zinc-800 shadow-none rounded-2xl overflow-hidden">
                 <CardHeader className="pb-4 border-b border-zinc-800/60 px-6 pt-5">
                     <div className="flex items-center justify-between">
@@ -268,8 +271,10 @@ export default function MarketResearchView({
                     </div>
                 </CardContent>
             </Card>
+            </div>
 
             {/* ── SECTION 3: ICP ── */}
+            <div className="animate-fade-in-up" style={{ animationDelay: '160ms' }}>
             <Card className="bg-zinc-950 border border-zinc-800 shadow-none rounded-2xl overflow-hidden">
                 <CardHeader className="pb-4 border-b border-zinc-800/60 px-6 pt-5">
                     <div className="flex items-center gap-3">
@@ -341,8 +346,10 @@ export default function MarketResearchView({
                     })}
                 </CardContent>
             </Card>
+            </div>
 
             {/* ── SECTION 4: COMPETITIVE TRENCH MAP ── */}
+            <div className="animate-fade-in-up" style={{ animationDelay: '240ms' }}>
             <Card className="bg-zinc-950 border border-zinc-800 shadow-none rounded-2xl overflow-hidden">
                 <CardHeader className="pb-4 border-b border-zinc-800/60 px-6 pt-5">
                     <div className="flex items-center gap-3">
@@ -384,8 +391,10 @@ export default function MarketResearchView({
                     </div>
                 </CardContent>
             </Card>
+            </div>
 
             {/* ── SECTION 5: DEEP ANALYSIS ── */}
+            <div className="animate-fade-in-up" style={{ animationDelay: '320ms' }}>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                 <Card className="bg-zinc-950 border border-zinc-800 shadow-none rounded-2xl p-5">
                     <h4 className="text-[9px] font-black text-blue-400 uppercase tracking-[0.2em] mb-4 border-b border-zinc-800 pb-2">Technical Barriers</h4>
@@ -431,6 +440,7 @@ export default function MarketResearchView({
                         }
                     </div>
                 </Card>
+            </div>
             </div>
 
             {/* ── STICKY ACTIONS BAR ── */}

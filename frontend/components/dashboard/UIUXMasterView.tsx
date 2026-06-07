@@ -14,7 +14,11 @@ interface UIUXMasterViewProps {
     onRunUIUX: () => void;
     onStop: () => void;
     onSelectAgent: (name: string) => void;
+    onProceed?: (current: string, next: string) => void;
+    onReAnalyze?: (agent: string) => void;
 }
+
+import { AgentActionBar } from "./AgentActionBar";
 
 const defaultUIUXDesign: UIUXDesign = {
     theme_name: "Matte Zinc Skeleton",
@@ -33,7 +37,16 @@ const defaultUIUXDesign: UIUXDesign = {
     view_blueprints: []
 };
 
-export default function UIUXMasterView({ uiUXDesign, productArchitecture, isUIUXing, onRunUIUX, onStop, onSelectAgent }: UIUXMasterViewProps) {
+export default function UIUXMasterView({ 
+    uiUXDesign, 
+    productArchitecture, 
+    isUIUXing, 
+    onRunUIUX, 
+    onStop, 
+    onSelectAgent,
+    onProceed,
+    onReAnalyze
+}: UIUXMasterViewProps) {
     const hasArch = !!productArchitecture && Object.keys(productArchitecture).length > 0;
     const data = uiUXDesign || defaultUIUXDesign;
     const isDataMissing = !uiUXDesign;
@@ -104,7 +117,7 @@ export default function UIUXMasterView({ uiUXDesign, productArchitecture, isUIUX
 
             {/* Section 1: User Journey Map */}
             {data.user_flows && data.user_flows.length > 0 && (
-                <div className="space-y-4">
+                <div className="space-y-4 animate-fade-in-up" style={{ animationDelay: '0ms' }}>
                     <div className="flex items-center gap-2 mb-4">
                         <Map className="size-5 text-indigo-400" />
                         <h3 className="text-sm font-black text-white uppercase tracking-widest">User Journey Map</h3>
@@ -142,7 +155,7 @@ export default function UIUXMasterView({ uiUXDesign, productArchitecture, isUIUX
 
             {/* Section 2: View Hierarchy */}
             {data.view_blueprints && data.view_blueprints.length > 0 && (
-                <div className="space-y-4 mt-12">
+                <div className="space-y-4 mt-12 animate-fade-in-up" style={{ animationDelay: '80ms' }}>
                     <div className="flex items-center gap-2 mb-4 pt-4">
                         <Layout className="size-5 text-emerald-400" />
                         <h3 className="text-sm font-black text-white uppercase tracking-widest">Interface Blueprints</h3>
@@ -211,7 +224,7 @@ export default function UIUXMasterView({ uiUXDesign, productArchitecture, isUIUX
 
             {/* Section 3: System Tokens */}
             {(!isDataMissing && (data.color_palette || data.typography)) && (
-                <div className="mt-12 pt-8 border-t border-zinc-800">
+                <div className="mt-12 pt-8 border-t border-zinc-800 animate-fade-in-up" style={{ animationDelay: '160ms' }}>
                     <div className="flex items-center gap-2 mb-6">
                         <Terminal className="size-5 text-zinc-500" />
                         <h3 className="text-sm font-black text-white uppercase tracking-widest">Developer Reference System</h3>
@@ -284,15 +297,18 @@ export default function UIUXMasterView({ uiUXDesign, productArchitecture, isUIUX
             )}
 
             {uiUXDesign && (
-                <div className="mt-8 pt-6 border-t border-white/5 flex justify-end">
-                  <button
-                    onClick={() => onSelectAgent?.("Builder")}
-                    className="flex items-center gap-3 px-8 py-3 bg-primary-brand text-white text-xs font-black uppercase tracking-widest rounded-xl hover:opacity-90 transition-opacity"
-                  >
-                    PROCEED TO BUILDER
-                    <span>→</span>
-                  </button>
-                </div>
+                <AgentActionBar
+                  primaryLabel="Validate & Proceed to Builder"
+                  onPrimary={() => onProceed?.('UI/UX', 'Builder')}
+                  secondaryActions={[
+                    {
+                      label: '↺ Re-analyze',
+                      onClick: () => onReAnalyze?.('UI/UX'),
+                      variant: 'default'
+                    }
+                  ]}
+                  hint="Proceeding finalizes design system and opens the Builder sandbox"
+                />
             )}
         </div>
     );

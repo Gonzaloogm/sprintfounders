@@ -21,11 +21,31 @@ async def workspace_stream(id: str, request: Request):
         except Exception as e:
             pass # Suppress DB errors on initial load
         
-        # Then subscribe to the event bus
-        async for data in event_bus.subscribe(id):
+        # Subscribe to the event bus
+        subscriber = event_bus.subscribe(id)
+        
+        while True:
             if await request.is_disconnected():
                 break
-            # Convert data to JSON and yield in SSE format
-            yield f"data: {json.dumps(data)}\n\n"
+                
+            try:
+                # Wait for next event or timeout after 15 seconds
+                data = await asyncio.wait_for(anext(subscriber), timeout=15.0)
+                yield f"data: {json.dumps(data)}\n\n"
+            except asyncio.TimeoutError:
+                # Send heartbeat
+                yield f'data: {{"type": "heartbeat"}}\n\n'
+            except StopAsyncIteration:
+                break
+            except Exception as e:
+                break
             
-    return StreamingResponse(event_generator(), media_type="text/event-stream")
+    return StreamingResponse(
+        event_generator(), 
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+            "Connection": "keep-alive",
+        }
+    )
