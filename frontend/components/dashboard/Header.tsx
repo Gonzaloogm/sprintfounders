@@ -194,18 +194,26 @@ export default function Header({
                         <Download className="size-3.5" />
                       </button>
                       
-                      <div className="absolute right-0 top-full mt-1 bg-zinc-900 border border-white/10 rounded-lg overflow-hidden opacity-0 group-hover:opacity-100 transition-opacity z-50 min-w-[180px] pointer-events-none group-hover:pointer-events-auto">
+                      <div className="absolute right-0 top-full mt-1 bg-zinc-900 
+                                      border border-white/10 rounded-xl overflow-hidden
+                                      opacity-0 group-hover:opacity-100 transition-opacity
+                                      z-50 min-w-[200px] shadow-xl pointer-events-none group-hover:pointer-events-auto">
                         <button
                           onClick={() => onExportBusinessReport?.()}
-                          className="w-full text-left px-4 py-2.5 text-xs text-white/70 hover:bg-white/5 hover:text-white transition-colors"
+                          className="w-full text-left px-4 py-3 text-xs text-white/60
+                                     hover:bg-white/5 hover:text-white transition-colors
+                                     flex items-center gap-2"
                         >
-                          📄 Sprint Report (.md)
+                          <span>📄</span> Sprint Report (.md)
                         </button>
+                        <div className="h-px bg-white/5" />
                         <button
                           onClick={() => onExportAIContext?.()}
-                          className="w-full text-left px-4 py-2.5 text-xs text-white/70 hover:bg-white/5 hover:text-white transition-colors"
+                          className="w-full text-left px-4 py-3 text-xs text-white/60
+                                     hover:bg-white/5 hover:text-white transition-colors
+                                     flex items-center gap-2"
                         >
-                          🤖 AI Context (CLAUDE.md)
+                          <span>🤖</span> AI Context (CLAUDE.md)
                         </button>
                       </div>
                     </div>
