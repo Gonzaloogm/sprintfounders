@@ -194,7 +194,7 @@ export default function ArchitectureView({
                                     );
                                 }
                                 // Object item: { technology, role, version, justification, rejected_alternative }
-                                const item = tech as Record<string, string>;
+                                const item = tech as unknown as Record<string, string>;
                                 return (
                                     <div key={idx} className="p-2.5 rounded-lg bg-white/[0.02] border border-white/5 hover:border-indigo-500/20 transition-colors space-y-1.5">
                                         <div className="flex items-center justify-between gap-2">

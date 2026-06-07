@@ -80,11 +80,11 @@ export default function MVPBuilderView({
     
     const files = builderData?.files || {};
     const hasResults = Object.keys(files).length > 0;
-    const isSuccess = builderData?.status === "success" || builderData?.status === "complete";
+    const isSuccess = (builderData?.status as any) === "success" || (builderData?.status as any) === "complete";
     const suggestions = builderData?.suggestions || [];
     
     // Phased building logic
-    const currentPhase = builderData?.current_phase || 0;
+    const currentPhase = (builderData as any)?.current_phase || 0;
     const totalPhases = 5;
     const phaseNames = [
         "Project Structure",

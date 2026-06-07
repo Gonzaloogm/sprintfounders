@@ -136,7 +136,7 @@ export default function UIUXMasterView({
                     </div>
                     
                     <div className="grid gap-4">
-                        {data.user_flows.map((flow, idx) => (
+                        {data.user_flows.map((flow: any, idx: number) => (
                             <Card key={idx} className="bg-zinc-950 border border-zinc-800 rounded-2xl overflow-hidden hover:border-zinc-700 transition-colors">
                                 <CardHeader className="border-b border-zinc-800/50 bg-white/[0.02] py-4">
                                     <div className="flex items-center justify-between mb-1">
@@ -147,7 +147,7 @@ export default function UIUXMasterView({
                                 </CardHeader>
                                 <CardContent className="p-6">
                                     <div className="flex items-center flex-wrap gap-y-4 overflow-x-auto custom-scrollbar pb-2">
-                                        {flow.happy_path && flow.happy_path.map((step, sIdx) => (
+                                        {flow.happy_path && flow.happy_path.map((step: any, sIdx: number) => (
                                             <React.Fragment key={sIdx}>
                                                 <div className="shrink-0 max-w-[160px] min-w-[120px] bg-zinc-900 border border-zinc-800 rounded-xl flex items-center justify-center p-3 text-center">
                                                     <span className="text-[11px] text-zinc-300 font-medium leading-snug">{step}</span>
@@ -263,8 +263,8 @@ export default function UIUXMasterView({
                             )}
                             {data.color_palette && Object.entries(data.color_palette).map(([name, hex]) => (
                                 <div key={name} className="flex items-center gap-2 mb-1">
-                                    <p className="text-indigo-400"><span className="text-pink-500">const</span> {name.toUpperCase()} = <span className="text-green-400">"{hex}"</span>;</p>
-                                    <div className="size-3 rounded-full border border-zinc-700" style={{ backgroundColor: hex }} />
+                                    <p className="text-indigo-400"><span className="text-pink-500">const</span> {name.toUpperCase()} = <span className="text-green-400">"{hex as string}"</span>;</p>
+                                    <div className="size-3 rounded-full border border-zinc-700" style={{ backgroundColor: hex as string }} />
                                 </div>
                             ))}
                         </div>

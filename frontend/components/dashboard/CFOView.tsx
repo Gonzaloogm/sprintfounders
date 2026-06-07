@@ -154,7 +154,7 @@ export default function CFOView({
                                 <path d={revLine} fill="none" stroke="#10b981" strokeWidth="2" />
 
                                 {/* Data Points */}
-                                {projections.map((d, i) => (
+                                {projections.map((d: any, i: number) => (
                                     <g key={i}>
                                         <circle cx={padding + i * xStep} cy={scaleY(d.projected_revenue || 0)} r="3" fill="#10b981" />
                                         <text x={padding + i * xStep} y={height - padding + 15} textAnchor="middle">M{i + 1}</text>
@@ -191,7 +191,7 @@ export default function CFOView({
                             </div>
                         ) : (
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                                {m.pricing_tiers?.map((t, idx) => (
+                                {m.pricing_tiers?.map((t: any, idx: number) => (
                                     <div key={idx} className="bg-zinc-900/50 border border-zinc-800 rounded-xl p-5 flex flex-col hover:border-zinc-700 transition-colors">
                                         <div className="flex items-center justify-between mb-2">
                                             <h4 className="font-bold text-white text-sm uppercase">{t.tier_name}</h4>
@@ -204,7 +204,7 @@ export default function CFOView({
                                             <span className="text-sm text-zinc-600">/mo</span>
                                         </div>
                                         <div className="space-y-3 flex-1">
-                                            {t.key_features.map((f, i) => (
+                                            {t.key_features?.map((f: any, i: number) => (
                                                 <div key={i} className="flex gap-2">
                                                     <Target className="size-3 text-zinc-500 mt-0.5 shrink-0" />
                                                     <span className="text-xs text-zinc-400 font-mono line-clamp-2 leading-relaxed">{f}</span>
@@ -311,7 +311,7 @@ export default function CFOView({
                                 <div className="p-6">
                                     <h4 className="text-[10px] font-black text-amber-500 uppercase tracking-widest mb-4">Survival Levers (Runway Extension)</h4>
                                     <div className="space-y-3">
-                                        {m.survival_levers?.map((lever, i) => (
+                                        {m.survival_levers?.map((lever: any, i: number) => (
                                             <div key={i} className="bg-emerald-950/10 border border-emerald-500/20 p-3 flex gap-3 rounded-lg">
                                                 <ShieldCheck className="size-4 text-emerald-500 shrink-0 mt-0.5" />
                                                 <span className="text-xs font-mono leading-relaxed text-emerald-200/70">{lever}</span>

@@ -150,7 +150,7 @@ export default function VCView({
                             {Object.entries(displayScoreBreakdown).map(([key, val], idx) => (
                                 <div key={idx} className="bg-zinc-900/50 border border-zinc-800 p-4 rounded-xl flex flex-col items-center justify-center">
                                     <span className="text-[9px] font-bold uppercase text-zinc-500 tracking-widest text-center h-8 flex items-center">{key}</span>
-                                    <span className="text-2xl font-mono font-black text-zinc-300 mt-2">{val}</span>
+                                    <span className="text-2xl font-mono font-black text-zinc-300 mt-2">{val as React.ReactNode}</span>
                                     <span className="text-[8px] font-mono uppercase text-zinc-600 mt-1">/ 25</span>
                                 </div>
                             ))}
