@@ -351,6 +351,145 @@ class PersistenceShield:
             print(f"[SHIELD CRITICAL ERROR] Failed to save state: {str(e)}")
             return False
 
+# ─── Phased Builder Implementation ──────────────────────────────────────────────
+
+BUILDER_PHASES = {
+    1: {
+        "name": "Project Structure",
+        "instruction": """Generate ONLY project configuration files:
+- Package manifest (package.json or pyproject.toml/requirements.txt)  
+- Dockerfile and docker-compose.yml
+- .env.example with all required variables
+- .gitignore
+- README.md with setup instructions
+Maximum 6 files. No application code yet.""",
+        "max_files": 6
+    },
+    2: {
+        "name": "Backend Core",  
+        "instruction": """Generate ONLY backend foundation files:
+- Main application entry point
+- Database connection and models
+- Core configuration and settings
+- Base middleware
+Maximum 8 files. No routes or business logic yet.""",
+        "max_files": 8
+    },
+    3: {
+        "name": "Backend API",
+        "instruction": """Generate ONLY API routes and services:
+- All API endpoint handlers
+- Service layer / business logic
+- Pydantic schemas for request/response
+- Authentication middleware if needed
+Maximum 10 files.""",
+        "max_files": 10
+    },
+    4: {
+        "name": "Frontend Core",
+        "instruction": """Generate ONLY frontend foundation:
+- App layout and navigation
+- Authentication pages (login/signup)
+- Main dashboard shell (empty, no features)
+- Global styles and design tokens
+Maximum 8 files.""",
+        "max_files": 8
+    },
+    5: {
+        "name": "Frontend Features",
+        "instruction": """Generate ONLY feature pages and components
+based on the UI/UX blueprints provided.
+Build the key screens identified in the design specs.
+Maximum 12 files.""",
+        "max_files": 12
+    }
+}
+
+async def run_builder_phase(
+    raw_idea: str,
+    product_architecture: dict,
+    ui_ux_design: dict,
+    phase: int = 1,
+    existing_files: dict = None
+) -> dict:
+    """Run a single phase of the builder."""
+    from datetime import datetime
+    api_key = os.getenv("GEMINI_API_KEY")
+    client = genai.Client(api_key=api_key)
+    
+    phase_config = BUILDER_PHASES.get(phase)
+    if not phase_config:
+        raise ValueError(f"Invalid phase: {phase}")
+    
+    existing_files = existing_files or {}
+    existing_summary = ""
+    if existing_files:
+        existing_summary = f"\n\nFILES ALREADY GENERATED (do not regenerate):\n"
+        existing_summary += "\n".join(f"- {f}" for f in existing_files.keys())
+    
+    # Build phase-specific prompt
+    phase_prompt = f"""
+PHASE {phase}/5: {phase_config['name']}
+
+{phase_config['instruction']}
+{existing_summary}
+
+STARTUP IDEA: {raw_idea}
+
+PRODUCT ARCHITECTURE: {json.dumps(product_architecture, indent=2)}
+
+UI/UX DESIGN: {json.dumps(ui_ux_design, indent=2)}
+
+Generate files using this exact format for each file:
+<file path="relative/path/to/file.ext">
+file content here
+</file>
+
+Generate maximum {phase_config['max_files']} files.
+"""
+    
+    try:
+        response = await client.aio.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=phase_prompt,
+            config={
+                "system_instruction": _BUILDER_SYSTEM_PROMPT,
+                "temperature": 0.1,
+            },
+        )
+
+        if not response.text:
+            return {
+                "files": {},
+                "execution_logs": "Error: Gemini returned empty response.",
+                "status": "failed"
+            }
+
+        raw_response = response.text.strip()
+
+        try:
+            files = _parse_llm_xml(raw_response)
+        except ValueError as e:
+            return {
+                "files": {},
+                "execution_logs": f"LLM output contained no valid <file> tags. Error: {e}",
+                "status": "failed",
+            }
+
+        return {
+            "files": files,
+            "execution_logs": f"Phase {phase} completed successfully.",
+            "status": "success",
+            "generated_at": datetime.utcnow().isoformat()
+        }
+
+    except Exception as exc:
+        return {
+            "files": {},
+            "execution_logs": f"Phased Builder Error: {str(exc)}",
+            "status": "failed"
+        }
+
 # ─── Builder Function ─────────────────────────────────────────────────────────
 
 class BuilderAgent:

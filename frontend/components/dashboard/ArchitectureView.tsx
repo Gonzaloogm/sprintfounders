@@ -265,9 +265,13 @@ export default function ArchitectureView({
                                 <div className="size-7 rounded-lg bg-slate-500/10 border border-slate-500/20 flex items-center justify-center text-slate-400">
                                     <Database className="size-3.5" />
                                 </div>
-                                <div className="flex flex-col">
-                                    <span className="text-[11px] font-black text-white uppercase tracking-widest">Relational Schema Architecture</span>
-                                    <span className="text-[8px] font-black text-slate-600 uppercase tracking-tighter mt-0.5">Physical Data Model • auto_gen_v1</span>
+                                <div className="flex flex-col gap-1">
+                                    <h3 className="text-sm font-black uppercase tracking-widest text-white">
+                                        Relational Schema Architecture
+                                    </h3>
+                                    <p className="text-[10px] text-slate-500 uppercase tracking-widest font-mono">
+                                        Physical Data Model · Auto_Gen_V1
+                                    </p>
                                 </div>
                             </div>
                             <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20">
@@ -277,33 +281,35 @@ export default function ArchitectureView({
                         </div>
                         
                         <div className="flex-1 overflow-y-auto custom-scrollbar p-6">
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))' }}>
                                 {data.data_schema && data.data_schema.length > 0 ? (
                                     data.data_schema.map((table, i) => (
-                                        <div key={i} className="border border-white/5 rounded-xl bg-black/40 overflow-hidden flex flex-col group/table hover:border-indigo-500/30 transition-all shadow-none h-fit">
-                                            <div className="bg-white/[0.03] border-b border-white/10 px-4 py-2.5 flex items-center gap-3 group-hover/table:bg-indigo-500/5 transition-colors">
-                                                <div className="p-1.5 rounded-md bg-indigo-500/10 border border-indigo-500/20">
+                                        <div key={i} className="border border-white/[0.08] rounded-xl overflow-hidden min-w-0 flex flex-col group/table hover:border-indigo-500/30 transition-all shadow-none h-fit bg-black/40">
+                                            <div className="px-4 py-3 border-b border-white/[0.06] flex items-center gap-3 bg-white/[0.02] group-hover/table:bg-indigo-500/5 transition-colors">
+                                                <div className="p-1 rounded bg-indigo-500/10 border border-indigo-500/20 shrink-0">
                                                     <Table2 className="size-3 text-indigo-400" />
                                                 </div>
-                                                <span className="text-white font-bold font-mono text-[12px] tracking-tight">{table?.table_name ?? 'unknown'}</span>
+                                                <span className="text-xs font-black text-white truncate min-w-0">
+                                                    {table?.table_name ?? 'unknown'}
+                                                </span>
                                             </div>
-                                            <div className="flex-1">
-                                                <table className="w-full text-left text-[11px] font-mono">
-                                                    <tbody className="divide-y divide-white/[0.03]">
-                                                        {(table?.columns ?? []).map((col, j) => (
-                                                            <tr key={j} className="hover:bg-white/[0.02] transition-colors group/row">
-                                                                <td className="px-4 py-2 text-slate-300 font-medium">{col?.name ?? ''}</td>
-                                                                <td className="px-4 py-2 text-indigo-400/60 text-[10px] uppercase">{col?.type ?? ''}</td>
-                                                                <td className="px-4 py-2 text-right">
-                                                                    <div className="flex gap-1.5 justify-end">
-                                                                        {col.is_primary_key && <span className="text-[9px] font-black text-amber-500/80 px-1.5 py-0.5 rounded-md border border-amber-500/20 bg-amber-500/10">PK</span>}
-                                                                        {col.is_foreign_key && <span className="text-[9px] font-black text-emerald-500/80 px-1.5 py-0.5 rounded-md border border-emerald-500/20 bg-emerald-500/10">FK</span>}
-                                                                    </div>
-                                                                </td>
-                                                            </tr>
-                                                        ))}
-                                                    </tbody>
-                                                </table>
+                                            <div className="divide-y divide-white/[0.04]">
+                                                {(table?.columns ?? []).map((col, j) => (
+                                                    <div key={j} className="px-4 py-2 flex items-center gap-2 min-w-0 hover:bg-white/[0.02] transition-colors group/row">
+                                                        <span className="font-mono text-[11px] text-white/70 truncate flex-1 min-w-0">
+                                                            {col?.name ?? ''}
+                                                        </span>
+                                                        <span className="font-mono text-[10px] text-blue-400/60 whitespace-nowrap shrink-0 ml-auto uppercase">
+                                                            {col?.type ?? ''}
+                                                        </span>
+                                                        {col.is_primary_key && (
+                                                            <span className="text-[8px] px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-400 font-bold shrink-0 border border-amber-500/20">PK</span>
+                                                        )}
+                                                        {col.is_foreign_key && (
+                                                            <span className="text-[8px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 font-bold shrink-0 border border-emerald-500/20">FK</span>
+                                                        )}
+                                                    </div>
+                                                ))}
                                             </div>
                                             {table?.description && (
                                                 <div className="px-4 py-2 border-t border-white/5 bg-black/20 text-[9px] text-slate-500 italic line-clamp-1">

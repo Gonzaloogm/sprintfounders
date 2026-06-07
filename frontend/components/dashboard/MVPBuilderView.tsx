@@ -22,7 +22,7 @@ interface MVPBuilderViewProps {
     }[];
     uiUXDesign?: any;
     isBuilding: boolean;
-    onRunBuild: () => void;
+    onRunBuild: (phase?: number) => void;
     onFixBuild?: () => void;
     onRunIteration: (prompt: string) => void;
     onRunNextPhase: () => void;
@@ -80,10 +80,19 @@ export default function MVPBuilderView({
     
     const files = builderData?.files || {};
     const hasResults = Object.keys(files).length > 0;
-    const isSuccess = builderData?.status === "success";
+    const isSuccess = builderData?.status === "success" || builderData?.status === "complete";
     const suggestions = builderData?.suggestions || [];
-    const currentPhaseIndex = builderData?.current_phase_index || 0;
-    const nextPhase = roadmap && currentPhaseIndex < roadmap.length ? roadmap[currentPhaseIndex] : null;
+    
+    // Phased building logic
+    const currentPhase = builderData?.current_phase || 0;
+    const totalPhases = 5;
+    const phaseNames = [
+        "Project Structure",
+        "Backend Core", 
+        "Backend API",
+        "Frontend Core",
+        "Frontend Features"
+    ];
 
     // Set first file as active if none selected
     React.useEffect(() => {
@@ -94,16 +103,9 @@ export default function MVPBuilderView({
     }, [hasResults, files, activeFile]);
 
     return (
-        <div className="w-full space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-20 font-sans">
-            <div className="flex items-center justify-between mb-2">
+        <div className="w-full h-[calc(100vh-140px)] flex flex-col space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500 font-sans">
+            <div className="flex items-center justify-between shrink-0">
                 <div className="flex gap-4 items-center">
-                    <button 
-                        onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-                        className="p-2 hover:bg-white/5 rounded-lg text-slate-400 transition-colors"
-                        title="Toggle Sidebar"
-                    >
-                        <Library className="size-4" />
-                    </button>
                     <span className={`text-[10px] font-mono px-3 py-1 rounded-md border uppercase tracking-widest flex items-center gap-2 ${hasResults ? 'text-indigo-400 bg-indigo-400/10 border-indigo-400/20' : 'text-slate-500 bg-[#16161a]/60 border-white/5'}`}>
                         <div className={`size-1.5 rounded-full ${hasResults ? 'bg-indigo-400' : 'bg-slate-600'}`} />
                         {hasResults ? "System Live • Enterprise Build" : "Engine Standby"}
@@ -111,207 +113,142 @@ export default function MVPBuilderView({
                     {isBuilding && (
                         <span className="text-[10px] font-mono px-3 py-1 rounded-md border border-amber-500/20 bg-amber-500/10 text-amber-500 uppercase tracking-widest flex items-center gap-2">
                             <Loader2 className="size-3 animate-spin" />
-                            Provisioning Modular Stack
+                            Provisioning Stack
                         </span>
                     )}
                 </div>
                 <div className="flex items-center gap-3">
-                    <button 
-                        onClick={() => setIsCommandHubOpen(!isCommandHubOpen)}
-                        className={`px-4 py-2 border rounded-lg text-[10px] font-black uppercase tracking-widest transition-all flex items-center gap-2 ${isCommandHubOpen ? 'bg-amber-500 text-black border-amber-500 shadow-[0_0_15px_rgba(245,158,11,0.3)]' : 'bg-black/40 text-slate-400 border-white/5 hover:border-white/10'}`}
-                    >
-                        <Terminal className="size-3" />
-                        Command Hub
-                    </button>
-                    {isSuccess && nextPhase && (
+                    {currentPhase >= totalPhases && (
                          <button
                             onClick={onRunNextPhase}
                             disabled={isBuilding}
                             className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-[10px] font-black rounded-lg transition-all flex items-center gap-2 uppercase tracking-widest shadow-none active:scale-95"
                         >
                             <SkipForward className="size-4" />
-                            Execute Phase {currentPhaseIndex + 1}
+                            MVP Complete — View Next Steps
                         </button>
                     )}
                 </div>
             </div>
 
-            {hasResults ? (
-                <div 
-                    className="flex h-[calc(100vh-220px)] relative overflow-hidden bg-[#030303]/20 rounded-2xl border border-white/5"
-                    style={{ cursor: isDragging ? 'col-resize' : 'default' }}
-                >
-                    {/* Unified Left Sidebar */}
-                    {isSidebarOpen && (
-                        <>
-                            <div 
-                                className="flex flex-col gap-6 animate-in slide-in-from-left duration-300"
-                                style={{ width: sidebarWidth }}
-                            >
-                            <div className="flex-1 bg-[#030303]/40 backdrop-blur-xl border border-white/5 rounded-2xl overflow-hidden shadow-2xl flex flex-col">
-                                <div className="p-4 border-b border-white/5 flex items-center justify-between">
-                                    <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Explorer</span>
-                                </div>
-                                <div className="flex-1 overflow-auto p-2">
-                                    <FileTree 
-                                        files={files} 
-                                        activeFile={activeFile || ""} 
-                                        onFileSelect={setActiveFile} 
-                                    />
-                                </div>
+            {hasResults || currentPhase > 0 ? (
+                <div className="flex-1 min-h-0 bg-[#030303]/20 border border-white/5 rounded-2xl overflow-hidden flex">
+                    {/* Left panel — Explorer */}
+                    <div className="w-80 shrink-0 border-r border-white/[0.06] flex flex-col overflow-hidden bg-black/40">
+                        
+                        {/* Phase progress bar */}
+                        <div className="px-4 py-4 border-b border-white/[0.06] bg-[#030303]/40">
+                            <div className="flex items-center justify-between mb-3">
+                                <span className="text-[10px] font-bold text-white/70 uppercase tracking-widest">
+                                    {currentPhase > 0 
+                                        ? `Phase ${currentPhase}/${totalPhases}: ${phaseNames[currentPhase-1]}`
+                                        : 'Ready to build'
+                                    }
+                                </span>
+                                <span className="text-[10px] font-mono text-white/40">
+                                    {Object.keys(files).length} files
+                                </span>
                             </div>
-                            <div className="h-64 bg-[#030303]/40 backdrop-blur-xl border border-white/5 rounded-2xl overflow-hidden shadow-2xl flex flex-col">
-                                <div className="p-4 border-b border-white/5">
-                                    <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Dependencies</span>
-                                </div>
-                                <div className="flex-1 overflow-auto p-2">
-                                    <PackageSystem 
-                                        dependencies={Object.keys(files).filter(f => f.includes('requirements.txt') || f.includes('package.json')).length > 0 ? ["fastapi", "nextjs", "pydantic", "sqlalchemy", "tailwind", "obsidian-ui"] : ["fastapi", "pydantic", "sqlalchemy"]} 
+                            <div className="h-1 bg-white/[0.06] rounded-full overflow-hidden">
+                                <div 
+                                    className="h-full bg-indigo-500 rounded-full transition-all duration-500"
+                                    style={{ width: `${(currentPhase / totalPhases) * 100}%` }}
+                                />
+                            </div>
+                            <div className="flex gap-1 mt-2">
+                                {Array.from({length: totalPhases}).map((_, i) => (
+                                    <div key={i} 
+                                         className={`flex-1 h-0.5 rounded-full transition-colors ${i < currentPhase ? 'bg-indigo-500' : i === currentPhase && isBuilding ? 'bg-indigo-500/40 animate-pulse' : 'bg-white/[0.06]'}`} 
                                     />
-                                </div>
+                                ))}
                             </div>
                         </div>
-                        {/* Draggable Divider Handle */}
-                        <div 
-                            onMouseDown={startResizing}
-                            className={`w-1.5 h-full cursor-col-resize hover:bg-indigo-500/30 transition-colors flex items-center justify-center group relative z-10 ${isDragging ? 'bg-indigo-500/50' : 'bg-transparent'}`}
-                        >
-                            <div className="w-px h-8 bg-white/10 group-hover:bg-indigo-500/50" />
-                        </div>
-                        </>
-                    )}
 
-                    {/* Main IDE Workspace */}
-                    <div className="flex-1 min-w-0 bg-[#030303]/80 backdrop-blur-2xl border border-white/5 rounded-2xl overflow-hidden flex flex-col inner-glow shadow-2xl transition-all duration-300">
-                        <div className="h-12 border-b border-white/5 flex items-center justify-between px-6 bg-black/20">
-                            <div className="flex items-center gap-3">
-                                <FileCode className="size-4 text-indigo-400" />
-                                <span className="text-xs font-mono text-slate-300 tracking-tight">{activeFile || "Select a file"}</span>
-                            </div>
-                            <div className="flex items-center gap-4">
-                                <span className="text-[9px] font-mono text-slate-600 uppercase tracking-[0.2em] font-bold">Source Control • High-Fi</span>
-                                <div className="size-2 rounded-full bg-emerald-500/50 border border-emerald-500/20" />
-                            </div>
+                        {/* Build phase button */}
+                        <div className="px-4 py-3 border-b border-white/[0.06] bg-[#030303]/20">
+                            {currentPhase < totalPhases ? (
+                                <button
+                                    onClick={() => onRunBuild?.(currentPhase + 1)}
+                                    disabled={isBuilding}
+                                    className="w-full py-3 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-30 disabled:bg-indigo-600/20 disabled:cursor-not-allowed text-white font-black rounded-lg transition-all flex items-center justify-center gap-2 uppercase tracking-widest text-[10px]"
+                                >
+                                    {isBuilding 
+                                        ? <><Loader2 className="size-3 animate-spin" /> Building Phase {currentPhase + 1}...</>
+                                        : currentPhase === 0 
+                                        ? 'START BUILD — Phase 1: Project Structure'
+                                        : `CONTINUE — Phase ${currentPhase + 1}: ${phaseNames[currentPhase]}`
+                                    }
+                                </button>
+                            ) : (
+                                <div className="text-emerald-400 text-[10px] uppercase tracking-widest font-black text-center py-2 flex items-center justify-center gap-2">
+                                    <Check className="size-3" /> All 5 phases complete
+                                </div>
+                            )}
                         </div>
-                        <div className="flex-1 overflow-auto relative group custom-scrollbar bg-black/40 min-h-0">
-                            <pre className="p-8 text-[13px] font-mono text-slate-300 leading-relaxed selection:bg-indigo-500/30 selection:text-indigo-200">
-                                {activeFile ? files[activeFile] : "// No file selected"}
-                            </pre>
-                            
-                            {/* Visual artifacts of code focus */}
-                            <div className="absolute top-0 right-0 w-32 h-full pointer-events-none" />
-                            <div className="absolute bottom-0 left-0 w-full h-32 bg-gradient-to-t from-[#030303] to-transparent pointer-events-none" />
+
+                        {/* Explorer header */}
+                        <div className="px-4 py-3 border-b border-white/[0.06] shrink-0 flex items-center justify-between">
+                            <p className="text-[10px] font-black uppercase tracking-widest text-white/40 flex items-center gap-2"><Library className="size-3" /> File Explorer</p>
+                        </div>
+                        
+                        {/* File list — scrollable */}
+                        <div className="flex-1 overflow-y-auto min-h-0 p-2 custom-scrollbar">
+                            <FileTree 
+                                files={files} 
+                                activeFile={activeFile || ""} 
+                                onFileSelect={setActiveFile} 
+                            />
+                        </div>
+                        
+                        {/* Dependencies — fixed at bottom */}
+                        <div className="shrink-0 border-t border-white/[0.06] p-3 bg-black/60 max-h-48 overflow-y-auto custom-scrollbar">
+                            <p className="text-[10px] font-black uppercase tracking-widest text-white/40 mb-3 px-1">Dependencies</p>
+                            <PackageSystem 
+                                dependencies={Object.keys(files).filter(f => f.includes('requirements.txt') || f.includes('package.json')).length > 0 ? ["fastapi", "nextjs", "pydantic", "sqlalchemy", "tailwind", "obsidian-ui"] : ["fastapi", "pydantic", "sqlalchemy"]} 
+                            />
                         </div>
                     </div>
 
-                    {/* Floating Command Hub (Drawer Style) */}
-                    {isCommandHubOpen && (
-                        <div className="absolute right-0 top-0 bottom-0 w-[400px] z-20 animate-in slide-in-from-right duration-300 shadow-[-20px_0_50px_rgba(0,0,0,0.5)]">
-                            <div className="h-full bg-[#050505]/95 backdrop-blur-2xl border-l border-white/10 flex flex-col shadow-2xl">
-                                <div className="p-6 border-b border-white/5 flex items-center justify-between bg-white/[0.02]">
-                                    <div className="flex items-center gap-3">
-                                        <div className="size-8 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500">
-                                            <Terminal className="size-4" />
-                                        </div>
-                                        <div>
-                                            <h4 className="text-[10px] font-black text-white uppercase tracking-[0.2em]">Command Hub</h4>
-                                            <p className="text-[8px] text-slate-500 font-mono uppercase tracking-[0.1em] mt-0.5">Lead Engineer Agent active</p>
-                                        </div>
-                                    </div>
-                                    <button 
-                                        onClick={() => setIsCommandHubOpen(false)}
-                                        className="p-2 hover:bg-white/5 rounded-lg text-slate-500 hover:text-white transition-colors"
-                                    >
-                                        <X className="size-4" />
-                                    </button>
-                                </div>
-
-                                <div className="flex-1 overflow-auto p-6 space-y-4">
-                                    <div className="p-4 rounded-xl bg-white/[0.03] border border-white/5 text-[11px] text-slate-400 font-mono leading-relaxed italic">
-                                        &gt; System is initialized.
-                                        <br />
-                                        &gt; Awaiting your architectural directives...
-                                    </div>
-                                    {/* Additional suggestions or status could go here */}
-                                    <div className="space-y-2">
-                                        {suggestions.map((s, idx) => (
-                                            <button 
-                                                key={idx}
-                                                onClick={() => setIterationPrompt(s)}
-                                                className="w-full p-3 text-left text-[10px] text-slate-500 hover:text-white bg-black/40 hover:bg-white/5 border border-white/5 rounded-lg transition-all uppercase tracking-widest font-bold"
-                                            >
-                                                + {s}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-
-                                <div className="p-6 border-t border-white/5 bg-black/60">
-                                    <div className="relative group mb-4">
-                                        <div className="absolute inset-y-0 left-4 flex items-center pointer-events-none">
-                                            <Search className="size-4 text-slate-600 group-focus-within:text-amber-500 transition-colors" />
-                                        </div>
-                                        <textarea 
-                                            value={iterationPrompt}
-                                            onChange={(e) => setIterationPrompt(e.target.value)}
-                                            rows={3}
-                                            placeholder="Request architectural changes or feature implementations..."
-                                            className="w-full bg-black/40 border border-white/5 rounded-xl py-4 pl-12 pr-4 text-xs text-white placeholder:text-slate-600 focus:outline-none focus:border-amber-500/50 transition-all resize-none inner-glow"
-                                        />
-                                    </div>
-                                    <button 
-                                        disabled={!iterationPrompt.trim() || isBuilding}
-                                        onClick={() => {
-                                            onRunIteration(iterationPrompt);
-                                            setIterationPrompt("");
-                                        }}
-                                        className="w-full py-4 bg-amber-600 hover:bg-amber-500 disabled:opacity-30 text-white font-black rounded-xl transition-all flex items-center justify-center gap-2 uppercase tracking-widest text-[10px] shadow-none"
-                                    >
-                                        {isBuilding ? <Loader2 className="animate-spin size-4" /> : <Send className="size-4" />}
-                                        Execute Directive
-                                    </button>
-                                </div>
-                            </div>
+                    {/* Right panel — Code viewer */}
+                    <div className="flex-1 flex flex-col min-w-0 overflow-hidden bg-[#030303]/80 backdrop-blur-2xl">
+                        {/* File tab bar */}
+                        <div className="shrink-0 border-b border-white/[0.06] flex items-center px-4 h-12 gap-2 bg-black/20">
+                            <FileCode className="size-4 text-indigo-400" />
+                            <span className="text-xs font-mono text-slate-300 tracking-tight">{activeFile || "Select a file"}</span>
                         </div>
-                    )}
+                        
+                        {/* Code content — scrollable */}
+                        <div className="flex-1 overflow-auto p-6 custom-scrollbar relative">
+                            <pre className="text-[13px] font-mono text-slate-300 leading-relaxed whitespace-pre-wrap break-words selection:bg-indigo-500/30 selection:text-indigo-200">
+                                {activeFile ? files[activeFile] : "// No file selected"}
+                            </pre>
+                            <div className="absolute top-0 right-0 w-32 h-full pointer-events-none" />
+                            <div className="absolute bottom-0 left-0 w-full h-16 bg-gradient-to-t from-[#030303] to-transparent pointer-events-none" />
+                        </div>
+                    </div>
                 </div>
             ) : (
-                <div className="max-w-4xl mx-auto py-12">
-                    <Card className="bg-[#030303]/80 backdrop-blur-2xl border border-white/5 rounded-2xl shadow-2xl p-12 flex flex-col items-center text-center overflow-hidden relative">
-                         <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-amber-500/50 to-transparent" />
+                <div className="flex-1 flex items-center justify-center max-w-3xl mx-auto w-full py-12">
+                    <Card className="w-full bg-[#030303]/80 backdrop-blur-2xl border border-white/5 rounded-2xl shadow-2xl p-12 flex flex-col items-center text-center overflow-hidden relative">
+                         <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-indigo-500/50 to-transparent" />
                          
-                         <div className="size-20 rounded-2xl bg-amber-500/10 flex items-center justify-center text-amber-500 mb-8 inner-glow border border-amber-500/20">
+                         <div className="size-20 rounded-2xl bg-indigo-500/10 flex items-center justify-center text-indigo-400 mb-8 inner-glow border border-indigo-500/20">
                             <Terminal className="size-10" />
                         </div>
                         
                         <h4 className="text-2xl font-black text-white mb-4 tracking-tight uppercase">Ready for Deployment</h4>
-                        <p className="text-slate-400 max-w-lg mb-12 leading-relaxed">
-                            Prerequisites satisfied. The Lead Engineer Agent is ready to scaffold your Enterprise-Grade modular project structure.
+                        <p className="text-slate-400 max-w-md mb-12 leading-relaxed">
+                            Prerequisites satisfied. The Build Agent will construct your MVP in 5 distinct phases.
                         </p>
 
                         <button
-                            onClick={onRunBuild}
+                            onClick={() => onRunBuild?.(1)}
                             disabled={isBuilding}
-                            className="px-12 py-6 bg-amber-600 hover:bg-amber-500 text-white font-black rounded-2xl transition-all active:scale-95 flex items-center gap-4 group uppercase tracking-[0.3em] text-xs shadow-none"
+                            className="px-12 py-6 bg-indigo-600 hover:bg-indigo-500 text-white font-black rounded-2xl transition-all active:scale-95 flex items-center gap-4 group uppercase tracking-[0.2em] text-xs shadow-none w-full justify-center max-w-sm"
                         >
                             {isBuilding ? <Loader2 className="animate-spin size-5" /> : <Rocket className="size-5" />}
-                            {isBuilding ? "Scaffolding Architecture..." : "Initialize High-Fi Build"}
+                            {isBuilding ? "Initializing..." : "START BUILD — PHASE 1"}
                         </button>
-                        
-                        <div className="mt-12 grid grid-cols-3 gap-8 w-full border-t border-white/5 pt-12">
-                            <div className="space-y-1">
-                                <p className="text-xs font-bold text-white">Next.js 14</p>
-                                <p className="text-[10px] text-slate-500 uppercase tracking-widest">Frontend</p>
-                            </div>
-                            <div className="space-y-1">
-                                <p className="text-xs font-bold text-white">FastAPI</p>
-                                <p className="text-[10px] text-slate-500 uppercase tracking-widest">Backend</p>
-                            </div>
-                            <div className="space-y-1">
-                                <p className="text-xs font-bold text-white">PostgreSQL</p>
-                                <p className="text-[10px] text-slate-500 uppercase tracking-widest">Persistence</p>
-                            </div>
-                        </div>
                     </Card>
                 </div>
             )}

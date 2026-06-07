@@ -48,6 +48,11 @@ class WorkspaceUpdateRequest(BaseModel):
     active_agent: Optional[str] = None # Alias for current_phase used in some frontend calls
     activeAgent: Optional[str] = None # CamelCase alias for active_agent
     status: Optional[str] = None # New field for status tracking
+    is_research_validated: Optional[bool] = None
+    is_cfo_validated: Optional[bool] = None
+    is_vc_validated: Optional[bool] = None
+    is_architect_validated: Optional[bool] = None
+    is_uiux_validated: Optional[bool] = None
 
 class WorkspaceResponse(BaseModel):
     id: str
@@ -69,8 +74,8 @@ class PhaseUpdateRequest(BaseModel):
     current_phase: str
 
 class RestoreSnapshotRequest(BaseModel):
-    raw_idea: str
-    market_research: Dict[str, Any]
+    raw_idea: Optional[str] = None
+    market_research: Optional[Dict[str, Any]] = None
     total_viability_score: Optional[int] = None
     product_architecture: Optional[Dict[str, Any]] = None
     financial_model: Optional[Dict[str, Any]] = None

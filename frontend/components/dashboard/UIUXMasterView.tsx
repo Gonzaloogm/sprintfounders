@@ -37,6 +37,17 @@ const defaultUIUXDesign: UIUXDesign = {
     view_blueprints: []
 };
 
+// Normalize different possible data structures
+const normalizeUIUX = (data: any) => {
+    if (!data) return null;
+    // If it has user_journey_maps or interface_blueprints/view_blueprints, it's new format
+    if (data.user_journey_maps || data.interface_blueprints || data.view_blueprints) return data;
+    // If it's wrapped
+    if (data.ui_ux_design) return data.ui_ux_design;
+    // Old format — return as-is, component will show legacy warning
+    return data;
+};
+
 export default function UIUXMasterView({ 
     uiUXDesign, 
     productArchitecture, 
@@ -48,8 +59,9 @@ export default function UIUXMasterView({
     onReAnalyze
 }: UIUXMasterViewProps) {
     const hasArch = !!productArchitecture && Object.keys(productArchitecture).length > 0;
-    const data = uiUXDesign || defaultUIUXDesign;
-    const isDataMissing = !uiUXDesign;
+    const normalizedData = normalizeUIUX(uiUXDesign);
+    const data = normalizedData || defaultUIUXDesign;
+    const isDataMissing = !normalizedData;
 
     return (
         <div className="max-w-5xl mx-auto w-full space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-16 font-sans">
@@ -161,63 +173,72 @@ export default function UIUXMasterView({
                         <h3 className="text-sm font-black text-white uppercase tracking-widest">Interface Blueprints</h3>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {data.view_blueprints.map((view, idx) => {
-                            const lType = (view.layout_type || "").toLowerCase();
-                            const Icon = lType.includes('gauge') ? Gauge : lType.includes('list') ? List : Layout;
-                            return (
-                                <Card key={idx} className="bg-zinc-950 border border-zinc-800 rounded-2xl group transition-all hover:border-zinc-700 flex flex-col">
-                                    <CardHeader className="border-b border-zinc-800/50 bg-white/[0.02] py-4">
-                                        <div className="flex items-center gap-3">
-                                            <div className="size-8 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center">
-                                                <Icon className="size-4 text-emerald-500/80" />
-                                            </div>
-                                            <div>
-                                                <CardTitle className="text-xs text-white font-bold">{view.view_name}</CardTitle>
-                                                <p className="text-[9px] text-emerald-500/60 uppercase tracking-widest font-mono mt-0.5">{view.layout_type}</p>
-                                            </div>
-                                        </div>
-                                    </CardHeader>
-                                    <CardContent className="p-5 flex-1 flex flex-col gap-5">
-                                        
-                                        <div className="mt-auto space-y-5">
-                                            {/* Priority Widgets */}
-                                            {view.priority_widgets && view.priority_widgets.length > 0 && (
-                                                <div>
-                                                    <span className="flex items-center gap-1.5 text-[9px] text-zinc-500 font-bold uppercase tracking-widest mb-2">
-                                                        <Activity className="size-3" /> Priority Widgets
-                                                    </span>
-                                                    <div className="flex flex-wrap gap-1.5">
-                                                        {view.priority_widgets.map((widget, wIdx) => (
-                                                            <span key={wIdx} className="px-2 py-1 bg-zinc-900 border border-zinc-800 rounded text-[10px] text-zinc-300">
-                                                                {widget}
-                                                            </span>
-                                                        ))}
-                                                    </div>
-                                                </div>
-                                            )}
+                    <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))' }}>
+                        {data.view_blueprints.map((blueprint: any, i: number) => (
+                            <div key={i} 
+                                 className="border border-white/[0.08] rounded-xl overflow-hidden flex flex-col animate-fade-in-up"
+                                 style={{ animationDelay: `${i * 60}ms` }}>
+                              
+                              {/* Blueprint header */}
+                              <div className="px-5 py-4 border-b border-white/[0.06] bg-white/[0.02] flex items-start gap-3">
+                                <div className="size-8 rounded-lg bg-white/[0.05] flex items-center justify-center shrink-0 mt-0.5">
+                                  <span className="text-xs text-white/40">
+                                    {blueprint.layout_type === 'LAYOUT' ? '⊞' : 
+                                     blueprint.layout_type === 'LIST' ? '☰' : '◎'}
+                                  </span>
+                                </div>
+                                <div className="min-w-0">
+                                  <p className="text-sm font-bold text-white truncate">
+                                    {blueprint.view_name}
+                                  </p>
+                                  <p className="text-[10px] text-white/30 uppercase tracking-widest font-mono">
+                                    {blueprint.layout_type}
+                                  </p>
+                                </div>
+                              </div>
 
-                                            {/* Data Sources */}
-                                            {view.data_sources && view.data_sources.length > 0 && (
-                                                <div className="bg-emerald-950/20 border border-emerald-900/30 rounded-xl p-3">
-                                                    <div className="flex items-center gap-1.5 mb-2">
-                                                        <Database className="size-3 text-emerald-500" />
-                                                        <span className="text-[9px] text-emerald-400/80 font-bold uppercase tracking-widest font-mono">SQL Schema Source</span>
-                                                    </div>
-                                                    <div className="flex flex-wrap gap-1.5">
-                                                        {view.data_sources.map((ds, dIdx) => (
-                                                            <span key={dIdx} className="px-1.5 py-0.5 bg-emerald-900/20 border border-emerald-500/20 rounded text-[9px] text-emerald-300/80 font-mono">
-                                                                {ds}
-                                                            </span>
-                                                        ))}
-                                                    </div>
-                                                </div>
-                                            )}
+                              {/* Priority widgets */}
+                              {blueprint.priority_widgets?.length > 0 && (
+                                <div className="px-5 py-4 flex-1">
+                                  <p className="text-[9px] text-white/25 uppercase tracking-widest font-mono mb-3 flex items-center gap-2">
+                                    <span>⚡</span> Priority Widgets
+                                  </p>
+                                  <div className="space-y-1.5">
+                                    {blueprint.priority_widgets.slice(0, 5).map(
+                                      (widget: string, j: number) => (
+                                        <div key={j} className="text-[11px] text-white/60 py-1.5 px-3 bg-white/[0.03] rounded-lg leading-snug">
+                                          {widget}
                                         </div>
-                                    </CardContent>
-                                </Card>
-                            )
-                        })}
+                                      )
+                                    )}
+                                    {blueprint.priority_widgets.length > 5 && (
+                                      <p className="text-[10px] text-white/25 px-3">
+                                        +{blueprint.priority_widgets.length - 5} more
+                                      </p>
+                                    )}
+                                  </div>
+                                </div>
+                              )}
+
+                              {/* SQL Schema source */}
+                              {blueprint.data_sources?.length > 0 && (
+                                <div className="px-5 py-3 border-t border-white/[0.06] bg-white/[0.02]">
+                                  <p className="text-[9px] text-emerald-500/50 uppercase tracking-widest font-mono mb-2 flex items-center gap-1.5">
+                                    <span>⬡</span> SQL Schema Source
+                                  </p>
+                                  <div className="flex flex-wrap gap-1.5">
+                                    {blueprint.data_sources.slice(0, 4).map(
+                                      (sql: string, k: number) => (
+                                        <span key={k} className="text-[9px] font-mono px-2 py-1 rounded bg-emerald-500/5 text-emerald-400/60 border border-emerald-500/10">
+                                          {sql.length > 30 ? sql.slice(0, 30) + '...' : sql}
+                                        </span>
+                                      )
+                                    )}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                        ))}
                     </div>
                 </div>
             )}

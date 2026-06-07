@@ -3,8 +3,9 @@ from pydantic import BaseModel
 from fastapi.encoders import jsonable_encoder
 from core.event_bus import event_bus
 from sqlalchemy.ext.asyncio import AsyncSession
-from typing import List
+from typing import List, Optional
 import logging
+import re
 
 logger = logging.getLogger('uvicorn.error')
 from schemas.workspace import (
@@ -28,9 +29,37 @@ from services.cfo_agent import run_cfo
 from services.vc_agent import run_vc
 from services.vc_pivot import run_vc_pivot
 from services.uiux_agent import run_uiux_agent
-from services.builder_agent import BuilderAgent
+from services.builder_agent import BuilderAgent, run_builder_phase, BUILDER_PHASES
 
 router = APIRouter()
+
+
+def extract_project_name(raw_idea: str) -> Optional[str]:
+    """Extract project name from idea text."""
+    if not raw_idea:
+        return None
+
+    stripped = raw_idea.strip()
+
+    # Pattern 1: "ProjectName is a..." or "ProjectName helps..."
+    match = re.match(
+        r'^([A-Z][a-zA-Z0-9]{2,20}(?:\s[A-Z][a-zA-Z0-9]{2,15})?)'
+        r'\s+(?:is|helps|enables|allows|provides|lets|makes)',
+        stripped
+    )
+    if match:
+        name = match.group(1).strip()
+        generic = {'The', 'This', 'Our', 'My', 'A', 'An', 'We',
+                   'It', 'They', 'Platform', 'App', 'Tool', 'System'}
+        if name not in generic and len(name) >= 3:
+            return name
+
+    # Pattern 2: First word if CamelCase (e.g. VendorScope, TaskHive)
+    first_word = stripped.split()[0] if stripped else ''
+    if first_word and len(first_word) >= 3 and re.match(r'^[A-Z][a-z]+[A-Z]', first_word):
+        return first_word
+
+    return None
 
 
 async def _get_owned_workspace(workspace_id: str, user_id: str, db: AsyncSession) -> Workspace:
@@ -56,15 +85,16 @@ async def read_workspaces(user_id: str = Depends(get_current_user), db: AsyncSes
 
 @router.post("/workspaces", response_model=WorkspaceOut, status_code=status.HTTP_201_CREATED)
 async def create_workspace(workspace: WorkspaceCreate, user_id: str = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
-    workspace_data = workspace.model_dump()
-    workspace_data["is_idea_locked"] = False
-    workspace_data["current_phase"] = "RESEARCH"
-    # Create a new WorkspaceCreate object with explicit values if needed, 
-    # but WorkspaceService.create takes the schema object.
-    # Actually, WorkspaceService.create uses Workspace(**obj_in.model_dump())
-    # So I should update the schema object.
     workspace.is_idea_locked = False
     workspace.current_phase = "RESEARCH"
+
+    # Auto-extract name from idea if not provided
+    if not workspace.name or workspace.name in ["Unnamed Project", "New Project", ""]:
+        if workspace.raw_idea:
+            extracted = extract_project_name(workspace.raw_idea)
+            if extracted:
+                workspace.name = extracted
+
     return await WorkspaceService.create(db, workspace, user_id)
 
 @router.get("/workspaces/{workspace_id}", response_model=WorkspaceOut)
@@ -171,19 +201,25 @@ async def run_research_endpoint(workspace_id: str, payload: ResearchInput, user_
             db_obj.market_research = market_data
             
             # Auto-Naming
-            if not db_obj.name or db_obj.name.startswith("New Project"):
-                try:
-                    import os
-                    client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
-                    prompt = f"Based on this idea, give a short, punchy 1-3 word startup name. Just the name, no quotes or explanation.\nIdea: {db_obj.raw_idea}"
-                    name_response = await client.aio.models.generate_content(
-                        model="gemini-2.5-flash",
-                        contents=prompt
-                    )
-                    if name_response.text:
-                        db_obj.name = name_response.text.strip().replace('"', '')
-                except Exception as e:
-                    logger.error(f"Failed to auto-name project: {e}")
+            if not db_obj.name or db_obj.name in ["Unnamed Project", "New Project", ""]:
+                # Fast path: regex extraction from idea text
+                extracted = extract_project_name(db_obj.raw_idea or "")
+                if extracted:
+                    db_obj.name = extracted
+                else:
+                    # Slow path: LLM-generated name
+                    try:
+                        import os
+                        client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+                        prompt = f"Based on this idea, give a short, punchy 1-3 word startup name. Just the name, no quotes or explanation.\nIdea: {db_obj.raw_idea}"
+                        name_response = await client.aio.models.generate_content(
+                            model="gemini-2.5-flash",
+                            contents=prompt
+                        )
+                        if name_response.text:
+                            db_obj.name = name_response.text.strip().replace('"', '')
+                    except Exception as e:
+                        logger.error(f"Failed to auto-name project: {e}")
 
             db_obj.current_phase = "RESEARCH"
             await WorkspaceService.save_version(db, db_obj, rationale="Market Research Protocol Completed")
@@ -427,7 +463,12 @@ async def run_uiux_endpoint(workspace_id: str, user_id: str = Depends(get_curren
         raise
 
 @router.post("/workspaces/{workspace_id}/build", response_model=WorkspaceOut)
-async def run_build_endpoint(workspace_id: str, user_id: str = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+async def build_mvp(
+    workspace_id: str,
+    phase: int = 1,
+    user_id: str = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
     try:
         normalized_id = workspace_id.replace('-', '')
         db_obj = await _get_owned_workspace(normalized_id, user_id, db)
@@ -436,27 +477,44 @@ async def run_build_endpoint(workspace_id: str, user_id: str = Depends(get_curre
         if not is_allowed:
             raise HTTPException(status_code=400, detail={"error": "Phase Gating Violation", "message": error_msg})
 
-        if not db_obj.ui_ux_design:
-            raise HTTPException(status_code=400, detail={"error": "Data Missing", "message": "UI/UX Design required before Build phase"})
-            
-        sprint_context = build_sprint_context(db_obj)
-        result = await BuilderAgent.run_builder(normalized_id, sprint_context)
+        if not db_obj.product_architecture:
+            raise HTTPException(400, "Run Architect before Builder")
         
-        if result.get("status") == "failed":
-            current_files = result.get("files", {})
-            error_logs = result.get("execution_logs", "")
-            roadmap = db_obj.product_architecture.get("roadmap", []) if db_obj.product_architecture else []
-            result = await BuilderAgent.repair_code(
-                normalized_id,
-                current_files,
-                error_logs,
-                result.get("current_phase_index", 0),
-                roadmap,
-                db_obj.product_architecture
+        # Get existing files from current builder_data
+        existing_builder = db_obj.builder_data or {}
+        existing_files = existing_builder.get("files", {})
+        current_phase = existing_builder.get("current_phase", 0)
+        
+        # Validate phase sequence
+        if phase > current_phase + 1 and phase > 1:
+            raise HTTPException(
+                400, 
+                f"Must complete phase {current_phase + 1} before phase {phase}"
             )
-
-        db_obj.builder_data = result
-        db_obj.current_phase = "COMPLETED"
+        
+        result = await run_builder_phase(
+            db_obj.raw_idea,
+            db_obj.product_architecture,
+            db_obj.ui_ux_design or {},
+            phase,
+            existing_files if phase > 1 else {}
+        )
+        
+        # Merge new files with existing
+        merged_files = {**existing_files, **result.get("files", {})}
+        
+        db_obj.builder_data = {
+            **existing_builder,
+            "files": merged_files,
+            "current_phase": phase,
+            "total_phases": 5,
+            "status": "complete" if phase >= 5 else "in_progress",
+            "execution_logs": result.get("execution_logs", ""),
+            "generated_at": result.get("generated_at"),
+            "phase_name": BUILDER_PHASES[phase]["name"]
+        }
+        
+        db_obj.current_phase = "COMPLETED" if phase >= 5 else "BUILDER"
         await db.commit()
         await db.refresh(db_obj)
         await event_bus.publish(normalized_id, jsonable_encoder(db_obj))

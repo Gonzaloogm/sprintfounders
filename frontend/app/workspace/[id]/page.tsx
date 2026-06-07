@@ -130,6 +130,10 @@ export default function WorkspacePage() {
                     setWorkspace(data);
                     setLoading(false);
                     reconnectAttempts = 0; // Reset on successful message
+                    // Update browser tab title with project name
+                    if (data.name && data.name !== 'Unnamed Project' && data.name !== 'New Project') {
+                        document.title = `${data.name} — SprintFounders`;
+                    }
                 } catch (e) {
                     console.error('SSE parse error:', e);
                 }
@@ -389,39 +393,46 @@ export default function WorkspacePage() {
                 method: "POST",
                 headers: { "Content-Type": "application/json", ...authHeaders },
                 body: JSON.stringify({
-                    raw_idea: snapshot.raw_idea || snapshot.idea,
-                    market_research: snapshot.market_research || {},
-                    total_viability_score: snapshot.total_viability_score,
-                    product_architecture: snapshot.previous_architecture || snapshot.product_architecture || null,
-                    ui_ux_design: snapshot.previous_ui_ux_design || snapshot.ui_ux_design || null,
+                    raw_idea: snapshot.raw_idea || snapshot.idea || null,
+                    market_research: snapshot.market_research || null,
+                    total_viability_score: snapshot.total_viability_score ?? null,
+                    product_architecture: snapshot.product_architecture || snapshot.previous_architecture || null,
+                    ui_ux_design: snapshot.ui_ux_design || snapshot.previous_ui_ux_design || null,
                     financial_model: snapshot.financial_model || null,
                     vc_analysis: snapshot.vc_analysis || null,
-                    builder_data: snapshot.previous_builder_data || snapshot.builder_data || null
+                    // Never restore builder_data — too large, user must rebuild
                 })
             });
 
-            if (res.ok) {
-                const updatedWorkspace = await res.json();
-                setWorkspace(updatedWorkspace);
-
-                const ideaStr = snapshot.raw_idea || snapshot.idea || "Unknown Version";
-                logEvent({
-                    workspace_id: id,
-                    type: "Rollback Protocol Active",
-                    message: `System state restored to: ${typeof ideaStr === 'string' ? ideaStr.slice(0, 50) : 'version snapshot'}...`
-                });
-
-                setActiveTab("sprint_board");
-                if (updatedWorkspace.is_idea_locked) setActiveAgentName("Architect");
-                else if (updatedWorkspace.vc_analysis) setActiveAgentName("VC Simulator");
-                else if (updatedWorkspace.financial_model) setActiveAgentName("CFO");
-                else if (updatedWorkspace.product_architecture) setActiveAgentName("Architect");
-                else setActiveAgentName("Market Research");
-            } else {
-                console.error("Failed to restore version.");
+            if (!res.ok) {
+                const errText = await res.text();
+                console.error("Restore failed:", errText);
+                showToast(`Restore failed: ${res.status}`);
+                return;
             }
+
+            const updatedWorkspace = await res.json();
+            setWorkspace(updatedWorkspace);
+
+            const ideaStr = snapshot.raw_idea || snapshot.idea || "Unknown Version";
+            logEvent({
+                workspace_id: id,
+                type: "Rollback Protocol Active",
+                message: `System state restored to: ${typeof ideaStr === 'string' ? ideaStr.slice(0, 50) : 'version snapshot'}...`
+            });
+
+            setActiveTab("sprint_board");
+            // Navigate to the furthest completed phase
+            if (updatedWorkspace.ui_ux_design) setActiveAgentName("UI/UX");
+            else if (updatedWorkspace.product_architecture) setActiveAgentName("Architect");
+            else if (updatedWorkspace.vc_analysis) setActiveAgentName("VC Simulator");
+            else if (updatedWorkspace.financial_model) setActiveAgentName("CFO");
+            else setActiveAgentName("Market Research");
+
+            showToast("Version restored successfully");
         } catch (error) {
             console.error("Error restoring version:", error);
+            showToast("Failed to restore version — see console for details");
         } finally {
             setIsWorkspaceBusy(false);
             setIsExecuting(false);
@@ -717,7 +728,7 @@ export default function WorkspacePage() {
         }
     };
     // HITL Phase 5: MVP Builder
-    const handleRunBuild = async () => {
+    const handleRunBuild = async (phase: number = 1) => {
         setIsBuilding(true);
         setIsWorkspaceBusy(true);
         setActiveAgentName("Builder");
@@ -727,7 +738,7 @@ export default function WorkspacePage() {
             builder_data: {
                 ...(prev.builder_data || {}),
                 status: 'building',
-                execution_logs: 'Provisioning E2B Cloud Sandbox and installing system dependencies...'
+                execution_logs: `Provisioning E2B Cloud Sandbox and installing system dependencies for Phase ${phase}...`
             }
         } : null);
 
@@ -736,7 +747,7 @@ export default function WorkspacePage() {
         if (activeAbortControllerRef.current) activeAbortControllerRef.current.abort();
         activeAbortControllerRef.current = new AbortController();
         try {
-            const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/build`, {
+            const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/build?phase=${phase}`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json", ...authHeaders },
                 signal: activeAbortControllerRef.current.signal
@@ -848,10 +859,50 @@ export default function WorkspacePage() {
     const handleProceed = async (currentPhase: string, nextAgent: string) => {
         setIsWorkspaceBusy(true);
         try {
-            const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}/validate-phase`, {
+            // Build validation payload: force-validate current phase + all predecessors
+            const validationMap: Record<string, string> = {
+                "Market Research": "is_research_validated",
+                "CFO": "is_cfo_validated",
+                "VC Simulator": "is_vc_validated",
+                "Architect": "is_architect_validated",
+                "UI/UX": "is_uiux_validated",
+            };
+            const field = validationMap[currentPhase];
+
+            const patchBody: Record<string, any> = {
+                ...(field ? { [field]: true } : {}),
+                active_agent: nextAgent,
+                current_phase: nextAgent,
+                // Ensure all predecessor phases stay validated
+                ...(nextAgent === 'CFO' && { is_research_validated: true }),
+                ...(nextAgent === 'VC Simulator' && {
+                    is_research_validated: true,
+                    is_cfo_validated: true
+                }),
+                ...(nextAgent === 'Architect' && {
+                    is_research_validated: true,
+                    is_cfo_validated: true,
+                    is_vc_validated: true
+                }),
+                ...((nextAgent === 'UI/UX' || nextAgent === 'UIUX') && {
+                    is_research_validated: true,
+                    is_cfo_validated: true,
+                    is_vc_validated: true,
+                    is_architect_validated: true
+                }),
+                ...(nextAgent === 'Builder' && {
+                    is_research_validated: true,
+                    is_cfo_validated: true,
+                    is_vc_validated: true,
+                    is_architect_validated: true,
+                    is_uiux_validated: true
+                }),
+            };
+
+            const res = await fetch(`http://localhost:8000/api/v1/workspaces/${id}`, {
                 method: "PATCH",
                 headers: { "Content-Type": "application/json", ...authHeaders },
-                body: JSON.stringify({ phase: currentPhase }),
+                body: JSON.stringify(patchBody),
             });
 
             if (res.ok) {
@@ -859,15 +910,16 @@ export default function WorkspacePage() {
                 setWorkspace(updated);
                 setActiveAgentName(nextAgent);
 
-                // Auto-trigger next agent
-                if (nextAgent === "CFO" || nextAgent === "Virtual CFO") {
-                    handleRunCFO();
-                } else if (nextAgent === "VC Simulator" || nextAgent === "VC") {
-                    handleRunVC();
-                } else if (nextAgent === "Architect" || nextAgent === "Product Architect") {
-                    handleRunArchitect();
-                } else if (nextAgent === "UI/UX" || nextAgent === "UIUX") {
-                    handleRunUIUX();
+                // Auto-run next agent if it hasn't run yet
+                if ((nextAgent === "CFO" || nextAgent === "Virtual CFO") && !updated.financial_model) {
+                    setTimeout(() => handleRunCFO(), 500);
+                } else if ((nextAgent === "VC Simulator" || nextAgent === "VC") && !updated.vc_analysis) {
+                    setTimeout(() => handleRunVC(), 500);
+                } else if ((nextAgent === "Architect" || nextAgent === "Product Architect") && !updated.product_architecture) {
+                    setTimeout(() => handleRunArchitect(), 500);
+                } else if ((nextAgent === "UI/UX" || nextAgent === "UIUX") && !updated.ui_ux_design) {
+                    // Small delay to let UI render first
+                    setTimeout(() => handleRunUIUX(), 500);
                 }
 
                 router.push(`/workspace/${id}?agent=${encodeURIComponent(nextAgent)}`);
