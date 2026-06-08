@@ -16,6 +16,7 @@ new_details = """            // First show the summary
             if (mvp?.summary) {
                 lines.push(`> ${mvp.summary}\\n`);
             }
+            
             // full_details can be a string (possibly JSON) or object
             let details = mvp?.full_details ?? mvp;
             if (details && typeof details === 'object' && details.summary) {
