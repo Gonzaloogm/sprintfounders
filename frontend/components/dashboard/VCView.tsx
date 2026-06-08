@@ -179,7 +179,7 @@ export default function VCView({
                 </CardHeader>
                 <CardContent className="p-0">
                     <div className="grid grid-cols-1 divide-y divide-zinc-800/50">
-                        {m.due_diligence_risks?.map((risk, i) => (
+                        {m.due_diligence_risks?.map((risk: any, i: number) => (
                             <div key={i} className="p-6 grid grid-cols-1 md:grid-cols-4 gap-6 items-start hover:bg-zinc-900/30 transition-colors">
                                 <div className="space-y-1 md:col-span-1">
                                     <h4 className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">Category</h4>
@@ -257,7 +257,7 @@ export default function VCView({
                 </CardHeader>
                 <CardContent className="p-0">
                     <div className="grid grid-cols-1 divide-y divide-zinc-800/50">
-                        {displayExits.length > 0 ? displayExits.map((exit, idx) => (
+                        {displayExits.length > 0 ? displayExits.map((exit: any, idx: number) => (
                             <div key={idx} className="p-6 grid grid-cols-1 md:grid-cols-4 gap-6 items-start hover:bg-zinc-900/30 transition-colors">
                                 <div className="space-y-1 md:col-span-1">
                                     <h4 className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">Exit Type</h4>
