@@ -1048,28 +1048,42 @@ export default function WorkspacePage() {
         
         // MVP SCOPE
         const renderMvpScope = (arch: any): string => {
-            if (!arch) return '';
+            if (!arch || !arch.mvp_scope) return '';
             const lines: string[] = [];
             
-            const mvp = arch.mvp_scope;
+            let mvp = arch.mvp_scope;
+            
+            // Task 2: Parse the Raw JSON in MVP SCOPE
+            if (typeof mvp === 'string') {
+                try {
+                    mvp = JSON.parse(mvp);
+                } catch (e) {
+                    lines.push(mvp + '\n');
+                    return lines.join('\n');
+                }
+            }
             
             // First show the summary
             if (mvp?.summary) {
                 lines.push(`> ${mvp.summary}\n`);
             }
             
-            // full_details can be a string (possibly JSON) or object
-            let details = mvp?.full_details;
+            // extract details
+            let details = mvp?.full_details ?? mvp;
             
-            // If it's a JSON string, parse it
+            // If details is a string, parse it
             if (typeof details === 'string') {
                 try {
-                details = JSON.parse(details);
+                    details = JSON.parse(details);
                 } catch {
-                // Not JSON, render as plain text
-                lines.push(details + '\n');
-                return lines.join('\n');
+                    lines.push(details + '\n');
+                    return lines.join('\n');
                 }
+            }
+            
+            if (details && typeof details === 'object' && details.summary) {
+                details = { ...details };
+                delete details.summary;
             }
             
             // If details is now an object, render each section
@@ -1105,7 +1119,13 @@ export default function WorkspacePage() {
                         subVal.forEach((item: string | any) => {
                         if (typeof item === 'string') {
                             lines.push(`- ${item.replace(/\n/g, ' ').trim()}`);
+                        } else if (typeof item === 'object') {
+                            lines.push(`- ${JSON.stringify(item)}`);
                         }
+                        });
+                    } else if (typeof subVal === 'object') {
+                        Object.entries(subVal).forEach(([k, v]) => {
+                           lines.push(`- **${k}**: ${typeof v === 'string' ? v : JSON.stringify(v)}`);
                         });
                     } else {
                         lines.push(String(subVal));
@@ -1163,33 +1183,35 @@ export default function WorkspacePage() {
             }
             // Case 2: it has a .tables array
             else if (schema.tables?.length > 0) {
-                lines.push('```sql');
                 schema.tables.forEach((table: any) => {
-                const tableName = table.table_name ?? table.name ?? '';
+                const tableName = table.table_name ?? table.name ?? 'Unknown Table';
                 const desc = table.description ?? table.purpose ?? '';
-                if (desc) lines.push(`-- ${desc}`);
-                lines.push(`CREATE TABLE ${tableName} (`);
+                
+                lines.push(`### ${tableName}`);
+                if (desc) lines.push(`${desc}\n`);
+                
+                lines.push('| Name | Type | Description | Primary/Foreign Key |');
+                lines.push('|---|---|---|---|');
                 
                 const cols = table.columns ?? table.fields ?? [];
-                cols.forEach((col: any, i: number) => {
-                    const colName = col.column_name ?? col.name ?? `col_${i}`;
+                cols.forEach((col: any) => {
+                    const colName = col.column_name ?? col.name ?? 'unknown_col';
                     const dataType = col.data_type ?? col.type ?? 'TEXT';
+                    const colDesc = col.description ?? col.purpose ?? '';
                     const isPK = col.is_primary_key ?? col.primary_key ?? false;
                     const isFK = col.is_foreign_key ?? col.foreign_key ?? false;
                     const refs = col.references ?? col.references_table ?? '';
-                    const notNull = col.not_null ?? col.required ?? false;
-                    const comma = i < cols.length - 1 ? ',' : '';
                     
-                    let colDef = `  ${colName} ${dataType}`;
-                    if (isPK) colDef += ' PRIMARY KEY';
-                    if (isFK && refs) colDef += ` REFERENCES ${refs}`;
-                    if (notNull && !isPK) colDef += ' NOT NULL';
-                    lines.push(colDef + comma);
+                    let keyStr = '';
+                    if (isPK && isFK) keyStr = 'PK, FK';
+                    else if (isPK) keyStr = 'PK';
+                    else if (isFK) keyStr = `FK (${refs})`;
+                    
+                    lines.push(`| \`${colName}\` | \`${dataType}\` | ${colDesc} | ${keyStr} |`);
                 });
                 
-                lines.push(');\n');
+                lines.push(''); // blank line after table
                 });
-                lines.push('```\n');
             }
             // Case 3: unknown structure — dump as JSON with comment
             else {
@@ -1198,6 +1220,9 @@ export default function WorkspacePage() {
                 lines.push(JSON.stringify(schema, null, 2));
                 lines.push('```\n');
             }
+        } else {
+            lines.push('\n## DATABASE SCHEMA\n');
+            lines.push('> **WARNING**: No database schema was generated. Please ensure the Architect agent is functioning properly.\n');
         }
 
         // API ENDPOINTS
@@ -1321,7 +1346,8 @@ export default function WorkspacePage() {
                     if (goal) lines.push(`Goal: ${goal}\n`);
                     
                     // Steps can be in many formats
-                    const steps = flow.steps 
+                    const steps = flow.happy_path
+                    ?? flow.steps 
                     ?? flow.journey_steps 
                     ?? flow.actions 
                     ?? flow.flow_steps
