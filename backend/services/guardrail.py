@@ -1,4 +1,5 @@
 import os
+from core.llm_utils import generate_content_with_retry
 from dotenv import load_dotenv
 from google import genai
 from pydantic import BaseModel
@@ -26,8 +27,7 @@ async def validate_input(text: str) -> ValidationResult:
     api_key = os.getenv("GEMINI_API_KEY")
     client = genai.Client(api_key=api_key)
 
-    response = await client.aio.models.generate_content(
-        model="gemini-2.5-flash",
+    response = await generate_content_with_retry(client, model="gemini-2.5-flash",
         contents=text,
         config={
             "system_instruction": _GUARDRAIL_PROMPT,

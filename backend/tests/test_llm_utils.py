@@ -1,14 +1,27 @@
 import pytest
 from pydantic import ValidationError
-from google.api_core.exceptions import GoogleAPICallError
+from google.genai import errors as genai_errors
 import httpx
 from core.llm_utils import _is_retryable_exception
 
 def test_is_retryable_exception():
-    assert _is_retryable_exception(ValidationError.from_exception_data("Test", [])) == False
-    assert _is_retryable_exception(GoogleAPICallError("Google Error")) == True
-    assert _is_retryable_exception(httpx.RequestError("Request failed", request=httpx.Request("GET", "http://test"))) == True
-    assert _is_retryable_exception(Exception("Connection lost")) == True
-    assert _is_retryable_exception(Exception("Timeout occurred")) == True
-    assert _is_retryable_exception(Exception("Error 503")) == True
-    assert _is_retryable_exception(ValueError("Invalid value")) == False
+    # Should not retry ValidationError
+    class MockModel: pass
+    val_err = ValidationError.from_exception_data("mock", [])
+    assert _is_retryable_exception(val_err) == False
+
+    # Should retry APIError
+    api_err = genai_errors.APIError("test", 500)
+    assert _is_retryable_exception(api_err) == True
+
+    # Should retry RequestError
+    req = httpx.Request("GET", "http://test")
+    req_err = httpx.RequestError("test", request=req)
+    assert _is_retryable_exception(req_err) == True
+
+    # Should retry connection/timeout strings
+    assert _is_retryable_exception(Exception("connection refused")) == True
+    assert _is_retryable_exception(Exception("read timeout")) == True
+
+    # Should not retry other exceptions
+    assert _is_retryable_exception(ValueError("invalid arg")) == False

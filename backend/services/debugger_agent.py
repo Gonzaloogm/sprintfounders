@@ -1,4 +1,5 @@
 import os
+from core.llm_utils import generate_content_with_retry
 from typing import Dict, Any
 from google import genai
 from e2b_code_interpreter import Sandbox
@@ -380,8 +381,7 @@ async def analyze_and_fix(
     )
 
     try:
-        response = await client.aio.models.generate_content(
-            model="gemini-2.5-flash",
+        response = await generate_content_with_retry(client, model="gemini-2.5-flash",
             contents=prompt,
             config={
                 "system_instruction": dynamic_system_prompt,

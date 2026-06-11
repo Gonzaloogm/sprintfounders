@@ -5,6 +5,7 @@ MVP Builder Agent powered by E2B Cloud Sandboxing.
 """
 
 import os
+from core.llm_utils import generate_content_with_retry
 import re
 import json
 import asyncio
@@ -449,8 +450,7 @@ Generate maximum {phase_config['max_files']} files.
 """
     
     try:
-        response = await client.aio.models.generate_content(
-            model="gemini-2.5-flash",
+        response = await generate_content_with_retry(client, model="gemini-2.5-flash",
             contents=phase_prompt,
             config={
                 "system_instruction": _BUILDER_SYSTEM_PROMPT,
@@ -543,8 +543,7 @@ class BuilderAgent:
         )
 
         try:
-            response = await client.aio.models.generate_content(
-                model="gemini-2.5-flash",
+            response = await generate_content_with_retry(client, model="gemini-2.5-flash",
                 contents=prompt,
                 config={
                     "system_instruction": _BUILDER_SYSTEM_PROMPT,
@@ -629,8 +628,7 @@ class BuilderAgent:
         )
 
         try:
-            response = await client.aio.models.generate_content(
-                model="gemini-2.5-flash",
+            response = await generate_content_with_retry(client, model="gemini-2.5-flash",
                 contents=iteration_prompt,
                 config={
                     "system_instruction": _BUILDER_SYSTEM_PROMPT,
@@ -760,8 +758,7 @@ class BuilderAgent:
         )
 
         try:
-            response = await client.aio.models.generate_content(
-                model="gemini-2.5-flash",
+            response = await generate_content_with_retry(client, model="gemini-2.5-flash",
                 contents=phased_prompt,
                 config={
                     "system_instruction": _BUILDER_SYSTEM_PROMPT,
@@ -842,8 +839,7 @@ class BuilderAgent:
         )
         
         try:
-            response = await client.aio.models.generate_content(
-                model="gemini-2.5-flash",
+            response = await generate_content_with_retry(client, model="gemini-2.5-flash",
                 contents=f"CODE:\n{code}\n\n{prompt}",
                 config={"temperature": 0.5}
             )

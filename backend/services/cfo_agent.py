@@ -6,6 +6,7 @@ a strict financial model and pricing strategy.
 """
 
 from __future__ import annotations
+from core.llm_utils import generate_content_with_retry
 
 import os
 import json
@@ -209,8 +210,7 @@ async def run_cfo(raw_idea: str, market_research: dict) -> FinancialModelResult:
 
     try:
         response = await asyncio.wait_for(
-            client.aio.models.generate_content(
-                model="gemini-2.5-flash",
+            generate_content_with_retry(client, model="gemini-2.5-flash",
                 contents=context,
                 config={
                     "system_instruction": _SYSTEM_PROMPT,

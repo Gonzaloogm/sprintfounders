@@ -7,6 +7,7 @@ Refines production-ready code for browser-based sandbox visualization.
 import json
 import logging
 import os
+from core.llm_utils import generate_content_with_retry
 from typing import Dict, Any, Optional
 from pydantic import BaseModel, Field
 from google import genai
@@ -57,8 +58,7 @@ async def run_sandbox_adaptor(files: Dict[str, str], ui_ux_design: Optional[Dict
     )
 
     try:
-        response = await client.aio.models.generate_content(
-            model="gemini-2.5-flash",
+        response = await generate_content_with_retry(client, model="gemini-2.5-flash",
             contents=prompt,
             config={
                 "system_instruction": _SANDBOX_ADAPTOR_SYSTEM_PROMPT,

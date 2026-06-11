@@ -1,7 +1,7 @@
 import logging
 from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception
 from pydantic import ValidationError
-from google.api_core.exceptions import GoogleAPICallError, RetryError
+from google.genai import errors as genai_errors
 import httpx
 
 logger = logging.getLogger('uvicorn.error')
@@ -16,7 +16,7 @@ def _is_retryable_exception(e: Exception) -> bool:
         logger.error(f"Validation error occurred, not retrying: {e}")
         return False
 
-    if isinstance(e, (GoogleAPICallError, RetryError, httpx.RequestError)):
+    if isinstance(e, (genai_errors.APIError, httpx.RequestError)):
         logger.warning(f"Retryable LLM error occurred: {type(e).__name__} - {e}")
         return True
 
@@ -33,3 +33,12 @@ llm_retry = retry(
     retry=retry_if_exception(_is_retryable_exception),
     reraise=True
 )
+
+@llm_retry
+async def generate_content_with_retry(client, model, contents, config=None, **kwargs):
+    return await client.aio.models.generate_content(
+        model=model,
+        contents=contents,
+        config=config,
+        **kwargs
+    )

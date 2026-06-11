@@ -7,6 +7,7 @@ select a modern tech stack, and generate a step-by-step development roadmap.
 """
 
 from __future__ import annotations
+from core.llm_utils import generate_content_with_retry
 
 import os
 import json
@@ -216,8 +217,7 @@ async def run_product_architect(sprint_context: dict) -> ProductArchitectureResu
 
     for attempt in range(3):
         try:
-            response = await client.aio.models.generate_content(
-                model="gemini-2.5-flash",
+            response = await generate_content_with_retry(client, model="gemini-2.5-flash",
                 contents=active_prompt,
                 config={
                     "system_instruction": _SYSTEM_PROMPT,
