@@ -1432,6 +1432,14 @@ export default function WorkspacePage() {
         console.log('EXPORT TRIGGERED, workspace:', workspace);
         const ws = workspace as any;
 
+        const formatCurrency = (value: number | string): string => {
+            const num = typeof value === 'string' 
+              ? parseFloat(value.replace(/[^0-9.-]/g, '')) 
+              : value;
+            if (isNaN(num)) return 'N/A';
+            return `$${num.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
+        };
+
         if (!ws) {
             console.error('No workspace data available');
             return;
@@ -1550,7 +1558,7 @@ export default function WorkspacePage() {
                 lines.push('|--------|-------|');
                 
                 const metrics: [string, any][] = [
-                    ['Lifetime Value (LTV)', ue.lifetime_value ?? ue.ltv],
+                    ['Lifetime Value (LTV)', (ue.lifetime_value ?? ue.ltv) != null ? formatCurrency(ue.lifetime_value ?? ue.ltv) : null],
                     ['LTV:CAC Ratio', ue.ltv_to_cac_ratio ?? ue.ltv_cac_ratio],
                     ['CAC Payback', ue.cac_payback_period_months 
                         ? `${ue.cac_payback_period_months} months` : null],
@@ -1558,17 +1566,13 @@ export default function WorkspacePage() {
                         ? `${(Number(ue.gross_margin_percentage) * 100).toFixed(0)}%` : null],
                     ['Monthly Churn', ue.monthly_churn_rate_percentage 
                         ? `${(Number(ue.monthly_churn_rate_percentage) * 100).toFixed(1)}%` : null],
-                    ['Avg ARPU/month', ue.average_revenue_per_user_monthly 
-                        ?? ue.arpu_monthly],
-                    ['Blended CAC', ue.customer_acquisition_cost_blended 
-                        ?? ue.cac_blended],
+                    ['Avg ARPU/month', (ue.average_revenue_per_user_monthly ?? ue.arpu_monthly) != null ? formatCurrency(ue.average_revenue_per_user_monthly ?? ue.arpu_monthly) : null],
+                    ['Blended CAC', (ue.customer_acquisition_cost_blended ?? ue.cac_blended) != null ? formatCurrency(ue.customer_acquisition_cost_blended ?? ue.cac_blended) : null],
                 ];
                 
                 metrics.forEach(([label, value]) => {
                     if (value !== null && value !== undefined) {
-                        const formatted = typeof value === 'number' 
-                        ? `$${value.toLocaleString()}` 
-                        : String(value);
+                        const formatted = String(value);
                         lines.push(`| ${label} | ${formatted} |`);
                     }
                 });
@@ -1578,15 +1582,16 @@ export default function WorkspacePage() {
             const tiers = fm.pricing_tiers ?? fm.pricingTiers ?? [];
             if (tiers.length > 0) {
                 lines.push('### Pricing Tiers\n');
-                lines.push('| Tier | Price/month | Target % |');
-                lines.push('|------|-------------|----------|');
+                lines.push('| Tier | Price/month | Target % | Rationale |');
+                lines.push('|------|-------------|----------|-----------|');
                 tiers.forEach((t: any) => {
                     const name = t.tier_name ?? t.name ?? '';
                     const price = t.price_monthly ?? t.monthly_price ?? 0;
+                    const rationale = t.pricing_rationale ?? 'N/A';
                     const pct = t.target_customer_percentage 
                         ? `${(Number(t.target_customer_percentage) * 100).toFixed(0)}%`
                         : 'N/A';
-                    lines.push(`| ${name} | $${Number(price).toLocaleString()} | ${pct} |`);
+                    lines.push(`| ${name} | ${formatCurrency(price)} | ${pct} | ${rationale} |`);
                 });
                 lines.push('');
             }
@@ -1619,11 +1624,11 @@ export default function WorkspacePage() {
                         k.includes('cash') || k.includes('balance') || k.includes('cumulative')
                     );
                     if (revenueKey) {
-                        lines.push(`- **Month 1 Revenue:** $${Number(firstMonth[revenueKey] ?? 0).toLocaleString()}`);
-                        lines.push(`- **Month 12 Revenue:** $${Number(lastMonth[revenueKey] ?? 0).toLocaleString()}`);
+                        lines.push(`- **Month 1 Revenue:** ${formatCurrency(firstMonth[revenueKey] ?? 0)}`);
+                        lines.push(`- **Month 12 Revenue:** ${formatCurrency(lastMonth[revenueKey] ?? 0)}`);
                     }
                     if (cashKey) {
-                        lines.push(`- **Ending Cash Position:** $${Number(lastMonth[cashKey] ?? 0).toLocaleString()}`);
+                        lines.push(`- **Ending Cash Position:** ${formatCurrency(lastMonth[cashKey] ?? 0)}`);
                     }
                     lines.push('');
                 }

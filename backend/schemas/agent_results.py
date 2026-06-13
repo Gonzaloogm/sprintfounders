@@ -48,6 +48,7 @@ class PricingTier(BaseModel):
     monthly_price: float
     key_features: List[str]
     revenue_mix_target: float
+    pricing_rationale: str
 
 class FinancialModelResult(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
