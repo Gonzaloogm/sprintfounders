@@ -1250,6 +1250,7 @@ async def rewrite_idea(
     import os
     import datetime
     from google import genai
+    from core.llm_utils import generate_content_with_retry
 
     if not body.instruction.strip():
         raise HTTPException(status_code=422, detail="instruction cannot be empty.")
@@ -1282,7 +1283,7 @@ async def rewrite_idea(
             f"instruction naturally. Do NOT prefix with 'Updated idea:' or any label. Output only the rewritten idea text."
         )
 
-        response = await client.aio.models.generate_content(
+        response = await generate_content_with_retry(client,
             model="gemini-2.5-flash",
             contents=rewrite_prompt,
             config={"temperature": 0.4},

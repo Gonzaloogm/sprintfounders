@@ -11,6 +11,8 @@ import os
 import json
 from dotenv import load_dotenv
 from google import genai
+from core.llm_utils import generate_content_with_retry
+
 import pydantic
 from schemas.agent_results import FinancialModelResult
 
@@ -214,7 +216,7 @@ async def run_cfo(raw_idea: str, market_research: dict) -> FinancialModelResult:
 
     try:
         response = await asyncio.wait_for(
-            client.aio.models.generate_content(
+            generate_content_with_retry(client,
                 model="gemini-2.5-flash",
                 contents=context,
                 config={

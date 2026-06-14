@@ -22,6 +22,8 @@ from models.workspace import Workspace
 import asyncio
 from fastapi.responses import StreamingResponse
 from google import genai
+from core.llm_utils import generate_content_with_retry
+
 import json
 from services.market_researcher import run_market_research
 from services.product_architect import run_product_architect
@@ -212,7 +214,7 @@ async def run_research_endpoint(workspace_id: str, payload: ResearchInput, user_
                         import os
                         client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
                         prompt = f"Based on this idea, give a short, punchy 1-3 word startup name. Just the name, no quotes or explanation.\nIdea: {db_obj.raw_idea}"
-                        name_response = await client.aio.models.generate_content(
+                        name_response = await generate_content_with_retry(client,
                             model="gemini-2.5-flash",
                             contents=prompt
                         )
