@@ -2,6 +2,7 @@ import os
 from dotenv import load_dotenv
 from google import genai
 from pydantic import BaseModel
+from core.llm_utils import generate_content_with_retry
 
 load_dotenv()
 
@@ -26,7 +27,7 @@ async def validate_input(text: str) -> ValidationResult:
     api_key = os.getenv("GEMINI_API_KEY")
     client = genai.Client(api_key=api_key)
 
-    response = await client.aio.models.generate_content(
+    response = await generate_content_with_retry(client,
         model="gemini-2.5-flash",
         contents=text,
         config={

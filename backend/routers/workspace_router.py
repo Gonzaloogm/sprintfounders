@@ -30,6 +30,7 @@ from services.vc_agent import run_vc
 from services.vc_pivot import run_vc_pivot
 from services.uiux_agent import run_uiux_agent
 from services.builder_agent import BuilderAgent, run_builder_phase, BUILDER_PHASES
+from core.llm_utils import generate_content_with_retry
 
 router = APIRouter()
 
@@ -212,7 +213,7 @@ async def run_research_endpoint(workspace_id: str, payload: ResearchInput, user_
                         import os
                         client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
                         prompt = f"Based on this idea, give a short, punchy 1-3 word startup name. Just the name, no quotes or explanation.\nIdea: {db_obj.raw_idea}"
-                        name_response = await client.aio.models.generate_content(
+                        name_response = await generate_content_with_retry(client,
                             model="gemini-2.5-flash",
                             contents=prompt
                         )

@@ -10,6 +10,7 @@ import os
 from typing import Dict, Any, Optional
 from pydantic import BaseModel, Field
 from google import genai
+from core.llm_utils import generate_content_with_retry
 
 # Set up logging
 logger = logging.getLogger(__name__)
@@ -57,7 +58,7 @@ async def run_sandbox_adaptor(files: Dict[str, str], ui_ux_design: Optional[Dict
     )
 
     try:
-        response = await client.aio.models.generate_content(
+        response = await generate_content_with_retry(client,
             model="gemini-2.5-flash",
             contents=prompt,
             config={

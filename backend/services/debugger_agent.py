@@ -4,6 +4,7 @@ from google import genai
 from e2b_code_interpreter import Sandbox
 import asyncio
 
+from core.llm_utils import generate_content_with_retry
 from services.builder_agent import (
     _parse_llm_xml,
     PersistenceShield,
@@ -380,7 +381,7 @@ async def analyze_and_fix(
     )
 
     try:
-        response = await client.aio.models.generate_content(
+        response = await generate_content_with_retry(client,
             model="gemini-2.5-flash",
             contents=prompt,
             config={

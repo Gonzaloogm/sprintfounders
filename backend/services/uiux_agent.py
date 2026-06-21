@@ -11,6 +11,7 @@ from google import genai
 import os
 from pydantic import BaseModel, Field
 from schemas.agent_results import DesignSystemResult
+from core.llm_utils import generate_content_with_retry
 
 # Set up logging
 logger = logging.getLogger(__name__)
@@ -187,7 +188,7 @@ async def run_uiux_agent(sprint_context: Dict[str, Any]) -> DesignSystemResult:
 
     for attempt in range(3):
         try:
-            response = await client.aio.models.generate_content(
+            response = await generate_content_with_retry(client,
                 model="gemini-2.5-flash",
                 contents=prompt,
                 config={

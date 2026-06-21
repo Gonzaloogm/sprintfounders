@@ -14,6 +14,7 @@ from dotenv import load_dotenv
 from google import genai
 from pydantic import BaseModel
 from schemas.agent_results import ProductArchitectureResult
+from core.llm_utils import generate_content_with_retry
 
 load_dotenv()
 
@@ -216,7 +217,7 @@ async def run_product_architect(sprint_context: dict) -> ProductArchitectureResu
 
     for attempt in range(3):
         try:
-            response = await client.aio.models.generate_content(
+            response = await generate_content_with_retry(client,
                 model="gemini-2.5-flash",
                 contents=active_prompt,
                 config={

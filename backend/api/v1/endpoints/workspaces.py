@@ -16,6 +16,7 @@ from services.market_researcher import market_researcher_node
 from services.product_architect import product_architect_node
 from services.orchestrator import run_sprint_graph
 from services.guardrail import validate_input
+from core.llm_utils import generate_content_with_retry
 
 router = APIRouter()
 
@@ -1282,7 +1283,7 @@ async def rewrite_idea(
             f"instruction naturally. Do NOT prefix with 'Updated idea:' or any label. Output only the rewritten idea text."
         )
 
-        response = await client.aio.models.generate_content(
+        response = await generate_content_with_retry(client,
             model="gemini-2.5-flash",
             contents=rewrite_prompt,
             config={"temperature": 0.4},

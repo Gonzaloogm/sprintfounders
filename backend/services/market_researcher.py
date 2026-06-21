@@ -209,6 +209,7 @@ _SYSTEM_PROMPT = (
 
 import asyncio
 from core.validator import validate_agent_output
+from core.llm_utils import generate_content_with_retry
 
 @validate_agent_output(["market_size_estimation", "icp"])
 async def run_market_research(raw_idea: str) -> MarketResearchResult:
@@ -220,7 +221,7 @@ async def run_market_research(raw_idea: str) -> MarketResearchResult:
 
     try:
         response = await asyncio.wait_for(
-            client.aio.models.generate_content(
+            generate_content_with_retry(client,
                 model="gemini-2.5-flash",
                 contents=raw_idea,
                 config={
@@ -287,7 +288,7 @@ async def market_researcher_node(state: dict) -> dict:
                 f"Generate a concise, catchy 3-to-5 word project title for this startup idea. "
                 f"Return ONLY the title with no quotes or extra text: {raw_idea}"
             )
-            name_response = await client.aio.models.generate_content(
+            name_response = await generate_content_with_retry(client,
                 model="gemini-2.5-flash",
                 contents=title_prompt,
                 config={"temperature": 0.1},

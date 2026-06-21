@@ -9,6 +9,7 @@ import json
 from dotenv import load_dotenv
 from google import genai
 from pydantic import BaseModel
+from core.llm_utils import generate_content_with_retry
 
 load_dotenv()
 
@@ -138,7 +139,7 @@ async def run_auto_pivot(raw_idea: str, market_research: dict) -> IdeaRefinement
 
     context = f"Original Idea:\n{raw_idea}\n\nMarket Research:\n{json.dumps(market_research, indent=2)}"
 
-    response = await client.aio.models.generate_content(
+    response = await generate_content_with_retry(client,
         model="gemini-2.5-flash",
         contents=context,
         config={

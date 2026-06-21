@@ -191,6 +191,7 @@ import traceback
 import logging
 from fastapi import HTTPException
 from core.validator import validate_agent_output
+from core.llm_utils import generate_content_with_retry
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -214,7 +215,7 @@ async def run_cfo(raw_idea: str, market_research: dict) -> FinancialModelResult:
 
     try:
         response = await asyncio.wait_for(
-            client.aio.models.generate_content(
+            generate_content_with_retry(client,
                 model="gemini-2.5-flash",
                 contents=context,
                 config={
