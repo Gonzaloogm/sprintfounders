@@ -9,11 +9,11 @@ Las cosas que necesitan tu cuenta o tus credenciales, en orden. Claude se encarg
 - [x] Registrarte en Codegeist (Devpost).
 - [x] Crear el sitio de desarrollador `gongarmart.atlassian.net`. **No sirve para Rovo**: Atlassian no activa Rovo en organizaciones registradas con Gmail.
 - [x] Crear el **sitio de demo de Forge** `one-atlas-ijbd.atlassian.net` (Enterprise + Rovo, caduca el **2 feb 2027**). La app está instalada en Confluence y Jira.
-- [ ] **Comprobar que Rovo responde** en el sitio de demo: botón de Rovo/Chat en la barra superior, escribe "hola".
-- [ ] **Datos de prueba** (en el sitio de demo): espacio `SprintFounders Demo` con las dos páginas de ejemplo (una propuesta y un "retro" de una iniciativa cancelada).
+- [x] **Comprobar que Rovo responde** en el sitio de demo: botón de Rovo/Chat en la barra superior, escribe "hola".
+- [x] **Datos de prueba** (en el sitio de demo): espacio `SprintFounders Demo` con las dos páginas de ejemplo (una propuesta y un "retro" de una iniciativa cancelada).
 - [x] Token de API y `forge login`.
 - [x] `forge register` (Developer Space "SprintFounders"), `deploy` e `install`.
-- [ ] Primera prueba del agente "SF Market Research" en la página de propuesta.
+- [x] Primera prueba del agente "SF Market Research": las 3 acciones funcionan y el déjà-vu encuentra el retro y cambia el análisis (4 nov).
 - [ ] Tras la primera prueba: mirar en admin.atlassian.com cuántos créditos Rovo ha gastado.
 - [ ] **Antes del 3 dic**: comprobar en el admin del sitio de demo que **no hay tarjeta** y que el uso extra de Rovo está desactivado.
 - [ ] Semana 7: grabar la voz del vídeo y enviar en Devpost (solo tú puedes).
@@ -86,19 +86,19 @@ _El plan Standard incluye Rovo, así que lo más probable es que sí. Falta conf
 ## 4. Calendario (7 semanas)
 
 ### Semana 1 · 4–10 nov — Arranque y decisión
-- [ ] Instalar Node 22 o 24 LTS con nvm (ahora tienes **Node 26**, que Forge no soporta).
-- [ ] Instalar el CLI con `npm install -g @forge/cli` y ejecutar `forge login` (token de API de Atlassian, gratis).
-- [ ] Crear el sitio de desarrollador e **intentar activar Rovo**. → **Puerta de decisión.**
-- [ ] Desplegar el "hello world" de agente Rovo (o de macro de Confluence, si no hay Rovo).
-- [ ] Mover el código antiguo a `legacy/` y crear `forge/`.
+- [x] Instalar Node 22 o 24 LTS con nvm (ahora tienes **Node 26**, que Forge no soporta).
+- [x] Instalar el CLI con `npm install -g @forge/cli` y ejecutar `forge login` (token de API de Atlassian, gratis).
+- [x] Sitio con Rovo → **puerta superada** con el sitio de demo de Forge (el de Gmail no admite Rovo).
+- [x] Desplegar el agente Rovo (directamente el de Market Research) (o de macro de Confluence, si no hay Rovo).
+- [x] Mover el código antiguo a `legacy/` y crear `forge/`.
 
 ### Semana 2 · 11–17 nov — Primer agente de principio a fin
-- [ ] Plantilla de propuesta en Confluence.
-- [ ] Market Research Agent: leer la página y generar el informe. La acción crea la página hija.
+- [ ] Plantilla de propuesta en Confluence (pendiente).
+- [x] Market Research Agent: leer la página y generar el informe. La acción crea la página hija.
 - [ ] Medir el consumo por ejecución (GB-s y llamadas al LLM).
 
 ### Semana 3 · 18–24 nov — El contexto (lo que nos diferencia)
-- [ ] Déjà-vu check: búsqueda CQL/JQL de iniciativas similares, con enlaces citados en el informe.
+- [x] Déjà-vu check: búsqueda CQL/JQL de iniciativas similares, con enlaces citados en el informe.
 - [ ] Investigar si se puede acceder a la **Teamwork Graph API** desde Forge. Si sí, usarla para el bonus.
 - [ ] VC Devil's Advocate Agent.
 
