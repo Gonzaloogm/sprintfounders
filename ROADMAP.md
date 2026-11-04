@@ -24,31 +24,40 @@ fases bloqueadas ("phase gating"), versiones de la idea y exportación a Markdow
 **Veredicto:** merece la pena recuperarlo, **recortado**. El producto bueno es
 "un comité de agentes escépticos que estresa tu idea antes de que gastes un euro", no "te construimos la startup".
 
-## 2. Hackathon objetivo
+## 2. Hackathons objetivo
 
-### ⭐ AI Agents for Founders Challenge — HETIC 2026 (Devpost)
-<https://ai-agents-founders-hetic-26.devpost.com/>
+Requisitos: poder ir **solo** y que se admitan **proyectos ya existentes**.
+
+### ⭐ Principal: Codegeist 2026 — Atlassian (Devpost)
+<https://codegeist2026.devpost.com/>
 
 | | |
 |---|---|
-| Envíos | 16 nov 2026 09:00 → **18 dic 2026 17:00 (CET)** |
-| Quién | **Estudiantes de educación superior, 18+, equipos de 2 a 4** |
-| Premios | 600 € / 250 € / 150 € (premio "Critical Thinking by Design") |
-| Reglas clave | Solo modelos gratuitos (open-weight o *free tier*), ≥1 human checkpoint, mostrar razonamiento/fuentes |
+| Envíos | 27 oct → **22 dic 2026, 12:00 PT** (21:00 hora peninsular) |
+| Quién | Individuos mayores de edad, equipos u organizaciones. **Solo permitido** |
+| Premios | $120.000 en total |
+| Proyectos previos | **Permitidos** si se *reconstruyen en Forge* tras el 27 oct, con manifest y ≥1 módulo Forge |
+| Categoría | **Best Agents – Rovo** (agentes `rovo:agent` / skills / actions) |
 
-Encaja casi al 100 %: el tema es literalmente "agentes que ahorran tiempo a founders en investigación de
-mercado / preparación de inversores, con el humano decidiendo". Gemini Flash en *free tier* cumple la política.
+Cómo encaja: SprintFounders pasa a ser un conjunto de **agentes Rovo dentro de Confluence/Jira**.
+Un PM o founder escribe una idea en una página de Confluence, y los agentes (Market Research, VC
+abogado del diablo, CFO) la someten a prueba y escriben sus informes como páginas. El alcance del MVP
+se convierte en épicas e historias de Jira. Lo que más vale del proyecto, los prompts, se traslada
+casi directamente. Hay que tirar el frontend Next.js y reescribir en TypeScript sobre Forge: es un
+cambio grande, pero aceptable con 7 semanas.
 
-⚠️ **Bloqueante:** necesitas estar matriculado y tener al menos 1 compañero. Verifícalo antes de invertir tiempo.
+### Secundario: Arbiter Hacks V1 (Devpost)
+<https://arbiter-hacks-v1.devpost.com/>
 
-Criterios de jurado y cómo los atacamos:
-- **Business value & time saved (25 %)**: Time-Saved Report (research de mercado manual ~6–10 h → ~15 min + revisión).
-- **Human judgment (20 %)**: checkpoints explícitos donde el founder *rebate* supuestos (no solo "Aceptar").
-- **Reliability (20 %)**: reintentos (hecho), validación de salida, manejo de errores visible.
-- **Frugality (15 %)**: Gemini Flash free tier, contar llamadas/tokens por ejecución, sin E2B.
-- **UX (10 %)** y **Docs/Responsible AI (10 %)**: README nuevo, diagrama, disclosure.
+- Envíos hasta el **21 dic 2026**. Equipos de 1 a 4, **solo permitido**. Track General: cualquier proyecto.
+- Premios: $2.100 al primero y $1.550 al segundo (track General).
+- Las bases **no dicen nada** sobre proyectos previos. Hay que confirmarlo en su Discord antes de contar con ello.
+- Encaja con la app web actual tras la Fase 1. Esfuerzo bajo: repo, vídeo y descripción.
 
-Alternativa descartada: *Vultr Agent Rush* (lablab.ai) — cierra el 8 nov y exige desplegar en Vultr.
+### Descartados
+- *AI Agents for Founders (HETIC)*: solo estudiantes, equipos de 2 a 4 y únicamente proyectos nuevos.
+- *Kiroween 2026*: "New Projects Only".
+- *Vultr Agent Rush* (lablab.ai): cierra el 8 nov y obliga a desplegar en Vultr.
 
 ## 3. Hecho en esta revisión (`revival/cleanup`)
 
@@ -68,7 +77,8 @@ Alternativa descartada: *Vultr Agent Rush* (lablab.ai) — cierra el 8 nov y exi
 ## 4. Plan (≈6 semanas hasta el 18 dic)
 
 ### Fase 0 — Decisiones (esta semana)
-- [ ] Confirmar elegibilidad (estudiante + equipo) y registrarse.
+- [ ] Registrarse en Codegeist y pedir la Atlassian Cloud Developer License (gratis).
+- [ ] Preguntar en el Discord de Arbiter si admiten proyectos previos.
 - [ ] Cerrar las PRs #32/#33/#34 de Jules (duplicadas, sustituidas por esta rama).
 - [ ] Mergear `revival/cleanup`.
 
@@ -80,6 +90,12 @@ Alternativa descartada: *Vultr Agent Rush* (lablab.ai) — cierra el 8 nov y exi
 - [ ] Unificar las llamadas Gemini: VC y Pivot usan LangChain, el resto el SDK nativo → todo SDK nativo.
   Igual con LangGraph: ya no hay grafo, quitar la dependencia si no se reintroduce.
 - [ ] Arreglar `tests/test_main.py` (parchea `sys.modules` globalmente y rompe la ejecución conjunta).
+
+### Fase 1b — Port a Forge / Rovo para Codegeist (semana 2–5)
+- [ ] App Forge con `rovo:agent` para Market Research, VC y CFO, reutilizando los prompts actuales.
+- [ ] `rovo:action`s: crear una página de Confluence por informe y crear épicas e historias en Jira a partir del MVP.
+- [ ] Checkpoint humano: el usuario comenta o rebate supuestos en la página y el siguiente agente lo lee.
+- [ ] Enlace de instalación para el jurado y vídeo de 3 min.
 
 ### Fase 2 — Lo que puntúa (semana 2–4)
 - [ ] **Human checkpoints de verdad**: tras Market Research el founder marca cada supuesto clave
