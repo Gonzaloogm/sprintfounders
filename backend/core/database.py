@@ -1,13 +1,18 @@
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
 from core.config import settings
 from supabase import create_client, Client
+from typing import Optional
 import asyncio
 import logging
 
 logger = logging.getLogger("uvicorn.error")
 
-# Master Supabase Client
-supabase: Client = create_client(settings.SUPABASE_URL, settings.SUPABASE_SERVICE_KEY)
+# Master Supabase Client (optional: local runs fall back to SQLite only)
+supabase: Optional[Client] = (
+    create_client(settings.SUPABASE_URL, settings.SUPABASE_SERVICE_KEY)
+    if settings.SUPABASE_URL and settings.SUPABASE_SERVICE_KEY
+    else None
+)
 
 # DB Execute Utility
 async def db_execute(func):

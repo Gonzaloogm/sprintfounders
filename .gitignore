@@ -7,3 +7,12 @@ __pycache__/
 
 # Environment files
 .env
+
+# Local databases, logs and OS files
+*.db
+*.log
+.DS_Store
+venv/
+.venv/
+node_modules/
+.next/
