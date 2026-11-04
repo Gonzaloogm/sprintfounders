@@ -36,16 +36,29 @@ Las cosas que necesitan tu cuenta o tus credenciales, en orden. Claude se encarg
 > sigue adelante, el MVP se convierte en épicas de Jira.
 
 Encaja con el tema del hackathon ("build with context") y con la categoría **Apps for Business Teams**.
-Bonus a los que se puede optar: **Rovo agents** ($1.500) y, si se puede acceder, **Teamwork Graph** ($1.500).
+Bonus (una entrega solo puede ganar **uno**, pero puede optar a varios, $1.500 cada uno, 6 ganadores):
+**Best Agents** (ya cumplimos), **Teamwork Graph** (objetivo principal: encaja con "contexto" y habrá
+menos competencia) y **MCP** (`rovo:mcp`, si sobra tiempo: reutiliza las acciones que ya existen).
+
+### Criterios oficiales (5, con el mismo peso)
+1. **Technological Implementation** (desempata primero). 2. **Design**: producto completo y coherente,
+no una prueba de concepto. 3. **Potential Impact**: problema real, público concreto, demostrado.
+4. **Innovation/Idea**. 5. **Presentation**: los jueces **solo tienen que ver 3 minutos** del vídeo.
+
+### Idea central revisada (4 nov): "el comité que recuerda"
+El valor no es "una IA que analiza tu idea" (hay cientos), sino **cerrar el ciclo de la decisión**:
+historial de la empresa → veredicto → épica → **criterios de parada que se vigilan solos**.
 
 ### Flujo de la demo
 1. Página de propuesta en Confluence, creada desde una plantilla de SprintFounders.
-2. **Market Research Agent**: ICP, tamaño de mercado y competidores. Escribe una página hija.
-3. **Déjà-vu check**: busca en Confluence y Jira (CQL/JQL) iniciativas o decisiones similares y las cita con enlace.
-4. **Checkpoint humano**: tabla de supuestos clave en la que el equipo marca ✅/❌ y añade un motivo.
-5. **VC Devil's Advocate**: lee las objeciones del equipo y emite un veredicto: *go*, *pivot* o *kill*.
-6. **CFO Agent**: unit economics básicos y punto de equilibrio.
-7. **Si es *go***: crea una épica con historias en Jira a partir del alcance del MVP.
+2. **Precedent & Market Scan** (el actual Market Research, con el foco en lo que la empresa ya intentó).
+3. **Déjà-vu check**: Confluence, Jira (CQL/JQL) y, si es accesible, **Teamwork Graph**.
+4. **Checkpoint humano**: el equipo rebate con comentarios de Confluence.
+5. **Devil's Advocate**: dictamina cada objeción y da GO / PIVOT / STOP. La economía (antes "CFO Agent")
+   es un eje del comité con su propia sección, no un agente aparte.
+6. **Panel del comité** en la propuesta: veredicto, puntuación por ejes, objeciones y fases.
+7. **Si es GO o PIVOT**: épica con historias **y las fases de 30/60/90 días como incidencias con fecha**.
+8. **Vigilancia**: un *scheduled trigger* revisa las fases vencidas y avisa en la propuesta.
 
 ## 2. Arquitectura de coste mínimo
 
@@ -83,45 +96,46 @@ _El plan Standard incluye Rovo, así que lo más probable es que sí. Falta conf
 - **Lógica de exportación a Markdown**: sirve de referencia para el formato de las páginas de Confluence.
 - **El resto** (frontend Next.js, FastAPI, SQLite/Supabase, Builder/E2B) queda en el repo como `legacy/` hasta la entrega y después se borra.
 
-## 4. Calendario (7 semanas)
+## 4. Plan por niveles (revisado 4 nov)
 
-### Semana 1 · 4–10 nov — Arranque y decisión
-- [x] Instalar Node 22 o 24 LTS con nvm (ahora tienes **Node 26**, que Forge no soporta).
-- [x] Instalar el CLI con `npm install -g @forge/cli` y ejecutar `forge login` (token de API de Atlassian, gratis).
-- [x] Sitio con Rovo → **puerta superada** con el sitio de demo de Forge (el de Gmail no admite Rovo).
-- [x] Desplegar el agente Rovo (directamente el de Market Research) (o de macro de Confluence, si no hay Rovo).
-- [x] Mover el código antiguo a `legacy/` y crear `forge/`.
+Objetivo: un 9/10 en cada criterio oficial. Cada nivel se puede entregar aunque el siguiente no llegue.
+Días = días de trabajo aproximados. Hay ~46 días de calendario hasta el 20 dic.
 
-### Semana 2 · 11–17 nov — Primer agente de principio a fin
-- [ ] Plantilla de propuesta en Confluence (pendiente).
-- [x] Market Research Agent: leer la página y generar el informe. La acción crea la página hija.
-- [ ] Medir el consumo por ejecución (GB-s y llamadas al LLM).
+### Nivel A · imprescindible (~17 días) → nota estimada 82–85
+- [x] **Botón "Load sample company"** (4 nov, probado: 6 páginas + 2 objeciones en Confluence, 9 elementos cerrados en Jira): crea en el sitio del juez un espacio con historia ficticia y añade épicas pasadas a un proyecto de Jira que elige el usuario (piloto cancelado, retro, decisiones). Sin esto, el déjà-vu no funciona en el sitio del juez.
+- [ ] Plantilla de propuesta en Confluence.
+- [ ] Veredicto estructurado (puntuación por ejes, objeciones, fases) guardado en propiedades de contenido.
+- [ ] **Panel del comité** en la propuesta + insignia en la cabecera ("PIVOT · 52"), con botón que abre el chat del agente (`rovo.open`).
+- [ ] Sección **Economics** dentro del Devil's Advocate (sustituye al CFO Agent).
+- [ ] Fases de 30/60/90 días como incidencias de Jira con fecha, hijas de la épica.
+- [ ] **Vigilancia**: *scheduled trigger* diario que detecta fases vencidas y avisa en la propuesta.
+- [ ] Eventos: comentario nuevo → "hay objeciones nuevas"; fase cerrada en Jira → el panel se actualiza.
+- [ ] Errores claros para el usuario, sin trazas internas.
+- [ ] **Antes del 3 dic: grabar una demo completa "de seguro"**.
 
-### Semana 3 · 18–24 nov — El contexto (lo que nos diferencia)
-- [x] Déjà-vu check: búsqueda CQL/JQL de iniciativas similares, con enlaces citados en el informe.
-- [ ] Investigar si se puede acceder a la **Teamwork Graph API** desde Forge. Si sí, usarla para el bonus.
-- [x] VC Devil's Advocate Agent: responde a cada objeción del equipo (comentarios en línea y al pie), veredicto GO/PIVOT/STOP y criterios de parada (4 nov).
+### Nivel B · el salto (~10 días) → 88–91
+- [ ] **Teamwork Graph API** en el déjà-vu (Preview; puede requerir *allowlist* → probar el `echo` lo primero). Bonus principal.
+- [ ] Panel en la **épica de Jira**: por qué existe, veredicto, condiciones y estado de las fases.
+- [ ] **Página de cartera** (global page): todas las iniciativas en semáforo.
+- [ ] Ampliar el caso de uso a **cualquier petición de presupuesto** (campaña, herramienta, contratación, proveedor).
+- [ ] Nombre nuevo (propuesta: **Precedent**) en manifest, agentes, README y vídeo.
+- [ ] CI gratis con GitHub Actions (tests + `forge lint`).
 
-### Semana 4 · 25 nov–1 dic — Checkpoint humano y números
-- [x] Checkpoint humano: en lugar de una tabla, el equipo rebate con **comentarios de Confluence** (nativo, sin UI propia) y el Devil's Advocate dictamina cada uno.
-- [ ] CFO Agent.
-- [x] Acción "crear épica e historias en Jira": borrador → aprobación → épica + historias hijas con enlace a la propuesta (4 nov, probado: CSCLIN-1..7).
+### Nivel C · si todo va bien (~6 días) → 92–95
+- [ ] **Registro de supuestos**: cada supuesto con estado, confirmado o tumbado por las fases.
+- [ ] `rovo:skill` reutilizable ("check precedents") que otros agentes puedan usar.
+- [ ] `rovo:mcp` + `skill.md` (bonus MCP).
 
-### Semana 5 · 2–8 dic — Producto completo
-- [ ] **Antes del 3 dic: grabar una demo completa "de seguro"** (pantalla sin voz) por si el sitio pierde Rovo (§5).
-- [ ] Panel de resumen: veredicto, puntuaciones y supuestos rebatidos.
-- [ ] Datos de demo sintéticos: un espacio de Confluence y un proyecto de Jira con "historia" de la empresa ficticia.
-- [ ] Manejo de errores visible para el usuario (sin trazas internas en pantalla).
+### Descartado
+- ~~CFO Agent~~ (tercer muro de texto) · ~~agentes asignables~~ (solo existen para agentes remotos A2A en EAP, fuera de Forge) · ~~conector de Teamwork Graph~~ (es para datos de fuera de Atlassian) · ~~Marketplace~~ (ver §5) · acceso a la web y servicios externos.
 
-### Semana 6 · 9–15 dic — Endurecer
-- [ ] Probar el **enlace de instalación** en un sitio limpio.
-- [ ] Revisar consumo y permisos (*scopes* mínimos en el manifest).
-- [ ] README en inglés, con capturas y un diagrama.
-
-### Semana 7 · 16–22 dic — Entrega
-- [ ] Vídeo de menos de 5 min: problema → demo completa → contexto → checkpoint → épicas en Jira.
-- [ ] Texto en Devpost: categoría, bonus y explicación del requisito técnico (manifest y módulos Forge).
-- [ ] **Enviar el 20 dic.** Los días 21 y 22 quedan de margen.
+### Entrega (16–20 dic)
+- [ ] Probar el **enlace de instalación** en un sitio limpio, siguiendo solo las instrucciones del README.
+- [ ] Revisar consumo y *scopes* mínimos.
+- [ ] README en inglés con capturas, diagrama e instrucciones para jueces.
+- [ ] Vídeo de 2:50 con voz IA (licencia que permita uso público) y subtítulos: gancho (15 s) → el agente encuentra el fracaso anterior → objeción y veredicto → panel → épica y fases → "30 días después": aviso automático.
+- [ ] Texto en Devpost: problema con datos **públicos citados** (nada de entrevistas inventadas), personas de ejemplo marcadas como ilustrativas, categoría, bonus y requisito técnico.
+- [ ] **Enviar el 20 dic.**
 
 ## 5. Riesgos
 
@@ -135,6 +149,8 @@ _El plan Standard incluye Rovo, así que lo más probable es que sí. Falta conf
 | Pasarse de la cuota gratuita de Forge | Revisar el consumo cada semana en la consola de desarrollador |
 | Sitio de demo caduca el 2 feb 2027 o se borra | Cubre la entrega (22 dic). Los jueces instalan en sus sitios. Si se pierde, `forge site provision` pide otro |
 | Aviso de Billing en gongarmart: "método de pago antes del 4 dic o se desactiva" | Un empleado de Atlassian respondió en un [caso análogo](https://community.developer.atlassian.com/t/forge-app-hosting-shows-payment-details-needed-before-nov-1-with-a-0-estimate-will-free-tier-apps-be-deactivated/103557) que con factura de 0 $ no hay desactivación, y que si te pasas hay periodo de gracia. Riesgo bajo. Seguro: demo grabada antes del 3 dic. Si aun así se desactiva, se vuelve a añadir el producto en plan Free, o se crea otro sitio para terminar |
+| Marketplace: una app publicada ya no se puede repartir por enlace de instalación (los jueces lo necesitan), el listado multi-app está "coming soon" y el consumo de usuarios reales lo pagaría el desarrollador | No se publica. Solo se reconsideraría con una copia aparte de la app |
+| Teamwork Graph API en Preview, con posible *allowlist* | Probar `echo` en el nivel B; si falla, pedir *allowlist* a soporte y seguir con CQL/JQL |
 | Agotar los ~300 créditos Rovo del mes | Medir el gasto por ejecución en la semana 2, limitar las pruebas completas, cachear informes. Sin tarjeta, no se puede cobrar el exceso |
 
 ## 6. Estado del repositorio (hecho el 4 nov)
