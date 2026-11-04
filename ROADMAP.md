@@ -1,117 +1,116 @@
-# SprintFounders — Hoja de ruta de recuperación
+# SprintFounders → Codegeist 2026 — Hoja de ruta
 
-_Revisión: 4 nov 2026. Rama de trabajo: `revival/cleanup`._
+_Actualizado: 4 nov 2026. Entrega: **22 dic 2026, 12:00 PT (21:00 hora peninsular)**. Objetivo interno: enviar el **20 dic**._
 
-## 1. Diagnóstico
+## 0. Reglas del proyecto
 
-**Qué es hoy:** una plataforma Next.js 16 + FastAPI con una cadena de agentes sobre Gemini 2.5 Flash
-(Market Research → Architect → UI/UX → CFO → VC/Pivot → Builder con sandbox E2B → Debugger), con
-fases bloqueadas ("phase gating"), versiones de la idea y exportación a Markdown (`ai-context.md`).
+1. **Presupuesto ≈ 0 €.** Lo primero es usar lo que da gratis Atlassian (sitio de desarrollador, Rovo y la cuota gratuita de Forge). Si no basta, se recurre al plan gratuito de Gemini. Solo se paga si no queda otra, y el gasto tiene que ser mínimo y con un límite fijado de antemano.
+2. **Cada llamada a un LLM tiene que justificarse.** Una llamada por agente y ejecución, sin bucles de reintento ciegos. Los resultados se guardan en caché para no repetir trabajo.
+3. **Datos de demo sintéticos.** Nada real ni personal, porque los planes gratuitos pueden usar los datos que reciben.
 
-**Qué tiene valor real**
-- Los *prompts* de los agentes son lo mejor del proyecto: críticos, estructurados, con salida tipada
-  (Pydantic) y validación (`core/validator.py`). El de Market Research ("VANCE") es muy bueno.
-- El flujo por fases con validación del usuario entre etapas: es exactamente un **human checkpoint**.
-- El VC "abogado del diablo" + Pivot: diferenciador frente a los típicos validadores de ideas complacientes.
-- Exportar un `ai-context.md` para que otro agente de código construya el MVP.
+## 1. El producto
 
-**Qué no lo tiene (o es demasiado caro de mantener)**
-- *Builder + Debugger + E2B*: ~1.400 líneas frágiles que compiten con Lovable, Bolt, v0… y además
-  dependen de un sandbox de pago. No es tu ventaja.
-- Mucho código muerto (ya eliminado, ver §3).
-- El posicionamiento del README ("somos un equipo humano") no coincide con el producto (agentes de IA).
+**Antes:** una web (Next.js + FastAPI) que valida ideas de founders.
+**Ahora:** una app **Forge** que mete un *comité de agentes escépticos* dentro de Confluence y Jira.
 
-**Veredicto:** merece la pena recuperarlo, **recortado**. El producto bueno es
-"un comité de agentes escépticos que estresa tu idea antes de que gastes un euro", no "te construimos la startup".
+> Un equipo escribe una propuesta de nueva iniciativa en Confluence. Antes de que se apruebe
+> presupuesto, SprintFounders la pone a prueba: mercado, abogado del diablo, números. Además la
+> **contrasta con lo que la empresa ya sabe**: iniciativas parecidas que se probaron, decisiones
+> anteriores y proyectos de Jira cancelados. El equipo rebate los supuestos, y si la propuesta
+> sigue adelante, el MVP se convierte en épicas de Jira.
 
-## 2. Hackathons objetivo
+Encaja con el tema del hackathon ("build with context") y con la categoría **Apps for Business Teams**.
+Bonus a los que se puede optar: **Rovo agents** ($1.500) y, si se puede acceder, **Teamwork Graph** ($1.500).
 
-Requisitos: poder ir **solo** y que se admitan **proyectos ya existentes**.
+### Flujo de la demo
+1. Página de propuesta en Confluence, creada desde una plantilla de SprintFounders.
+2. **Market Research Agent**: ICP, tamaño de mercado y competidores. Escribe una página hija.
+3. **Déjà-vu check**: busca en Confluence y Jira (CQL/JQL) iniciativas o decisiones similares y las cita con enlace.
+4. **Checkpoint humano**: tabla de supuestos clave en la que el equipo marca ✅/❌ y añade un motivo.
+5. **VC Devil's Advocate**: lee las objeciones del equipo y emite un veredicto: *go*, *pivot* o *kill*.
+6. **CFO Agent**: unit economics básicos y punto de equilibrio.
+7. **Si es *go***: crea una épica con historias en Jira a partir del alcance del MVP.
 
-### ⭐ Principal: Codegeist 2026 — Atlassian (Devpost)
-<https://codegeist2026.devpost.com/>
+## 2. Arquitectura de coste mínimo
 
-| | |
+| Pieza | Opción elegida | Coste |
+|---|---|---|
+| Sitio de pruebas | Sitio de desarrollador de Atlassian (Jira y Confluence gratis para desarrollo) | 0 € |
+| Razonamiento de los agentes | **Rovo agents** (`rovo:agent`): el LLM lo pone Atlassian y los créditos se cobran al sitio del cliente, no al desarrollador | 0 € si el sitio de desarrollo tiene Rovo (**hay que verificarlo**) |
+| Plan B para el LLM | Gemini Flash, **plan gratuito**, llamado desde una función Forge con *egress* declarado | 0 € dentro de los límites del plan gratuito |
+| ~~Forge LLMs~~ | **Descartado**: no tiene cuota gratuita y cada token se cobra al desarrollador | — |
+| ~~Forge Containers~~ | **Descartado**: no tiene cuota gratuita | — |
+| Lógica (acciones) | Forge Functions: 200.000 GB-s/mes gratis | 0 € |
+| Estado | **Propiedades de contenido de Confluence y Jira** (los datos viven en el propio sitio). KVS solo si hace falta (0,1 GB/mes gratis). Nada de SQL | 0 € |
+| Logs | Lo mínimo (1 GB/mes gratis) | 0 € |
+| Vídeo | OBS + DaVinci Resolve (gratis) | 0 € |
+
+Fuentes: [precios de Forge](https://developer.atlassian.com/platform/forge/forge-platform-pricing/),
+[tutorial de agente Rovo](https://developer.atlassian.com/platform/forge/build-a-hello-world-rovo-agent/).
+Ojo: el uso en desarrollo **cuenta** para la cuota gratuita (excepto en *sandboxes*), así que hay que
+vigilar el consumo en la consola de desarrollador.
+
+### Puerta de decisión (semana 1): ¿hay Rovo en el sitio de desarrollo?
+- **Sí** → los agentes son `rovo:agent`, con prompts reducidos a partir de los actuales, y las acciones (`action`) son funciones Forge que leen y escriben en Confluence y Jira.
+- **No** → la interfaz pasa a ser una macro o panel de Confluence (UI Kit). Las funciones Forge llaman a Gemini en su plan gratuito y se pierde el bonus de Rovo. Si los jueces tienen Rovo, se puede añadir un `rovo:agent` "fino" sin haberlo probado en local, pero es arriesgado.
+
+## 3. Qué se aprovecha del código actual
+
+- **Prompts** (`backend/services/*.py`): se extraen a `forge/src/prompts/` y se reducen. Son lo más valioso.
+- **Esquemas de salida** (`backend/schemas/agent_results.py`): se convierten en tipos TypeScript y validación.
+- **Lógica de exportación a Markdown**: sirve de referencia para el formato de las páginas de Confluence.
+- **El resto** (frontend Next.js, FastAPI, SQLite/Supabase, Builder/E2B) queda en el repo como `legacy/` hasta la entrega y después se borra.
+
+## 4. Calendario (7 semanas)
+
+### Semana 1 · 4–10 nov — Arranque y decisión
+- [ ] Instalar Node 22 o 24 LTS con nvm (ahora tienes **Node 26**, que Forge no soporta).
+- [ ] Instalar el CLI con `npm install -g @forge/cli` y ejecutar `forge login` (token de API de Atlassian, gratis).
+- [ ] Crear el sitio de desarrollador e **intentar activar Rovo**. → **Puerta de decisión.**
+- [ ] Desplegar el "hello world" de agente Rovo (o de macro de Confluence, si no hay Rovo).
+- [ ] Mover el código antiguo a `legacy/` y crear `forge/`.
+
+### Semana 2 · 11–17 nov — Primer agente de principio a fin
+- [ ] Plantilla de propuesta en Confluence.
+- [ ] Market Research Agent: leer la página y generar el informe. La acción crea la página hija.
+- [ ] Medir el consumo por ejecución (GB-s y llamadas al LLM).
+
+### Semana 3 · 18–24 nov — El contexto (lo que nos diferencia)
+- [ ] Déjà-vu check: búsqueda CQL/JQL de iniciativas similares, con enlaces citados en el informe.
+- [ ] Investigar si se puede acceder a la **Teamwork Graph API** desde Forge. Si sí, usarla para el bonus.
+- [ ] VC Devil's Advocate Agent.
+
+### Semana 4 · 25 nov–1 dic — Checkpoint humano y números
+- [ ] Tabla de supuestos ✅/❌ con motivo, guardada en propiedades de contenido; los agentes siguientes la leen.
+- [ ] CFO Agent.
+- [ ] Acción "crear épica e historias en Jira".
+
+### Semana 5 · 2–8 dic — Producto completo
+- [ ] Panel de resumen: veredicto, puntuaciones y supuestos rebatidos.
+- [ ] Datos de demo sintéticos: un espacio de Confluence y un proyecto de Jira con "historia" de la empresa ficticia.
+- [ ] Manejo de errores visible para el usuario (sin trazas internas en pantalla).
+
+### Semana 6 · 9–15 dic — Endurecer
+- [ ] Probar el **enlace de instalación** en un sitio limpio.
+- [ ] Revisar consumo y permisos (*scopes* mínimos en el manifest).
+- [ ] README en inglés, con capturas y un diagrama.
+
+### Semana 7 · 16–22 dic — Entrega
+- [ ] Vídeo de menos de 5 min: problema → demo completa → contexto → checkpoint → épicas en Jira.
+- [ ] Texto en Devpost: categoría, bonus y explicación del requisito técnico (manifest y módulos Forge).
+- [ ] **Enviar el 20 dic.** Los días 21 y 22 quedan de margen.
+
+## 5. Riesgos
+
+| Riesgo | Mitigación |
 |---|---|
-| Envíos | 27 oct → **22 dic 2026, 12:00 PT** (21:00 hora peninsular) |
-| Quién | Individuos mayores de edad, equipos u organizaciones. **Solo permitido** |
-| Premios | $120.000 en total |
-| Proyectos previos | **Permitidos** si se *reconstruyen en Forge* tras el 27 oct, con manifest y ≥1 módulo Forge |
-| Categoría | **Best Agents – Rovo** (agentes `rovo:agent` / skills / actions) |
+| El sitio de desarrollo no tiene Rovo | Plan B con Gemini gratis y UI Kit (§2) |
+| Límites del plan gratuito de Gemini durante la demo | Caché de resultados y ejecuciones grabadas para el vídeo |
+| Teamwork Graph no accesible | Es un bonus: se sustituye por CQL/JQL, que sí está disponible |
+| Curva de aprendizaje de Forge | Semana 1 dedicada a ello, partiendo de las plantillas oficiales del CLI |
+| Pasarse de la cuota gratuita de Forge | Revisar el consumo cada semana en la consola de desarrollador |
 
-Cómo encaja: SprintFounders pasa a ser un conjunto de **agentes Rovo dentro de Confluence/Jira**.
-Un PM o founder escribe una idea en una página de Confluence, y los agentes (Market Research, VC
-abogado del diablo, CFO) la someten a prueba y escriben sus informes como páginas. El alcance del MVP
-se convierte en épicas e historias de Jira. Lo que más vale del proyecto, los prompts, se traslada
-casi directamente. Hay que tirar el frontend Next.js y reescribir en TypeScript sobre Forge: es un
-cambio grande, pero aceptable con 7 semanas.
+## 6. Estado del repositorio (hecho el 4 nov)
 
-### Secundario: Arbiter Hacks V1 (Devpost)
-<https://arbiter-hacks-v1.devpost.com/>
-
-- Envíos hasta el **21 dic 2026**. Equipos de 1 a 4, **solo permitido**. Track General: cualquier proyecto.
-- Premios: $2.100 al primero y $1.550 al segundo (track General).
-- Las bases **no dicen nada** sobre proyectos previos. Hay que confirmarlo en su Discord antes de contar con ello.
-- Encaja con la app web actual tras la Fase 1. Esfuerzo bajo: repo, vídeo y descripción.
-
-### Descartados
-- *AI Agents for Founders (HETIC)*: solo estudiantes, equipos de 2 a 4 y únicamente proyectos nuevos.
-- *Kiroween 2026*: "New Projects Only".
-- *Vultr Agent Rush* (lablab.ai): cierra el 8 nov y obliga a desplegar en Vultr.
-
-## 3. Hecho en esta revisión (`revival/cleanup`)
-
-- Eliminados ~20 scripts sueltos (`fix_*.py`, `recover_functions.py`, `context_fn.txt`, `test*.js`…),
-  `package.json`/`requirements.txt` raíz obsoletos (Next 14), y `.db`/logs versionados.
-- Eliminado código muerto del backend: `api/v1/` (≈2.000 líneas, no se montaba en `main.py`),
-  `sandbox_sim/`, `orchestrator.py`, `guardrail.py`, `sandbox_adaptor.py`, `core/security.py` (sin uso y roto).
-- **El backend no arrancaba** sin Supabase configurado → el cliente Supabase ahora es opcional (SQLite en local).
-- `requirements.txt`: añadidas dependencias que se usaban sin declarar (`PyJWT`, `tenacity`,
-  `langchain-google-genai`), quitadas las que ya no se usan; arreglado un salto de línea que lo rompía.
-- **Reintentos LLM**: `llm_retry` existía pero no se usaba en ningún sitio y capturaba excepciones del SDK
-  equivocado. Ahora `generate_content_with_retry` envuelve todas las llamadas a Gemini y reintenta
-  solo 5xx/429/red (no claves inválidas ni 400). Sustituye a las PRs #32, #33 y #34 de Jules.
-- `Dockerfile` apuntaba a rutas inexistentes; corregido.
-- Tests: 26/26 pasan ejecutando cada fichero por separado.
-
-## 4. Plan (≈6 semanas hasta el 18 dic)
-
-### Fase 0 — Decisiones (esta semana)
-- [ ] Registrarse en Codegeist y pedir la Atlassian Cloud Developer License (gratis).
-- [ ] Preguntar en el Discord de Arbiter si admiten proyectos previos.
-- [ ] Cerrar las PRs #32/#33/#34 de Jules (duplicadas, sustituidas por esta rama).
-- [ ] Mergear `revival/cleanup`.
-
-### Fase 1 — Recorte del producto (semana 1–2)
-- [ ] Quitar Builder, Debugger, E2B (`E2BTerminal`, `MVPBuilderView`, `FileTree`, endpoints `/build*`, `/fix`).
-  Sustituir por "Exportar `ai-context.md` para Claude Code / Cursor / Lovable".
-- [ ] Decidir si se mantienen Architect y UI/UX o se fusionan en un único "Blueprint" ligero.
-- [ ] Partir `frontend/app/workspace/[id]/page.tsx` (2.000 líneas) y `SprintBoard.tsx`.
-- [ ] Unificar las llamadas Gemini: VC y Pivot usan LangChain, el resto el SDK nativo → todo SDK nativo.
-  Igual con LangGraph: ya no hay grafo, quitar la dependencia si no se reintroduce.
-- [ ] Arreglar `tests/test_main.py` (parchea `sys.modules` globalmente y rompe la ejecución conjunta).
-
-### Fase 1b — Port a Forge / Rovo para Codegeist (semana 2–5)
-- [ ] App Forge con `rovo:agent` para Market Research, VC y CFO, reutilizando los prompts actuales.
-- [ ] `rovo:action`s: crear una página de Confluence por informe y crear épicas e historias en Jira a partir del MVP.
-- [ ] Checkpoint humano: el usuario comenta o rebate supuestos en la página y el siguiente agente lo lee.
-- [ ] Enlace de instalación para el jurado y vídeo de 3 min.
-
-### Fase 2 — Lo que puntúa (semana 2–4)
-- [ ] **Human checkpoints de verdad**: tras Market Research el founder marca cada supuesto clave
-  (ICP, tamaño de mercado, competidores) como ✅ de acuerdo / ❌ en desacuerdo + motivo; los agentes
-  siguientes reciben esas objeciones. Igual tras el veredicto del VC.
-- [ ] **Fuentes verificables**: activar *grounding* con Google Search en Market Research y mostrar
-  enlaces por afirmación (comprobar límites del free tier).
-- [ ] **Medidor de frugalidad**: registrar llamadas/tokens por ejecución y mostrarlo en la UI.
-- [ ] **Modo demo sin login** (o usuario de prueba) para que el jurado lo pruebe gratis.
-
-### Fase 3 — Entrega (semana 5–6)
-- [ ] Desplegar (frontend en Vercel, backend en Render/Fly free tier, Supabase free).
-- [ ] README nuevo en inglés + diagrama de arquitectura.
-- [ ] AI Disclosure, Time-Saved Report, Human Judgment, Responsible AI.
-- [ ] Vídeo ≤3 min con una ejecución completa incluyendo el checkpoint.
-
-## 5. Después del hackathon
-Si el feedback es bueno: probar con 10–20 founders reales (incubadoras de tu universidad), y medir si
-vuelven a usarlo. Si no, el código limpio y los prompts quedan como pieza de portfolio sólida.
+Limpieza en la PR #35: código muerto eliminado, backend arrancando, reintentos de LLM correctos y
+tests en verde. Ese código pasa a `legacy/` en la semana 1.
