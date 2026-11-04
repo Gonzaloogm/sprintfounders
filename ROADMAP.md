@@ -100,10 +100,10 @@ _El plan Standard incluye Rovo, así que lo más probable es que sí. Falta conf
 ### Semana 3 · 18–24 nov — El contexto (lo que nos diferencia)
 - [x] Déjà-vu check: búsqueda CQL/JQL de iniciativas similares, con enlaces citados en el informe.
 - [ ] Investigar si se puede acceder a la **Teamwork Graph API** desde Forge. Si sí, usarla para el bonus.
-- [ ] VC Devil's Advocate Agent.
+- [x] VC Devil's Advocate Agent: responde a cada objeción del equipo (comentarios en línea y al pie), veredicto GO/PIVOT/STOP y criterios de parada (4 nov).
 
 ### Semana 4 · 25 nov–1 dic — Checkpoint humano y números
-- [ ] Tabla de supuestos ✅/❌ con motivo, guardada en propiedades de contenido; los agentes siguientes la leen.
+- [x] Checkpoint humano: en lugar de una tabla, el equipo rebate con **comentarios de Confluence** (nativo, sin UI propia) y el Devil's Advocate dictamina cada uno.
 - [ ] CFO Agent.
 - [ ] Acción "crear épica e historias en Jira".
 
@@ -130,6 +130,7 @@ _El plan Standard incluye Rovo, así que lo más probable es que sí. Falta conf
 | El sitio de desarrollo no tiene Rovo | Plan B con Gemini gratis y UI Kit (§2) |
 | Límites del plan gratuito de Gemini durante la demo | Caché de resultados y ejecuciones grabadas para el vídeo |
 | Teamwork Graph no accesible | Es un bonus: se sustituye por CQL/JQL, que sí está disponible |
+| Filtro de contenido de Atlassian sobre los prompts de agentes ("Agent not allowed") | Pasar `forge lint` tras cada cambio de prompt. Si bloquea, búsqueda binaria por líneas y reformular el bloque |
 | Curva de aprendizaje de Forge | Semana 1 dedicada a ello, partiendo de las plantillas oficiales del CLI |
 | Pasarse de la cuota gratuita de Forge | Revisar el consumo cada semana en la consola de desarrollador |
 | Sitio de demo caduca el 2 feb 2027 o se borra | Cubre la entrega (22 dic). Los jueces instalan en sus sitios. Si se pierde, `forge site provision` pide otro |
