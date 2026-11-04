@@ -7,16 +7,15 @@ _Actualizado: 4 nov 2026. Entrega: **22 dic 2026, 12:00 PT (21:00 hora peninsula
 Las cosas que necesitan tu cuenta o tus credenciales, en orden. Claude se encarga del resto.
 
 - [x] Registrarte en Codegeist (Devpost).
-- [x] Crear el sitio de desarrollador: `gongarmart.atlassian.net` (Developer Bundle, plan Standard).
-- [ ] **Comprobar que Rovo responde**: en Confluence, botón de Rovo/Chat en la barra superior, escribe "hola".
-- [ ] **Datos de prueba**: espacio `SprintFounders Demo` con las dos páginas de ejemplo (una propuesta y un "retro" de una iniciativa cancelada).
-- [ ] **Token de API**: <https://id.atlassian.com/manage/api-tokens>. No lo compartas.
-- [ ] **`forge login`** en tu terminal:
-  `cd ~/SprintFoundersBase/sprintfounders/forge && source ~/.nvm/nvm.sh && nvm use && forge login`
-- [ ] Avisar a Claude → `forge register`, `deploy`, `install` y primera prueba.
+- [x] Crear el sitio de desarrollador `gongarmart.atlassian.net`. **No sirve para Rovo**: Atlassian no activa Rovo en organizaciones registradas con Gmail.
+- [x] Crear el **sitio de demo de Forge** `one-atlas-ijbd.atlassian.net` (Enterprise + Rovo, caduca el **2 feb 2027**). La app está instalada en Confluence y Jira.
+- [ ] **Comprobar que Rovo responde** en el sitio de demo: botón de Rovo/Chat en la barra superior, escribe "hola".
+- [ ] **Datos de prueba** (en el sitio de demo): espacio `SprintFounders Demo` con las dos páginas de ejemplo (una propuesta y un "retro" de una iniciativa cancelada).
+- [x] Token de API y `forge login`.
+- [x] `forge register` (Developer Space "SprintFounders"), `deploy` e `install`.
+- [ ] Primera prueba del agente "SF Market Research" en la página de propuesta.
 - [ ] Tras la primera prueba: mirar en admin.atlassian.com cuántos créditos Rovo ha gastado.
-- [ ] **Antes del 3 dic**: comprobar que en Billing **no hay tarjeta** y que el uso de Rovo por encima del límite está desactivado.
-- [ ] **4–5 dic**: comprobar que el sitio sigue activo después del aviso de facturación (§5).
+- [ ] **Antes del 3 dic**: comprobar en el admin del sitio de demo que **no hay tarjeta** y que el uso extra de Rovo está desactivado.
 - [ ] Semana 7: grabar la voz del vídeo y enviar en Devpost (solo tú puedes).
 
 ## 0. Reglas del proyecto
@@ -133,7 +132,8 @@ _El plan Standard incluye Rovo, así que lo más probable es que sí. Falta conf
 | Teamwork Graph no accesible | Es un bonus: se sustituye por CQL/JQL, que sí está disponible |
 | Curva de aprendizaje de Forge | Semana 1 dedicada a ello, partiendo de las plantillas oficiales del CLI |
 | Pasarse de la cuota gratuita de Forge | Revisar el consumo cada semana en la consola de desarrollador |
-| Aviso de Billing: "método de pago antes del 4 dic o se desactiva" | Un empleado de Atlassian respondió en un [caso análogo](https://community.developer.atlassian.com/t/forge-app-hosting-shows-payment-details-needed-before-nov-1-with-a-0-estimate-will-free-tier-apps-be-deactivated/103557) que con factura de 0 $ no hay desactivación, y que si te pasas hay periodo de gracia. Riesgo bajo. Seguro: demo grabada antes del 3 dic. Si aun así se desactiva, se vuelve a añadir el producto en plan Free, o se crea otro sitio para terminar |
+| Sitio de demo caduca el 2 feb 2027 o se borra | Cubre la entrega (22 dic). Los jueces instalan en sus sitios. Si se pierde, `forge site provision` pide otro |
+| Aviso de Billing en gongarmart: "método de pago antes del 4 dic o se desactiva" | Un empleado de Atlassian respondió en un [caso análogo](https://community.developer.atlassian.com/t/forge-app-hosting-shows-payment-details-needed-before-nov-1-with-a-0-estimate-will-free-tier-apps-be-deactivated/103557) que con factura de 0 $ no hay desactivación, y que si te pasas hay periodo de gracia. Riesgo bajo. Seguro: demo grabada antes del 3 dic. Si aun así se desactiva, se vuelve a añadir el producto en plan Free, o se crea otro sitio para terminar |
 | Agotar los ~300 créditos Rovo del mes | Medir el gasto por ejecución en la semana 2, limitar las pruebas completas, cachear informes. Sin tarjeta, no se puede cobrar el exceso |
 
 ## 6. Estado del repositorio (hecho el 4 nov)
