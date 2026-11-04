@@ -104,11 +104,11 @@ Días = días de trabajo aproximados. Hay ~46 días de calendario hasta el 20 di
 ### Nivel A · imprescindible (~17 días) → nota estimada 82–85
 - [x] **Botón "Load sample company"** (4 nov, probado: 6 páginas + 2 objeciones en Confluence, 9 elementos cerrados en Jira): crea en el sitio del juez un espacio con historia ficticia y añade épicas pasadas a un proyecto de Jira que elige el usuario (piloto cancelado, retro, decisiones). Sin esto, el déjà-vu no funciona en el sitio del juez.
 - [ ] Plantilla de propuesta en Confluence.
-- [ ] Veredicto estructurado (puntuación por ejes, objeciones, fases) guardado en propiedades de contenido.
-- [ ] **Panel del comité** en la propuesta + insignia en la cabecera ("PIVOT · 52"), con botón que abre el chat del agente (`rovo.open`).
-- [ ] Sección **Economics** dentro del Devil's Advocate (sustituye al CFO Agent).
-- [ ] Fases de 30/60/90 días como incidencias de Jira con fecha, hijas de la épica.
-- [ ] **Vigilancia**: *scheduled trigger* diario que detecta fases vencidas y avisa en la propuesta.
+- [x] Veredicto estructurado (puntuación por ejes, objeciones, fases) guardado en propiedades de contenido (4 nov).
+- [x] **Panel del comité** en la propuesta + insignia en la cabecera (4 nov, insignia probada) ("PIVOT · 52"), con botón que abre el chat del agente (`rovo.open`).
+- [x] Sección **Economics** dentro del Devil's Advocate (sustituye al CFO Agent) (4 nov).
+- [x] Fases de 30/60/90 días como incidencias de Jira con fecha, hijas de la épica (4 nov, pendiente de probar).
+- [x] **Vigilancia** (4 nov, pendiente de probar): *scheduled trigger* diario que detecta fases vencidas y avisa en la propuesta.
 - [ ] Eventos: comentario nuevo → "hay objeciones nuevas"; fase cerrada en Jira → el panel se actualiza.
 - [ ] Errores claros para el usuario, sin trazas internas.
 - [ ] **Antes del 3 dic: grabar una demo completa "de seguro"**.
