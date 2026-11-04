@@ -9,6 +9,7 @@ import re
 import json
 import asyncio
 from google import genai
+from core.llm_utils import generate_content_with_retry
 from e2b_code_interpreter import Sandbox
 from typing import Dict, Any, Optional, List
 from core.database import supabase, db_execute
@@ -449,7 +450,7 @@ Generate maximum {phase_config['max_files']} files.
 """
     
     try:
-        response = await client.aio.models.generate_content(
+        response = await generate_content_with_retry(client,
             model="gemini-2.5-flash",
             contents=phase_prompt,
             config={
@@ -543,7 +544,7 @@ class BuilderAgent:
         )
 
         try:
-            response = await client.aio.models.generate_content(
+            response = await generate_content_with_retry(client,
                 model="gemini-2.5-flash",
                 contents=prompt,
                 config={
@@ -629,7 +630,7 @@ class BuilderAgent:
         )
 
         try:
-            response = await client.aio.models.generate_content(
+            response = await generate_content_with_retry(client,
                 model="gemini-2.5-flash",
                 contents=iteration_prompt,
                 config={
@@ -760,7 +761,7 @@ class BuilderAgent:
         )
 
         try:
-            response = await client.aio.models.generate_content(
+            response = await generate_content_with_retry(client,
                 model="gemini-2.5-flash",
                 contents=phased_prompt,
                 config={
@@ -842,7 +843,7 @@ class BuilderAgent:
         )
         
         try:
-            response = await client.aio.models.generate_content(
+            response = await generate_content_with_retry(client,
                 model="gemini-2.5-flash",
                 contents=f"CODE:\n{code}\n\n{prompt}",
                 config={"temperature": 0.5}
