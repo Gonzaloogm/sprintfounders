@@ -105,7 +105,7 @@ _El plan Standard incluye Rovo, así que lo más probable es que sí. Falta conf
 ### Semana 4 · 25 nov–1 dic — Checkpoint humano y números
 - [x] Checkpoint humano: en lugar de una tabla, el equipo rebate con **comentarios de Confluence** (nativo, sin UI propia) y el Devil's Advocate dictamina cada uno.
 - [ ] CFO Agent.
-- [ ] Acción "crear épica e historias en Jira".
+- [x] Acción "crear épica e historias en Jira": borrador → aprobación → épica + historias hijas con enlace a la propuesta (4 nov, probado: CSCLIN-1..7).
 
 ### Semana 5 · 2–8 dic — Producto completo
 - [ ] **Antes del 3 dic: grabar una demo completa "de seguro"** (pantalla sin voz) por si el sitio pierde Rovo (§5).
