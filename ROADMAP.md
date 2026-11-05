@@ -111,7 +111,7 @@ Días = días de trabajo aproximados. Hay ~46 días de calendario hasta el 20 di
 - [x] **Vigilancia** (4 nov, probado: CSCLIN-24..26): *scheduled trigger* diario que detecta fases vencidas y avisa en la propuesta.
 - [x] Eventos: comentario nuevo → "hay objeciones nuevas" (trigger); fase cerrada en Jira → el panel lo lee en directo (4 nov, pendiente de probar).
 - [x] Errores claros para el usuario, sin trazas internas (4 nov).
-- [ ] **Antes del 3 dic: grabar una demo completa "de seguro"**.
+- [x] Grabación: una sola, al final (16–20 dic), con la versión que se entrega en Devpost. Sin demo "de seguro" previa.
 
 ### Nivel B · el salto (~10 días) → 88–91
 - [ ] **Teamwork Graph API** en el déjà-vu (Preview; puede requerir *allowlist* → probar el `echo` lo primero). Bonus principal.
@@ -148,7 +148,7 @@ Días = días de trabajo aproximados. Hay ~46 días de calendario hasta el 20 di
 | Curva de aprendizaje de Forge | Semana 1 dedicada a ello, partiendo de las plantillas oficiales del CLI |
 | Pasarse de la cuota gratuita de Forge | Revisar el consumo cada semana en la consola de desarrollador |
 | Sitio de demo caduca el 2 feb 2027 o se borra | Cubre la entrega (22 dic). Los jueces instalan en sus sitios. Si se pierde, `forge site provision` pide otro |
-| Aviso de Billing en gongarmart: "método de pago antes del 4 dic o se desactiva" | Un empleado de Atlassian respondió en un [caso análogo](https://community.developer.atlassian.com/t/forge-app-hosting-shows-payment-details-needed-before-nov-1-with-a-0-estimate-will-free-tier-apps-be-deactivated/103557) que con factura de 0 $ no hay desactivación, y que si te pasas hay periodo de gracia. Riesgo bajo. Seguro: demo grabada antes del 3 dic. Si aun así se desactiva, se vuelve a añadir el producto en plan Free, o se crea otro sitio para terminar |
+| Aviso de Billing en gongarmart: "método de pago antes del 4 dic o se desactiva" | Un empleado de Atlassian respondió en un [caso análogo](https://community.developer.atlassian.com/t/forge-app-hosting-shows-payment-details-needed-before-nov-1-with-a-0-estimate-will-free-tier-apps-be-deactivated/103557) que con factura de 0 $ no hay desactivación, y que si te pasas hay periodo de gracia. Riesgo bajo. Si aun así se desactiva, se vuelve a añadir el producto en plan Free, o se crea otro sitio para terminar |
 | Marketplace: una app publicada ya no se puede repartir por enlace de instalación (los jueces lo necesitan), el listado multi-app está "coming soon" y el consumo de usuarios reales lo pagaría el desarrollador | No se publica. Solo se reconsideraría con una copia aparte de la app |
 | Teamwork Graph API en Preview, con posible *allowlist* | Probar `echo` en el nivel B; si falla, pedir *allowlist* a soporte y seguir con CQL/JQL |
 | Agotar los ~300 créditos Rovo del mes | Medir el gasto por ejecución en la semana 2, limitar las pruebas completas, cachear informes. Sin tarjeta, no se puede cobrar el exceso |
