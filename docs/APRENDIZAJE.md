@@ -168,3 +168,48 @@ dependencias, cada una con criterio de *hecho* y forma de comprobarlo.
 
 - Decidir antes de construir: una pregunta en la fase 1 ahorra horas en la 5.
 - Todo lo que no entra en la v1 va a la lista de la v2, no a "ya que estamos".
+
+### T2 — Cliente de Gemini con salida estructurada
+
+- **Qué se hizo:** `app/llm.py` con `generate_structured(prompt, Schema)`, modo simulado (`AI_MODE=mock`,
+  por defecto), reintentos solo en errores pasajeros, mensajes de error que se pueden enseñar al usuario y
+  el script `scripts/check_gemini.py` para una única llamada real. 18 tests nuevos, todos sin red.
+- **Cuota gratuita real** (AI Studio, proyecto SprintFounders, 2 dic 2026; cierra la Open Question 1):
+
+  | Modelo | RPM | TPM | RPD |
+  |---|---|---|---|
+  | `gemini-3.8-flash` | 5 | 250K | 20 |
+  | `gemini-3.5-flash-lite` | 15 | 250K | 500 |
+  | Búsqueda con Google en modelos Gemini 3 o más nuevos | | | 0 |
+
+  20 peticiones al día con 3.8 Flash dan para unos 6–8 usuarios. Los reintentos también gastan cuota.
+- **Conceptos:**
+  - **Salida estructurada:** se le pasa a Gemini un esquema (una clase de Pydantic) y responde JSON con esa
+    forma. Aun así se valida con `model_validate_json`: lo que dice la IA nunca se da por bueno sin mirar.
+  - **Qué se reintenta y qué no:** 429 (límite) y 5xx (fallo del servidor) pueden ir bien al segundo
+    intento; 400, 401, 403 y 404 fallarán siempre igual, así que reintentar solo gasta cuota.
+  - **Backoff exponencial:** esperar 1 s, luego 2 s, luego 4 s, para no saturar un servicio que ya va mal.
+  - **`retryDelay` de un 429:** Gemini dice cuánto esperar. Si es poco, esperamos eso; si es mucho, la cuota
+    del día se ha acabado y fallamos en el acto en vez de colgar el trabajo.
+  - **`SecretStr`:** guarda la clave y se imprime como `**********`, para que no acabe en un log.
+  - **Modo simulado:** con `AI_MODE=mock`, la respuesta sale de `app/mocks/<Schema>.json` y se valida igual
+    que una real. Desarrollo y tests sin clave ni cuota.
+  - **`monkeypatch`:** herramienta de pytest para sustituir algo durante un test (una función, una variable
+    de entorno, `time.sleep`) y deshacerlo al acabar.
+  - **Mutation testing a mano:** romper el código a propósito y comprobar que algún test falla. Si ninguno
+    falla, el test no protege nada.
+  - **Generics de Python 3.12+ (`def f[T: BaseModel](schema: type[T]) -> T`):** el tipo que entra decide el
+    tipo que sale, y mypy lo sabe.
+- **Comandos para recordar** (desde `backend/`):
+  - `pytest tests/test_llm.py -v`
+  - `python -m scripts.check_gemini` (gasta 1 petición real; necesita `GEMINI_API_KEY` en `.env`)
+- **Llamada real (2 dic 2026):**
+  - `gemini-3.8-flash`: **503 UNAVAILABLE** ("high demand") en los 3 intentos. El cliente hizo lo correcto
+    (reintentar con 1 s y 2 s y acabar con un mensaje claro), pero el log no decía qué código había llegado.
+    Arreglado: cada aviso de reintento incluye ahora el motivo (`HTTP 503 UNAVAILABLE`), con su test.
+  - `gemini-3.5-flash-lite`: `OK in 1.4s: Capital(city='Madrid', population_millions=3.3)`. La salida
+    estructurada funciona en el plan gratuito (cierra la Open Question 3).
+  - **Lección de depuración:** un error con mensaje genérico obliga a gastar otra llamada para averiguar la
+    causa. Los logs tienen que decir el porqué, sin incluir datos del usuario.
+- **Pendiente resuelto a medias:** `httpx2` existe y es el cliente HTTP del SDK de Google, que depende de
+  él. Cambiar también el cliente de tests de Starlette queda para otra tarea.

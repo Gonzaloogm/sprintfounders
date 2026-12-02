@@ -63,14 +63,14 @@ T12 limits 路 T13 example 路 T14 export 路 T15 delete/retention  (after T11)  鈫
   - Files: `backend/app/main.py`, `backend/app/config.py`, `backend/pyproject.toml`, requirements files,
     `backend/tests/test_health.py`.
 
-- [ ] **T2: Gemini client with structured output** 路 S 路 *high risk, done early*
+- [x] **T2: Gemini client with structured output** 路 S 路 *high risk, done early*
   - `llm.py` with `generate_structured(prompt, schema)`: retries only on network/5xx/429, timeout, raises
     `AgentError` on invalid output. A tiny manual script makes one real call with a 2-field schema to
     confirm structured output on the free tier (SPEC Open Question 3); read the real quota in AI Studio and
     record it (Open Question 1). Mock-AI mode switch.
   - Acceptance: unit tests cover success, invalid output, retryable and non-retryable errors (all mocked);
     the manual real call returns a valid object; the quota is written in `APRENDIZAJE.md`.
-  - Verify: `pytest tests/test_llm.py`; `python scripts/check_gemini.py` (needs your API key).
+  - Verify: `pytest tests/test_llm.py`; `python -m scripts.check_gemini` (needs your API key).
   - Files: `backend/app/llm.py`, `backend/scripts/check_gemini.py`, `backend/tests/test_llm.py`.
 
 - [ ] **T3: Frontend skeleton** 路 S
