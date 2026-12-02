@@ -228,9 +228,9 @@ No test calls the real Gemini API. Coverage target: every endpoint and every age
 
 ## Open Questions
 
-1. **Real free quota:** once the API key exists, read the per-model limits in Google AI Studio and set the
-   per-IP and global limits from them (initial values: 3 per IP and 40 per day; a full analysis uses 2+ AI
-   calls).
+1. **Real free quota** *(answered in T2, 2026-12-02)*: `gemini-3.8-flash` allows 5 requests per minute and
+   20 per day; `gemini-3.5-flash-lite` allows 15 per minute and 500 per day. Limits in T12 are set from
+   these numbers (a full analysis uses 2+ AI calls).
 2. **Hosting (phase 7):** background jobs need a backend that can run for about a minute per request.
    Candidates: Render or Fly for FastAPI, Vercel for Next.js; Supabase or Neon for Postgres.
 3. **Structured output on the free tier:** the docs do not state it explicitly; the first backend task

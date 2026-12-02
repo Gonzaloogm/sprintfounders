@@ -70,7 +70,7 @@ T12 limits 路 T13 example 路 T14 export 路 T15 delete/retention  (after T11)  鈫
     record it (Open Question 1). Mock-AI mode switch.
   - Acceptance: unit tests cover success, invalid output, retryable and non-retryable errors (all mocked);
     the manual real call returns a valid object; the quota is written in `APRENDIZAJE.md`.
-  - Verify: `pytest tests/test_llm.py`; `python scripts/check_gemini.py` (needs your API key).
+  - Verify: `pytest tests/test_llm.py`; `python -m scripts.check_gemini` (needs your API key).
   - Files: `backend/app/llm.py`, `backend/scripts/check_gemini.py`, `backend/tests/test_llm.py`.
 
 - [ ] **T3: Frontend skeleton** 路 S

@@ -90,7 +90,8 @@ backend/
   app/
     main.py        FastAPI app and routers                          (built, T1)
     config.py      settings from environment variables              (built, T1)
-    llm.py         Gemini client: retries, timeouts, structured output (planned, T2)
+    llm.py         Gemini client: retries, timeouts, structured output (built, T2)
+    mocks/         canned AI answers for AI_MODE=mock                (built, T2)
     db.py, models.py   SQLAlchemy engine and tables                 (planned, T5)
     schemas.py     Pydantic request, response and agent schemas     (planned, T6)
     agents/        one module per agent: prompt + schema + call     (planned, T6, T9)
@@ -98,6 +99,7 @@ backend/
     services/      jobs, limits, export, retention                  (planned, T7–T15)
   prompts/         prompt templates, one file per agent             (planned, T6)
   migrations/      Alembic migrations                               (planned, T5)
+  scripts/         check_gemini.py: one real call, run by hand      (built, T2)
   tests/           pytest, Gemini always mocked                     (built, T1)
 ```
 
