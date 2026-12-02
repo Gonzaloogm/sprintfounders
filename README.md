@@ -97,7 +97,9 @@ Each one has a short record with context, alternatives and trade-offs in [docs/d
 
 ## Getting started
 
-Requirements: Python 3.13. The frontend (Node 24) arrives in the next tasks.
+Requirements: Python 3.13 and Node 26 (`nvm use` reads `frontend/.nvmrc`).
+
+**Backend**
 
 ```bash
 git clone https://github.com/Gonzaloogm/sprintfounders.git
@@ -116,14 +118,28 @@ Checks, from `backend/`:
 pytest -q              # tests (the AI is always mocked)
 ruff check .           # lint
 ruff format --check .  # formatting
-mypy app tests         # static types
+mypy app tests scripts # static types
+```
+
+**Frontend**, in a second terminal:
+
+```bash
+cd sprintfounders/frontend
+nvm use && npm install
+npm run dev            # http://localhost:3000 redirects to /en or /es
+```
+
+Checks, from `frontend/`:
+
+```bash
+npm run lint && npm run typecheck && npm test && npm run build
 ```
 
 ## Repository layout
 
 ```
 backend/            FastAPI app, agents, tests
-frontend/           Next.js app (coming in task T3)
+frontend/           Next.js app: pages per locale, translations
 docs/
   architecture.md   components, flows, data model
   decisions/        architecture decision records

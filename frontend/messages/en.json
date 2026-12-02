@@ -1,0 +1,11 @@
+{
+  "HomePage": {
+    "title": "SprintFounders",
+    "tagline": "An honest critique of your startup idea, before you spend time or money on it.",
+    "status": "Under construction: the idea analysis arrives soon.",
+    "switchLanguage": "Leer en español"
+  },
+  "Metadata": {
+    "description": "AI agents that argue with your startup idea and give a GO, PIVOT or STOP verdict."
+  }
+}

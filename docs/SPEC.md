@@ -70,7 +70,7 @@ ruff check . && ruff format --check .         # lint + format check
 mypy app                                      # type check
 alembic upgrade head                          # apply migrations
 
-# Frontend (from frontend/, Node 24 via .nvmrc)
+# Frontend (from frontend/, Node 26 via .nvmrc)
 npm ci
 npm run dev                                   # http://localhost:3000
 npm run lint && npm run typecheck             # ESLint + tsc --noEmit

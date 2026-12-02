@@ -213,3 +213,36 @@ dependencias, cada una con criterio de *hecho* y forma de comprobarlo.
     causa. Los logs tienen que decir el porqué, sin incluir datos del usuario.
 - **Pendiente resuelto a medias:** `httpx2` existe y es el cliente HTTP del SDK de Google, que depende de
   él. Cambiar también el cliente de tests de Starlette queda para otra tarea.
+
+### T3 — Esqueleto del frontend
+
+- **Qué se hizo:** app Next.js 16.4 creada con `create-next-app` (TypeScript estricto, Tailwind 4, ESLint,
+  App Router, `--empty`), `next-intl` con `/en` y `/es`, una página provisional que lee sus textos de
+  `messages/*.json`, Vitest con 3 tests y los scripts `typecheck` y `test`. Comprobado en el navegador:
+  `/` redirige según el idioma del navegador, el enlace cambia de idioma y `<html lang>` cambia con él.
+- **Decisión:** Node 26 en lugar de Node 24. Desde octubre de 2026 Node 26 es la LTS activa; la 24 pasa a
+  mantenimiento. Ya estaba instalada.
+- **Conceptos:**
+  - **App Router:** cada carpeta de `app/` es un trozo de la URL. `[locale]` entre corchetes es un trozo
+    variable: `app/[locale]/page.tsx` sirve `/en` y `/es`.
+  - **Layout raíz:** el que dibuja `<html>` y `<body>`. Aquí es `app/[locale]/layout.tsx`, así puede poner
+    `lang="es"` o `lang="en"` según la URL.
+  - **`proxy.ts`:** código que se ejecuta antes de cada petición. En Next 16 sustituye a `middleware.ts`;
+    aquí redirige `/` al idioma del navegador (cabecera `Accept-Language`).
+  - **Server Components:** por defecto los componentes se ejecutan en el servidor y al navegador solo llega
+    HTML. Las traducciones no engordan el JavaScript que descarga el usuario.
+  - **`next/root-params`:** permite leer el idioma de la URL desde cualquier parte del servidor sin pasarlo
+    de componente en componente.
+  - **Tipos de rutas generados (`next typegen`):** Next escribe tipos a partir de la estructura de `app/`.
+    Si se mueven páginas, hay que regenerarlos; por eso `npm run typecheck` lo hace siempre antes de `tsc`.
+  - **Dependencia par (*peer dependency*):** un paquete que otro necesita pero no trae (Vitest necesita
+    `vite`). Tu npm tiene `legacy-peer-deps=true` y no las instala solo, así que se declaran a mano.
+  - **Scripts de instalación bloqueados:** npm 11 no ejecuta los `postinstall` de paquetes nuevos sin
+    permiso. Se dejó bloqueado el de `@swc/core` porque no hace falta.
+  - **`AGENTS.md`:** lo crea Next para que los asistentes de IA lean la documentación de la versión
+    instalada (`node_modules/next/dist/docs/`) en vez de fiarse de lo que recuerdan.
+- **Comandos para recordar** (desde `frontend/`):
+  - `nvm use` (lee `.nvmrc`) · `npm install` · `npm run dev`
+  - `npm run lint && npm run typecheck && npm test && npm run build`
+  - `curl -s -o /dev/null -w "%{http_code} -> %{redirect_url}\n" -H "Accept-Language: es" localhost:3000/`
+    para ver una redirección sin navegador.

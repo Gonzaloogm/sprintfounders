@@ -34,7 +34,7 @@ Two applications live in one repository and talk over a small JSON API:
 
 | Part | Responsibility | Why it lives there |
 |---|---|---|
-| **Frontend** (`frontend/`, *planned*) | Pages, forms, polling, translations | Next.js gives routing per locale, server rendering and a good developer experience |
+| **Frontend** (`frontend/`) | Pages, forms, polling, translations | Next.js gives routing per locale, server rendering and a good developer experience |
 | **Backend** (`backend/`) | Validation, agents, prompts, jobs, persistence, limits | All AI logic in Python, the strongest language of the team, with Pydantic as the contract |
 | **Database** | Analyses, rounds, usage counters | Relational data with clear relations; SQLite needs no setup locally |
 | **Gemini** | Text generation with structured output | Free tier, structured output against a JSON schema |
@@ -111,6 +111,23 @@ Rules that keep it simple:
   JSON is never trusted before validation.
 - **Routers stay thin.** They validate, call a service and return; logic lives in services and agents,
   where it is tested without HTTP.
+
+## Frontend layout
+
+```
+frontend/
+  app/[locale]/    root layout and pages, one copy per language        (built, T3)
+  i18n/            routing (locales) and request config (messages)     (built, T3)
+  messages/        en.json, es.json; a test checks both have the same keys (built, T3)
+  proxy.ts         sends "/" to /en or /es (Next 16's name for middleware) (built, T3)
+  lib/api.ts       typed client for the backend API                    (planned, T8)
+  components/      form, analysis view, verdict view                   (planned, T8, T11)
+```
+
+- **The locale is the first URL segment** and the root layout lives in `app/[locale]/`, so Next.js
+  exposes it through `next/root-params` and `next-intl` reads it without passing it down as props.
+- **Server Components by default.** Translations are rendered on the server; Client Components are added
+  only where the page needs interaction (form, polling).
 
 ## Data model (*planned*, T5 and T10)
 
