@@ -48,14 +48,14 @@ T12 limits · T13 example · T14 export · T15 delete/retention  (after T11)  �
 
 ### Stage A — Foundation
 
-- [ ] **T0: Clean base and legacy tag** · XS
+- [x] **T0: Clean base and legacy tag** · XS
   - Tag the current `main` as `legacy-v0` and push the tag; remove the old app from `main`, keeping
     `SPEC.md`, `PLAN.md`, `APRENDIZAJE.md`, `README.md` (short "rebuilding" note), `.gitignore`, logo.
   - Acceptance: `git show legacy-v0:backend/services/market_researcher.py` works; `main` has only docs.
   - Verify: `git tag --list`, `git ls-tree --name-only main`.
   - Files: repo root, `README.md`.
 
-- [ ] **T1: Backend skeleton** · S
+- [x] **T1: Backend skeleton** · S
   - FastAPI app with `GET /api/health`, settings from environment, `requirements.txt` and
     `requirements-dev.txt`, ruff, mypy and pytest configured, `.env.example`.
   - Acceptance: `uvicorn app.main:app` serves `{"status":"ok"}`; `pytest`, `ruff check .`, `mypy app` pass.

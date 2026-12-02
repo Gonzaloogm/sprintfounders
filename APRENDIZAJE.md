@@ -92,6 +92,32 @@ dependencias, cada una con criterio de *hecho* y forma de comprobarlo.
   - `git rm -r carpeta` borra del repo solo lo que git controla; lo ignorado (`.gitignore`) se queda en disco.
 - **Concepto:** un PR (*pull request*) es una propuesta de cambio que se revisa antes de entrar en `main`.
 
+### T1 — Esqueleto del backend
+
+- **Qué se hizo:** FastAPI con `GET /api/health`, configuración desde variables de entorno, dependencias
+  fijadas, y pytest, ruff y mypy configurados. 2 tests en verde.
+- **Conceptos:**
+  - **Entorno virtual (`.venv`):** una carpeta con su propio Python y sus librerías, para que cada
+    proyecto tenga sus versiones sin mezclarse. No se sube a git.
+  - **Dependencias fijadas (`==`):** todos instalan exactamente las mismas versiones; evita el "en mi
+    máquina funciona". `requirements-dev.txt` incluye `requirements.txt` con `-r` y añade las
+    herramientas que solo hacen falta para desarrollar.
+  - **`pydantic-settings`:** lee la configuración de variables de entorno o de `.env` y la valida con tipos
+    (p. ej. `environment` solo acepta `development`, `test` o `production`).
+  - **`@lru_cache`:** guarda el resultado de una función para no repetir el trabajo; aquí, leer la
+    configuración una sola vez.
+  - **`APIRouter(prefix="/api")`:** agrupa endpoints bajo un prefijo común.
+  - **`TestClient`:** llama a la app en memoria, sin arrancar un servidor.
+  - **mypy en modo estricto:** comprueba los tipos sin ejecutar el código y obliga a anotar todo.
+- **Comandos para recordar** (desde `backend/`):
+  - `python3.13 -m venv .venv && source .venv/bin/activate`
+  - `pip install -r requirements-dev.txt`
+  - `pytest -q` · `ruff check .` · `ruff format .` · `mypy app tests`
+  - `uvicorn app.main:app --reload --port 8000` y abrir `http://localhost:8000/api/health`
+    (o `/docs`, la documentación automática de FastAPI).
+- **Pendiente:** Starlette avisa de que su cliente de tests prefiere `httpx2`. Antes de cambiarlo hay que
+  comprobar en PyPI que es el paquete oficial; no se añade una dependencia solo porque un aviso la nombre.
+
 ### Revisión honesta de la idea
 
 - **Como negocio, flojo:** el competidor principal es un chat de IA gratuito, el mercado de "validadores de
