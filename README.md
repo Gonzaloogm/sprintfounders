@@ -12,6 +12,7 @@
   <img alt="FastAPI" src="https://img.shields.io/badge/backend-FastAPI-009688">
   <img alt="Next.js 16" src="https://img.shields.io/badge/frontend-Next.js%2016-black">
   <img alt="Gemini free tier" src="https://img.shields.io/badge/AI-Gemini%20free%20tier-8E75B2">
+  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green">
 </p>
 
 ---
@@ -152,5 +153,4 @@ automatically after 90 days.
 
 ## License
 
-No license has been chosen yet, so all rights are reserved by default. One will be added before the first
-public release.
+[MIT](LICENSE) © 2026 Gonzalo Gardón.
