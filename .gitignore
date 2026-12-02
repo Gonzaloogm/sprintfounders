@@ -1,18 +1,31 @@
+# Secrets: real values live in .env files, never in git. Templates end in .example.
+.env
+.env.*
+!.env.example
 
-# Python cache files
+# Python
 __pycache__/
 *.py[cod]
-*$py.class
-*.pyc
-
-# Environment files
-.env
-
-# Local databases, logs and OS files
-*.db
-*.log
-.DS_Store
-venv/
 .venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node / Next.js
 node_modules/
 .next/
+out/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+next-env.d.ts
+
+# Local data, logs and OS files
+*.db
+*.sqlite3
+*.log
+.DS_Store
