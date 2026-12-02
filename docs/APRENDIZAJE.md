@@ -118,6 +118,25 @@ dependencias, cada una con criterio de *hecho* y forma de comprobarlo.
 - **Pendiente:** Starlette avisa de que su cliente de tests prefiere `httpx2`. Antes de cambiarlo hay que
   comprobar en PyPI que es el paquete oficial; no se añade una dependencia solo porque un aviso la nombre.
 
+### Extra — README, estructura del repo y decisiones
+
+- **Qué se hizo:** documentos en `docs/` (spec, plan, este cuaderno, arquitectura), 8 registros de
+  decisión en `docs/decisions/`, README nuevo, `CONTRIBUTING.md`, plantilla de PR, `.editorconfig` y un
+  `.gitignore` ordenado.
+- **Conceptos:**
+  - **ADR (*Architecture Decision Record*):** ficha corta por decisión importante: contexto, decisión,
+    alternativas descartadas y consecuencias. Si una decisión cambia, se marca *superseded* y se escribe
+    otra; no se borra. Sirve para explicar el "por qué" meses después (o en una entrevista).
+  - **Diagramas Mermaid:** diagramas escritos como texto dentro del Markdown; GitHub los dibuja. Se
+    versionan como el código.
+  - **`.editorconfig`:** misma codificación, saltos de línea e indentación en cualquier editor.
+  - **Plantilla de PR (`.github/pull_request_template.md`):** GitHub la rellena al abrir un PR, para que
+    todos digan qué tarea es, qué cambia y cómo comprobarlo.
+  - **`.gitignore` con excepción:** `.env.*` ignora todos los `.env`, y `!.env.example` vuelve a incluir
+    la plantilla.
+- **Técnica:** documentar a la vez que se decide, no al final; el README cuenta qué es, cómo está hecho y
+  por qué, y enlaza al detalle.
+
 ### Revisión honesta de la idea
 
 - **Como negocio, flojo:** el competidor principal es un chat de IA gratuito, el mercado de "validadores de

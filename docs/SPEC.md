@@ -1,7 +1,7 @@
 # Spec: SprintFounders — V1
 
-Status: draft, pending approval · Last updated: 2026-12-02
-Decisions behind this spec: `APRENDIZAJE.md` (session 1, decisions 1–33).
+Status: approved · Last updated: 2026-12-02
+Decisions behind this spec: [decision records](decisions/) and the learning log, [APRENDIZAJE.md](APRENDIZAJE.md) (session 1, decisions 1–33).
 
 ## Objective
 
@@ -103,8 +103,12 @@ frontend/
   messages/            → en.json, es.json
   tests/               → Vitest unit tests
   e2e/                 → Playwright tests
-docs/                  → architecture diagram, decision notes
-SPEC.md, PLAN.md, APRENDIZAJE.md, README.md
+docs/
+  architecture.md      → components, request flow, job lifecycle, data model
+  decisions/           → architecture decision records (ADRs)
+  SPEC.md, PLAN.md     → this spec and the task plan
+  APRENDIZAJE.md       → learning log (Spanish)
+README.md, CONTRIBUTING.md
 ```
 
 The previous code base is kept at the git tag `legacy-v0`; prompts and schemas are copied from it by hand

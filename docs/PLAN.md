@@ -1,6 +1,6 @@
 # Implementation Plan: SprintFounders V1
 
-Source spec: [SPEC.md](SPEC.md) · Status: draft, pending approval · 2026-12-02
+Source spec: [SPEC.md](SPEC.md) · Status: approved · 2026-12-02
 
 ## Overview
 
