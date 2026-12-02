@@ -184,3 +184,12 @@ class TestMockMode:
     def test_missing_mock_file_raises(self) -> None:
         with pytest.raises(llm.AgentError, match="No mock answer for City"):
             llm.generate_structured("p", City)
+
+
+def test_retry_log_says_why(
+    monkeypatch: pytest.MonkeyPatch, sleeps: list[float], caplog: pytest.LogCaptureFixture
+) -> None:
+    fake_gemini(monkeypatch, api_error(503), VALID)
+
+    llm.generate_structured("p", City)
+    assert "HTTP 503" in caplog.text

@@ -68,20 +68,26 @@ def _call_with_retries(prompt: str, schema: type[BaseModel]) -> str:
                 logger.error("Gemini rejected the request: HTTP %s %s", exc.code, exc.status)
                 raise AgentError(_message_for_status(exc.code)) from exc
             last_status = exc.code
+            reason = f"HTTP {exc.code} {exc.status}"
             delay = _retry_delay(exc, attempt)
         except httpx2.TransportError as exc:
             # Network trouble: timeout, connection refused, connection dropped.
             last_status = None
+            reason = f"network error {type(exc).__name__}"
             delay = _backoff(attempt)
-            logger.warning("Network error calling Gemini: %s", type(exc).__name__)
 
         if attempt == settings.llm_max_attempts:
+            logger.warning("Gemini failed after %d attempts (%s)", attempt, reason)
             break
         if delay > settings.llm_max_retry_wait_seconds:
-            logger.warning("Gemini asked to wait %.0fs; giving up instead", delay)
+            logger.warning("Gemini asked to wait %.0fs (%s); giving up instead", delay, reason)
             break
         logger.warning(
-            "Retrying Gemini in %.1fs (attempt %d/%d)", delay, attempt, settings.llm_max_attempts
+            "Gemini call failed (%s); retrying in %.1fs (attempt %d/%d)",
+            reason,
+            delay,
+            attempt,
+            settings.llm_max_attempts,
         )
         time.sleep(delay)
 

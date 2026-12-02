@@ -203,5 +203,13 @@ dependencias, cada una con criterio de *hecho* y forma de comprobarlo.
 - **Comandos para recordar** (desde `backend/`):
   - `pytest tests/test_llm.py -v`
   - `python -m scripts.check_gemini` (gasta 1 petición real; necesita `GEMINI_API_KEY` en `.env`)
+- **Llamada real (2 dic 2026):**
+  - `gemini-3.8-flash`: **503 UNAVAILABLE** ("high demand") en los 3 intentos. El cliente hizo lo correcto
+    (reintentar con 1 s y 2 s y acabar con un mensaje claro), pero el log no decía qué código había llegado.
+    Arreglado: cada aviso de reintento incluye ahora el motivo (`HTTP 503 UNAVAILABLE`), con su test.
+  - `gemini-3.5-flash-lite`: `OK in 1.4s: Capital(city='Madrid', population_millions=3.3)`. La salida
+    estructurada funciona en el plan gratuito (cierra la Open Question 3).
+  - **Lección de depuración:** un error con mensaje genérico obliga a gastar otra llamada para averiguar la
+    causa. Los logs tienen que decir el porqué, sin incluir datos del usuario.
 - **Pendiente resuelto a medias:** `httpx2` existe y es el cliente HTTP del SDK de Google, que depende de
   él. Cambiar también el cliente de tests de Starlette queda para otra tarea.

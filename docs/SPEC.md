@@ -233,5 +233,6 @@ No test calls the real Gemini API. Coverage target: every endpoint and every age
    these numbers (a full analysis uses 2+ AI calls).
 2. **Hosting (phase 7):** background jobs need a backend that can run for about a minute per request.
    Candidates: Render or Fly for FastAPI, Vercel for Next.js; Supabase or Neon for Postgres.
-3. **Structured output on the free tier:** the docs do not state it explicitly; the first backend task
-   checks it with a tiny real call before building on it.
+3. **Structured output on the free tier** *(answered in T2, 2026-12-02)*: works. A real call to
+   `gemini-3.5-flash-lite` returned a valid object in 1.4 s. The same call to `gemini-3.8-flash` got
+   503 "high demand" three times, so the default model is still open (see the learning log).
