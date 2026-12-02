@@ -143,6 +143,7 @@ frontend/           Next.js app: pages per locale, translations
 docs/
   architecture.md   components, flows, data model
   decisions/        architecture decision records
+  design/           design system (DESIGN.md) and the directions compared
   SPEC.md           V1 specification: scope, boundaries, success criteria
   PLAN.md           ordered tasks with acceptance criteria
   APRENDIZAJE.md    learning log (Spanish)

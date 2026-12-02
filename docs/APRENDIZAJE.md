@@ -246,3 +246,47 @@ dependencias, cada una con criterio de *hecho* y forma de comprobarlo.
   - `npm run lint && npm run typecheck && npm test && npm run build`
   - `curl -s -o /dev/null -w "%{http_code} -> %{redirect_url}\n" -H "Accept-Language: es" localhost:3000/`
     para ver una redirección sin navegador.
+
+## Checkpoint A
+
+### Ejercicio 1: el 429 (explicar)
+
+- **Bien:** qué significa cada código (429 = demasiadas peticiones, 400 = petición mal hecha) y que el
+  cambio propuesto (reintentar 400 y subir a 10 intentos) no se aprueba.
+- **Fallos que se corrigieron:**
+  - Con `retryDelay` de 3600 s el código **no espera una hora**: como supera el máximo de 20 s, falla en el
+    acto con el mensaje de cuota. Es la parte clave del ejercicio.
+  - Sin `retryDelay` se usa backoff exponencial: 1 s, 2 s y error tras el tercer intento.
+  - Los 5xx **sí** se reintentan, y está bien: son fallos pasajeros del servidor (como el 503 de T2).
+  - Reintentar un 400 gasta cuota (3 de 20 peticiones por un error que nunca se arregla).
+- **Repaso del 1b:** superado. La comparación `delay > llm_max_retry_wait_seconds` se hace en cada intento,
+  con el `retryDelay` de ese error. En el caso de depuración, la causa era la configuración
+  (`LLM_MAX_RETRY_WAIT_SECONDS=600`), no el código: se arregla borrando la línea.
+- **Para practicar:** leer qué hace el código concreto paso a paso, no solo qué significa el error.
+- **Concepto nuevo:** *retry storm*, cuando muchos clientes reintentan rápido contra un servidor que ya va
+  mal y lo hunden más. Por eso existen el backoff y el tope de intentos.
+
+### Sesión de skills
+
+Omitida: ya escribes y usas skills a menudo.
+
+### Fase 4: diseño
+
+- **Skills usadas:** frontend-design (dirección con intención, evitar el aspecto genérico de IA),
+  ui-ux-pro-max (paleta, fuentes y reglas de UX) y typography (corrección tipográfica).
+- **Se compararon tres direcciones** con el mismo contenido de ejemplo: A Margen (manuscrito revisado a
+  lápiz), B Señal (vía con semáforo final) y C Careo (diálogo entre dos voces). Están en
+  `docs/design/direcciones.html`.
+- **Elegida: A, Margen.** La crítica aparece en notas rojas al margen de cada supuesto y las respuestas en
+  azul: se ve que el producto argumenta. Sistema completo en `docs/design/DESIGN.md`.
+- **La propuesta por defecto de la base de datos** (azul marino, verde, Space Grotesk) se descartó por
+  genérica: valdría para cualquier SaaS.
+- **Contraste medido, no a ojo:** el grafito `#6B7078` daba 4,47:1 (no llega al 4,5:1 de AA) y el borde de
+  los campos 1,7:1 (los controles necesitan 3:1). Se oscurecieron a `#666B73` y `#878B84`.
+- **Conceptos:**
+  - **Tokens de diseño:** nombres para cada valor (`critic`, `graphite`, `text-sm`) en lugar de colores y
+    tamaños sueltos. Cambiar uno cambia toda la app.
+  - **Contraste WCAG:** 4,5:1 para texto normal, 3:1 para texto grande y bordes de controles.
+  - **El color nunca es la única señal:** cada nota lleva una palabra ("Riesgo alto.") además del rojo,
+    para quien no distingue colores.
+  - **Medida de línea:** 45–90 caracteres por línea; aquí, como mucho 65.
