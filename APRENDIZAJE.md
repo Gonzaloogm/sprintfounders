@@ -1,0 +1,108 @@
+# Aprendizaje
+
+Cuaderno de lo que aprendemos construyendo SprintFounders: conceptos, decisiones y comandos.
+Se actualiza al final de cada sesión.
+
+## Sesión 1 — 2 dic 2026 · Fase 1: entender la idea
+
+**Skill usada:** `grilling`. Convierte el proyecto en un *árbol de decisiones* y pregunta por rondas solo
+lo que ya se puede decidir. Sirve para encontrar huecos antes de escribir código, cuando corregir es barato.
+
+### Decisiones
+
+| # | Decisión | Por qué |
+|---|---|---|
+| 1 | Reconstruir desde cero en el mismo repo, reutilizando prompts y esquemas | Aprender entendiendo cada pieza; historial limpio para el portfolio |
+| 2 | Para founders en fase de idea | El caso más claro y fácil de probar |
+| 3 | v1 = Market Research → el founder rebate → abogado del diablo → exportar | Pequeña y terminable; lo diferente es que el humano discute con la IA |
+| 4 | Sin registro en la v1 | Se prueba en segundos; *auth* después |
+| 5 | Gemini, plan gratuito | Presupuesto cero |
+| 7 | Interfaz en inglés y español (ampliable) | Portfolio internacional y uso propio |
+| 9 | Next.js (frontend) + FastAPI (backend, Python) | La lógica crítica en el lenguaje que mejor dominas |
+| 10 | Postgres gratuito en producción, SQLite en local, enlace único por análisis | Se puede compartir sin cuentas |
+| 11 | Código viejo en la etiqueta `legacy-v0`; `main` empieza limpio | Se puede consultar sin estorbar |
+| 12 | Varias rondas de rebatir, con historial de veredictos | La app es una discusión, no un formulario |
+| 13 | Límite por IP y global; análisis de ejemplo al agotarse | Proteger la cuota gratuita |
+| 14 | v1 sin búsqueda en Google; cifras marcadas "Estimated" | Más simple; búsqueda con fuentes en la v2 |
+| 15 | Ejercicios de revisar, explicar y depurar | El objetivo es entender y revisar lo que se construye |
+| 16 | Los agentes responden en el idioma de la interfaz | Predecible |
+| 17 | Formulario corto, solo la idea es obligatoria | Más contexto = mejor crítica |
+| 18 | Market Research devuelve 4-6 supuestos estructurados | Es lo que el founder rebate |
+| 19 | Progreso por *polling* | Fácil de entender y depurar; funciona en cualquier alojamiento |
+| 20 | Exportar: enlace, Markdown y vista de impresión | PDF sin librerías |
+| 21 | pytest (Gemini simulado), Vitest, Playwright e2e, todo en CI | Calidad visible |
+| 22 | Una rama y un PR por tarea | Cada PR cuenta qué y por qué; entrena la revisión |
+| 23 | Aviso de privacidad, botón de borrar, borrado a los 90 días | El plan gratuito de Gemini puede usar los datos |
+| 24 | Se mantiene el nombre SprintFounders | Renombrar es barato más tarde |
+| 25 | Abogado del diablo: veredicto + 4 ejes, fallo por objeción, 3 preguntas, giros, experimento de 30 días | Un veredicto con el que se puede actuar |
+| 26 | Un análisis de ejemplo ficticio y completo, en los dos idiomas | Se ve todo el flujo sin gastar cuota |
+| 27 | 3 análisis/IP/día, 40 en total, `gemini-2.5-flash`, configurable | Valores iniciales; cuota por comprobar en la fase 2 |
+| 28 | Mobile-first, WCAG AA básica, sin analítica de terceros | Mínimos de calidad |
+| 29 | v1 hecha = publicada, flujo en 2 idiomas, CI verde con e2e, README con GIF, APRENDIZAJE al día | Saber cuándo parar |
+| 30 | v2: Architect, UI/UX, CFO, Pivot, `ai-context.md`, búsqueda, cuentas, versiones, más idiomas | Evitar que el alcance crezca sobre la marcha |
+| 31 | El primer paso se llama "Análisis de la idea" (mapa de supuestos), no "investigación de mercado" | No prometer fuentes que la v1 no tiene |
+| 32 | Competidores reales con enlace mediante la búsqueda de Gemini, en la v1 si la cuota gratuita lo permite; si no, v2 | La mejora que más credibilidad añade |
+| 33 | v2 estrella: seguimiento del experimento de 30 días ("¿qué salió?") y veredicto actualizado con datos reales | Lo que un chat genérico no hace y da motivo para volver |
+
+| 32b | Comprobado (2 dic): la búsqueda con Google **no** está en el plan gratuito → pasa a la v2 | Documentación oficial de precios de Gemini |
+| 27b | Modelo por defecto `gemini-3.8-flash` (estable y gratis); `gemini-2.5-flash` ya no se recomienda | Página oficial de modelos |
+
+## Sesión 1 (cont.) · Fase 2: especificación
+
+**Skill usada:** `spec-driven-development`. Antes de programar se escribe qué se construye, cómo se sabe
+que está hecho y qué queda fuera. Cada tarea del plan se comprobará contra `SPEC.md`.
+
+- **Especificación (*spec*):** documento con objetivo, tecnología, comandos, estructura, estilo de código,
+  pruebas, límites y criterios de éxito. Es un documento vivo: si una decisión cambia, se cambia primero ahí.
+- **Criterio de éxito:** una condición que se puede comprobar ("el 4.º análisis del día desde la misma IP se
+  rechaza"), no un deseo ("que sea rápido").
+- **Límites Always / Ask first / Never:** lo que se hace siempre, lo que necesita permiso y lo prohibido.
+- **Migración (Alembic):** un fichero que describe un cambio en la estructura de la base de datos, para
+  aplicarlo igual en local y en producción.
+- **Comprobar datos en la fuente oficial:** los blogs daban cifras contradictorias de Gemini; la página
+  oficial resolvió que la búsqueda no es gratis. Las cuotas exactas solo se ven en Google AI Studio.
+
+## Sesión 1 (cont.) · Fase 3: plan
+
+**Skill usada:** `planning-and-task-breakdown`. Convierte la spec en tareas pequeñas, ordenadas por
+dependencias, cada una con criterio de *hecho* y forma de comprobarlo.
+
+- **Corte vertical (*vertical slicing*):** construir un camino completo de usuario cada vez (base de datos +
+  API + pantalla), en vez de "toda la base de datos, luego toda la API". Cada corte se puede probar.
+- **Grafo de dependencias:** qué necesita a qué. Se construye de abajo arriba.
+- **Lo arriesgado, primero (*fail fast*):** T2 comprueba Gemini antes de construir nada encima.
+- **Checkpoint:** parada cada 2-4 tareas para comprobar que todo funciona y hacer un ejercicio.
+- **Tamaño de tarea:** XS-M (1-5 ficheros). Si una tarea lleva "y" en el título, suelen ser dos.
+- **Modo mock:** el backend responde con respuestas grabadas; sirve para tests y demos sin gastar cuota.
+
+### Revisión honesta de la idea
+
+- **Como negocio, flojo:** el competidor principal es un chat de IA gratuito, el mercado de "validadores de
+  ideas" está lleno, el usuario en fase de idea paga poco y lo usa una o dos veces.
+- **Dónde podría encajar:** incubadoras y asignaturas de emprendimiento, o si el producto pasa a ser el
+  seguimiento del experimento (decisión 33).
+- **Como portfolio, buena:** demuestra agentes con salida estructurada, un humano que discute con la IA,
+  control de coste, tests sin gastar cuota, i18n y despliegue gratuito, y decisiones explicadas.
+
+### Conceptos nuevos
+
+- **v1 / alcance:** la primera versión mínima que ya aporta valor. Lo que no entra se apunta para la v2.
+- **Etiqueta de git (*tag*):** un nombre fijo para un commit concreto, p. ej. `legacy-v0`. Se consulta con
+  `git checkout legacy-v0` o `git show legacy-v0:ruta/fichero`.
+- **ORM:** librería que traduce clases de Python a tablas de la base de datos (p. ej. SQLAlchemy o SQLModel).
+- **i18n (*internationalization*):** preparar la app para varios idiomas; los textos salen de ficheros de
+  traducción en lugar de estar escritos en el código.
+- **Polling:** el navegador pregunta cada pocos segundos "¿cómo va?" en lugar de que el servidor le avise.
+- **SSE (*Server-Sent Events*):** el servidor envía mensajes al navegador en directo. Lo descartamos por
+  ser más difícil de depurar.
+- **Mock:** una respuesta falsa preparada para los tests, para no llamar a la IA de verdad.
+- **e2e (*end to end*):** un test que usa un navegador automático y recorre la app como un usuario.
+- **CI (*integración continua*):** los tests se ejecutan solos en cada cambio (GitHub Actions).
+- **Variable de entorno:** un valor (clave, límite) que se configura fuera del código, p. ej. en `.env`.
+- **Mobile-first:** diseñar primero para móvil y ampliar a pantallas grandes.
+- **WCAG AA:** nivel básico de las pautas de accesibilidad web (contraste, teclado, etiquetas).
+
+### Para recordar
+
+- Decidir antes de construir: una pregunta en la fase 1 ahorra horas en la 5.
+- Todo lo que no entra en la v1 va a la lista de la v2, no a "ya que estamos".
