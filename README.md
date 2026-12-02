@@ -1,55 +1,29 @@
-<h1 align="center">🚀 SprintFounders</h1>
-
 <p align="center">
-  <img src="./logoSF.png" alt="SprintFounders Logo" width="400">
+  <img src="./logoSF.png" alt="SprintFounders logo" width="320">
 </p>
 
-<p align="center">
-  <strong>Stop generating text and start building a real startup.</strong><br>
-  <em>The ecosystem where your raw idea becomes a ready-to-launch business.</em>
-</p>
+# SprintFounders
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Status-Active-success?style=for-the-badge" alt="Status">
-  <img src="https://img.shields.io/badge/Team-Experts-blue?style=for-the-badge" alt="Team">
-  <img src="https://img.shields.io/badge/Focus-MVPs_%26_Launch-orange?style=for-the-badge" alt="Focus">
-</p>
+**An honest critique of your startup idea before you spend time or money on it.**
 
-<hr>
+Describe your idea in a short form. An AI analyst maps it and lists the key assumptions it depends on.
+You argue back on each assumption, and an AI devil's advocate rules on every objection and gives a
+GO, PIVOT or STOP verdict with a cheap experiment to run in the next 30 days. You can argue again,
+and every round is kept.
 
-## 💡 Who We Are
+> **Status: rebuilding.** Version 1 is being rebuilt from a clean base, one small task at a time.
+> The previous version of the app is kept at the [`legacy-v0`](../../tree/legacy-v0) tag.
 
-**We are not an AI tool. We are your technical and strategic co-founders.** SprintFounders is a collaborative team of specialized experts working alongside you. We don't just give you advice or automated text—we roll up our sleeves and work like a true founding team to bring your vision to life.
+## Plan
 
-## 📦 What You Walk Away With
+- [SPEC.md](SPEC.md): what V1 does, its stack, boundaries and success criteria.
+- [PLAN.md](PLAN.md): the ordered task list, each with acceptance criteria.
 
-You bring the vision, and after our sprint, you leave with a complete startup foundation:
+## Stack
 
-- 🎯 **Proven Market Validation:** We test before we build.
-- 🗺️ **Clear, Actionable Roadmap:** Step-by-step technical and business planning.
-- 💻 **A Functional MVP:** Real code, real product, ready for real users.
-- 🛬 **High-Converting Landing Page:** Optimized to capture your first leads.
-- 📊 **Investor-Ready Pitch Deck:** The narrative and numbers you need to raise capital.
-- 🚀 **Complete Launch Strategy:** A structured Go-to-Market plan.
+Next.js 16 and TypeScript for the interface (English and Spanish), FastAPI and Python for the agents,
+Gemini on the free tier with structured output, SQLite locally and Postgres in production.
 
-## ⚙️ How It Works
+## License
 
-1. **The Brainstorm:** You pitch us your raw idea.
-2. **The Sprint:** Our specialists (Devs, Designers, Marketers) get to work.
-3. **The Launch:** You walk away with a ready-to-scale business.
-
-## 🛠️ Our Toolkit (Example)
-*Feel free to adjust this to the real tech stack your team uses!*
-- **Tech:** React, Next.js, Node.js, Python, PostgreSQL
-- **Design:** Figma, Tailwind CSS
-- **Growth:** Analytics, A/B Testing, SEO
-
-## 📫 Let's Build Together
-
-Ready to turn your idea into reality?
-- 🌐 **Website:** [yourwebsite.com](https://yourwebsite.com)
-- ✉️ **Email:** [hello@sprintfounders.com](mailto:hello@sprintfounders.com)
-- 💼 **LinkedIn:** [SprintFounders](https://linkedin.com)
-
----
-<p align="center"><i>Built with passion by real humans at SprintFounders.</i></p>
+All rights reserved for now; a license will be chosen before the first public release.
