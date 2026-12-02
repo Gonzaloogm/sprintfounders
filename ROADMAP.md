@@ -2,6 +2,49 @@
 
 _Revisión: 4 nov 2026. Rama de trabajo: `revival/cleanup`._
 
+## 0. Estado y cómo retomarlo (2 dic 2026)
+
+**Dónde está:** el repo vuelve al estado del 4 nov, tras la limpieza (commit `87f2517`), en la rama
+`revival/restore`. La idea del "comité escéptico" se llevó a un producto aparte (Precedent, en su propio
+repo); este proyecto es la app web original y no depende de él.
+
+**Arrancar en local**
+
+```bash
+cd backend
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt -c constraints.txt
+uvicorn main:app --reload --port 8000
+```
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+**Variables de entorno**
+- `backend/.env`: `GEMINI_API_KEY` (obligatoria, crea una nueva en Google AI Studio: las antiguas se
+  revocaron), `JWT_SECRET`, `DEV_MODE=true` para trabajar sin Supabase (usa SQLite: `sprint_founders.db`).
+  Opcionales: `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `DATABASE_URL`.
+- `frontend/.env.local`: `NEXT_PUBLIC_API_URL=http://localhost:8000`, y si usas Supabase,
+  `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+- Nunca subas `.env`: está en `.gitignore`. El historial antiguo tuvo claves; ya están revocadas.
+
+**Tests** (26 en verde el 2 dic, con Python 3.13): instalar `pytest pytest-asyncio` en el venv y ejecutar
+cada fichero por separado (`test_main.py` rompe la ejecución conjunta, ver Fase 1):
+
+```bash
+cd backend
+export JWT_SECRET=test-secret GEMINI_API_KEY=test DEV_MODE=true
+for f in tests/test_*.py; do python -m pytest -q "$f"; done
+```
+
+**Hackathon HETIC (§2):** cierra el **18 dic 2026**. Sigue bloqueado por los requisitos (estudiante
+matriculado y equipo de 2 a 4). Si no se cumplen, el plan de §4 sigue valiendo como mejora de portfolio.
+
+**Siguiente paso:** Fase 0 y Fase 1 de §4 (recortar Builder/Debugger/E2B y partir los ficheros gigantes).
+
 ## 1. Diagnóstico
 
 **Qué es hoy:** una plataforma Next.js 16 + FastAPI con una cadena de agentes sobre Gemini 2.5 Flash
