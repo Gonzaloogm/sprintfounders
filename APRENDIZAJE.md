@@ -75,6 +75,23 @@ dependencias, cada una con criterio de *hecho* y forma de comprobarlo.
 - **Tamaño de tarea:** XS-M (1-5 ficheros). Si una tarea lleva "y" en el título, suelen ser dos.
 - **Modo mock:** el backend responde con respuestas grabadas; sirve para tests y demos sin gastar cuota.
 
+## Sesión 1 (cont.) · Fase 5: construcción
+
+**Skill usada:** `incremental-implementation`: pasos pequeños, cada uno comprobado y en su propio commit.
+
+### T0 — Base limpia y etiqueta `legacy-v0` (PR #38)
+
+- **Qué se hizo:** etiqueta anotada `legacy-v0` sobre el `main` antiguo; rama `task/00-clean-base` con tres
+  commits separados (documentos, borrado de la app vieja, README nuevo).
+- **Por qué commits separados:** en el PR cada cambio se revisa solo, y cualquiera se puede deshacer sin
+  tocar los otros.
+- **Comandos para recordar:**
+  - `git tag -a legacy-v0 -m "mensaje" <commit>` crea una etiqueta anotada (con autor, fecha y mensaje).
+  - `git push origin legacy-v0`: las etiquetas no se suben con un push normal, hay que subirlas aparte.
+  - `git show legacy-v0:ruta/fichero` muestra un fichero tal como estaba en esa etiqueta, sin cambiar de rama.
+  - `git rm -r carpeta` borra del repo solo lo que git controla; lo ignorado (`.gitignore`) se queda en disco.
+- **Concepto:** un PR (*pull request*) es una propuesta de cambio que se revisa antes de entrar en `main`.
+
 ### Revisión honesta de la idea
 
 - **Como negocio, flojo:** el competidor principal es un chat de IA gratuito, el mercado de "validadores de
