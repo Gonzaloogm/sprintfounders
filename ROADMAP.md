@@ -1,12 +1,13 @@
-# SprintFounders — Hoja de ruta de recuperación
+# SprintFounders — Hoja de ruta
 
-_Revisión: 4 nov 2026. Rama de trabajo: `revival/cleanup`._
+_Proyecto propio para aprender y como pieza de portfolio. Sin fechas de entrega ni hackathon._
+_Actualizado: 2 dic 2026._
 
-## 0. Estado y cómo retomarlo (2 dic 2026)
+## 0. Cómo retomarlo
 
-**Dónde está:** el repo vuelve al estado del 4 nov, tras la limpieza (commit `87f2517`), en la rama
-`revival/restore`. La idea del "comité escéptico" se llevó a un producto aparte (Precedent, en su propio
-repo); este proyecto es la app web original y no depende de él.
+**Estado:** `main` tiene la app original tras la limpieza del 4 nov. La idea del "comité escéptico"
+dentro de Confluence y Jira es otro proyecto aparte (Precedent); este es la app web para founders y no
+depende de él.
 
 **Arrancar en local**
 
@@ -40,60 +41,42 @@ export JWT_SECRET=test-secret GEMINI_API_KEY=test DEV_MODE=true
 for f in tests/test_*.py; do python -m pytest -q "$f"; done
 ```
 
-**Hackathon HETIC (§2):** cierra el **18 dic 2026**. Sigue bloqueado por los requisitos (estudiante
-matriculado y equipo de 2 a 4). Si no se cumplen, el plan de §4 sigue valiendo como mejora de portfolio.
+**Siguiente paso:** Fase 1 (recortar el producto y partir los ficheros gigantes).
 
-**Siguiente paso:** Fase 0 y Fase 1 de §4 (recortar Builder/Debugger/E2B y partir los ficheros gigantes).
+## 1. Objetivo
 
-## 1. Diagnóstico
+Que alguien que mira el repo durante cinco minutos (una empresa, un cliente) vea tres cosas:
+1. **Un producto que funciona**, con una demo en vivo que se puede probar sin registrarse.
+2. **Código que se puede mantener**: módulos pequeños, tipado, tests y CI en verde.
+3. **Criterio**: decisiones explicadas en el README (qué se recortó y por qué, cómo se controla el coste
+   de la IA, dónde decide el humano).
+
+Y por el camino, aprender bien: Next.js (App Router), FastAPI, diseño de agentes con salida
+estructurada, tests en los dos lados, despliegue gratuito.
+
+## 2. Diagnóstico
 
 **Qué es hoy:** una plataforma Next.js 16 + FastAPI con una cadena de agentes sobre Gemini 2.5 Flash
 (Market Research → Architect → UI/UX → CFO → VC/Pivot → Builder con sandbox E2B → Debugger), con
 fases bloqueadas ("phase gating"), versiones de la idea y exportación a Markdown (`ai-context.md`).
 
 **Qué tiene valor real**
-- Los *prompts* de los agentes son lo mejor del proyecto: críticos, estructurados, con salida tipada
-  (Pydantic) y validación (`core/validator.py`). El de Market Research ("VANCE") es muy bueno.
-- El flujo por fases con validación del usuario entre etapas: es exactamente un **human checkpoint**.
-- El VC "abogado del diablo" + Pivot: diferenciador frente a los típicos validadores de ideas complacientes.
-- Exportar un `ai-context.md` para que otro agente de código construya el MVP.
+- Los *prompts* de los agentes: críticos, estructurados, con salida tipada (Pydantic) y validación
+  (`core/validator.py`). El de Market Research ("VANCE") es muy bueno.
+- El flujo por fases con validación del usuario entre etapas: el humano decide en cada paso.
+- El VC "abogado del diablo" + Pivot: lo que lo diferencia de los validadores de ideas complacientes.
+- Exportar un `ai-context.md` para que un agente de código construya el MVP.
 
 **Qué no lo tiene (o es demasiado caro de mantener)**
-- *Builder + Debugger + E2B*: ~1.400 líneas frágiles que compiten con Lovable, Bolt, v0… y además
-  dependen de un sandbox de pago. No es tu ventaja.
-- Mucho código muerto (ya eliminado, ver §3).
-- El posicionamiento del README ("somos un equipo humano") no coincide con el producto (agentes de IA).
+- *Builder + Debugger + E2B*: ~1.400 líneas frágiles que compiten con Lovable, Bolt, v0… y dependen de
+  un sandbox de pago.
+- Ficheros gigantes (`workspace/[id]/page.tsx` ~2.000 líneas, `SprintBoard.tsx`).
+- El README ("somos un equipo humano") no coincide con el producto (agentes de IA).
 
-**Veredicto:** merece la pena recuperarlo, **recortado**. El producto bueno es
-"un comité de agentes escépticos que estresa tu idea antes de que gastes un euro", no "te construimos la startup".
+**Producto:** "un comité de agentes escépticos que pone a prueba tu idea de startup antes de que gastes
+un euro", no "te construimos la startup".
 
-## 2. Hackathon objetivo
-
-### ⭐ AI Agents for Founders Challenge — HETIC 2026 (Devpost)
-<https://ai-agents-founders-hetic-26.devpost.com/>
-
-| | |
-|---|---|
-| Envíos | 16 nov 2026 09:00 → **18 dic 2026 17:00 (CET)** |
-| Quién | **Estudiantes de educación superior, 18+, equipos de 2 a 4** |
-| Premios | 600 € / 250 € / 150 € (premio "Critical Thinking by Design") |
-| Reglas clave | Solo modelos gratuitos (open-weight o *free tier*), ≥1 human checkpoint, mostrar razonamiento/fuentes |
-
-Encaja casi al 100 %: el tema es literalmente "agentes que ahorran tiempo a founders en investigación de
-mercado / preparación de inversores, con el humano decidiendo". Gemini Flash en *free tier* cumple la política.
-
-⚠️ **Bloqueante:** necesitas estar matriculado y tener al menos 1 compañero. Verifícalo antes de invertir tiempo.
-
-Criterios de jurado y cómo los atacamos:
-- **Business value & time saved (25 %)**: Time-Saved Report (research de mercado manual ~6–10 h → ~15 min + revisión).
-- **Human judgment (20 %)**: checkpoints explícitos donde el founder *rebate* supuestos (no solo "Aceptar").
-- **Reliability (20 %)**: reintentos (hecho), validación de salida, manejo de errores visible.
-- **Frugality (15 %)**: Gemini Flash free tier, contar llamadas/tokens por ejecución, sin E2B.
-- **UX (10 %)** y **Docs/Responsible AI (10 %)**: README nuevo, diagrama, disclosure.
-
-Alternativa descartada: *Vultr Agent Rush* (lablab.ai) — cierra el 8 nov y exige desplegar en Vultr.
-
-## 3. Hecho en esta revisión (`revival/cleanup`)
+## 3. Hecho (limpieza del 4 nov)
 
 - Eliminados ~20 scripts sueltos (`fix_*.py`, `recover_functions.py`, `context_fn.txt`, `test*.js`…),
   `package.json`/`requirements.txt` raíz obsoletos (Next 14), y `.db`/logs versionados.
@@ -102,43 +85,47 @@ Alternativa descartada: *Vultr Agent Rush* (lablab.ai) — cierra el 8 nov y exi
 - **El backend no arrancaba** sin Supabase configurado → el cliente Supabase ahora es opcional (SQLite en local).
 - `requirements.txt`: añadidas dependencias que se usaban sin declarar (`PyJWT`, `tenacity`,
   `langchain-google-genai`), quitadas las que ya no se usan; arreglado un salto de línea que lo rompía.
-- **Reintentos LLM**: `llm_retry` existía pero no se usaba en ningún sitio y capturaba excepciones del SDK
-  equivocado. Ahora `generate_content_with_retry` envuelve todas las llamadas a Gemini y reintenta
-  solo 5xx/429/red (no claves inválidas ni 400). Sustituye a las PRs #32, #33 y #34 de Jules.
+- **Reintentos LLM**: `generate_content_with_retry` envuelve todas las llamadas a Gemini y reintenta
+  solo 5xx/429/red (no claves inválidas ni 400).
 - `Dockerfile` apuntaba a rutas inexistentes; corregido.
 - Tests: 26/26 pasan ejecutando cada fichero por separado.
 
-## 4. Plan (≈6 semanas hasta el 18 dic)
+## 4. Plan
 
-### Fase 0 — Decisiones (esta semana)
-- [ ] Confirmar elegibilidad (estudiante + equipo) y registrarse.
-- [ ] Cerrar las PRs #32/#33/#34 de Jules (duplicadas, sustituidas por esta rama).
-- [ ] Mergear `revival/cleanup`.
+Sin fechas: cada fase deja el proyecto mejor que antes y se puede enseñar tal cual.
 
-### Fase 1 — Recorte del producto (semana 1–2)
-- [ ] Quitar Builder, Debugger, E2B (`E2BTerminal`, `MVPBuilderView`, `FileTree`, endpoints `/build*`, `/fix`).
-  Sustituir por "Exportar `ai-context.md` para Claude Code / Cursor / Lovable".
-- [ ] Decidir si se mantienen Architect y UI/UX o se fusionan en un único "Blueprint" ligero.
-- [ ] Partir `frontend/app/workspace/[id]/page.tsx` (2.000 líneas) y `SprintBoard.tsx`.
-- [ ] Unificar las llamadas Gemini: VC y Pivot usan LangChain, el resto el SDK nativo → todo SDK nativo.
-  Igual con LangGraph: ya no hay grafo, quitar la dependencia si no se reintroduce.
-- [ ] Arreglar `tests/test_main.py` (parchea `sys.modules` globalmente y rompe la ejecución conjunta).
+### Fase 1 — Recortar y ordenar
+- [ ] Quitar Builder, Debugger y E2B (`E2BTerminal`, `MVPBuilderView`, `FileTree`, endpoints `/build*`,
+  `/fix`). Sustituir por "Exportar `ai-context.md` para Claude Code / Cursor / Lovable".
+- [ ] Decidir si Architect y UI/UX se mantienen o se fusionan en un único "Blueprint" ligero.
+- [ ] Partir `frontend/app/workspace/[id]/page.tsx` y `SprintBoard.tsx` en componentes pequeños.
+- [ ] Unificar las llamadas a Gemini: VC y Pivot usan LangChain, el resto el SDK nativo → todo SDK nativo.
+  Quitar LangGraph si no hay grafo.
+- [ ] Arreglar `tests/test_main.py` para que todos los tests corran juntos.
+- [ ] Cerrar o borrar las ramas y PRs antiguas de Jules.
 
-### Fase 2 — Lo que puntúa (semana 2–4)
-- [ ] **Human checkpoints de verdad**: tras Market Research el founder marca cada supuesto clave
-  (ICP, tamaño de mercado, competidores) como ✅ de acuerdo / ❌ en desacuerdo + motivo; los agentes
+### Fase 2 — Calidad que se ve
+- [ ] CI en GitHub Actions: tests del backend, lint y build del frontend.
+- [ ] Tests del frontend en las piezas con lógica (Jest ya está configurado).
+- [ ] Errores visibles y comprensibles en la UI cuando falla un agente.
+- [ ] `ruff` + `mypy` en el backend, `eslint` + `tsc` estrictos en el frontend.
+
+### Fase 3 — Lo que hace bueno al producto
+- [ ] **El humano rebate, no solo acepta**: tras Market Research, el founder marca cada supuesto clave
+  (cliente, tamaño de mercado, competidores) como de acuerdo / en desacuerdo con un motivo; los agentes
   siguientes reciben esas objeciones. Igual tras el veredicto del VC.
-- [ ] **Fuentes verificables**: activar *grounding* con Google Search en Market Research y mostrar
-  enlaces por afirmación (comprobar límites del free tier).
-- [ ] **Medidor de frugalidad**: registrar llamadas/tokens por ejecución y mostrarlo en la UI.
-- [ ] **Modo demo sin login** (o usuario de prueba) para que el jurado lo pruebe gratis.
+- [ ] **Fuentes verificables**: *grounding* con Google Search en Market Research y enlaces por
+  afirmación (comprobar límites del free tier).
+- [ ] **Coste a la vista**: registrar llamadas y tokens por ejecución y mostrarlo en la UI.
+- [ ] **Modo demo sin registro** con una idea de ejemplo ya analizada.
 
-### Fase 3 — Entrega (semana 5–6)
-- [ ] Desplegar (frontend en Vercel, backend en Render/Fly free tier, Supabase free).
-- [ ] README nuevo en inglés + diagrama de arquitectura.
-- [ ] AI Disclosure, Time-Saved Report, Human Judgment, Responsible AI.
-- [ ] Vídeo ≤3 min con una ejecución completa incluyendo el checkpoint.
+### Fase 4 — Publicarlo
+- [ ] Desplegar gratis: frontend en Vercel, backend en Render o Fly, Supabase free.
+- [ ] README nuevo en inglés: qué hace, captura o GIF, enlace a la demo, arquitectura, decisiones y
+  cómo arrancarlo.
+- [ ] Vídeo corto (1–2 min) de una ejecución completa para enlazar desde el portfolio y LinkedIn.
 
-## 5. Después del hackathon
-Si el feedback es bueno: probar con 10–20 founders reales (incubadoras de tu universidad), y medir si
-vuelven a usarlo. Si no, el código limpio y los prompts quedan como pieza de portfolio sólida.
+## 5. Después
+
+Enseñarlo a 5–10 founders reales y apuntar qué usan y qué no. Lo que aprendas va al README como
+"lecciones": eso pesa tanto en un portfolio como el código.
