@@ -80,7 +80,7 @@ T12 limits 路 T13 example 路 T14 export 路 T15 delete/retention  (after T11)  鈫
   - Verify: `npm run lint && npm run typecheck && npm test && npm run build`.
   - Files: `frontend/` scaffold, `frontend/messages/en.json`, `frontend/messages/es.json`, `frontend/i18n/*`.
 
-- [ ] **T4: Continuous integration** 路 XS
+- [x] **T4: Continuous integration** 路 XS
   - GitHub Actions workflow: backend (ruff, mypy, pytest) and frontend (lint, typecheck, test, build) on
     every PR and on `main`.
   - Acceptance: a PR shows both jobs green; a deliberately failing test turns it red.

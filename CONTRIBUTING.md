@@ -11,7 +11,8 @@ what every change follows.
 3. **Build in small increments.** Each commit does one thing and leaves the project working.
 4. **Run the checks** (below) before pushing.
 5. **Open a pull request** using the template: which task, what changes, how to check it.
-6. **Merge only when the checks are green** and the change has been reviewed.
+6. **Merge only when the checks are green** and the change has been reviewed. GitHub Actions runs the
+   same checks on every pull request ([ci.yml](.github/workflows/ci.yml)).
 
 If a change is not in [SPEC.md](docs/SPEC.md), it goes to the spec's *Out of Scope* list instead of into
 the current task.
@@ -23,10 +24,14 @@ Backend, from `backend/` with the virtual environment active:
 ```bash
 pytest -q
 ruff check . && ruff format --check .
-mypy app tests
+mypy app tests scripts
 ```
 
-Frontend checks are added with the frontend (task T3).
+Frontend, from `frontend/` (Node from `.nvmrc`):
+
+```bash
+npm run lint && npm run typecheck && npm test && npm run build
+```
 
 ## Commit messages
 
