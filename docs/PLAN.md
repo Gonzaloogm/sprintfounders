@@ -73,9 +73,9 @@ T12 limits 路 T13 example 路 T14 export 路 T15 delete/retention  (after T11)  鈫
   - Verify: `pytest tests/test_llm.py`; `python -m scripts.check_gemini` (needs your API key).
   - Files: `backend/app/llm.py`, `backend/scripts/check_gemini.py`, `backend/tests/test_llm.py`.
 
-- [ ] **T3: Frontend skeleton** 路 S
+- [x] **T3: Frontend skeleton** 路 S
   - Next.js 16 + TypeScript strict + Tailwind 4 + `next-intl` with `/en` and `/es`, a placeholder home page
-    reading text from `messages/*.json`, ESLint, `typecheck` script, Vitest. Node 24 via `.nvmrc`.
+    reading text from `messages/*.json`, ESLint, `typecheck` script, Vitest. Node 26 (the active LTS since October 2026) via `.nvmrc`.
   - Acceptance: `/en` and `/es` show the placeholder in each language; lint, typecheck, test and build pass.
   - Verify: `npm run lint && npm run typecheck && npm test && npm run build`.
   - Files: `frontend/` scaffold, `frontend/messages/en.json`, `frontend/messages/es.json`, `frontend/i18n/*`.
