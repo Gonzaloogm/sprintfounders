@@ -7,3 +7,6 @@ pydantic-settings==2.16.3
 google-genai==3.6.1
 # HTTP client used by google-genai; llm.py catches its network errors, so it is pinned here too.
 httpx2==2.17.0
+# Database: models and queries (SQLAlchemy), schema migrations (Alembic).
+sqlalchemy==2.1.9
+alembic==1.20.1

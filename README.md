@@ -108,6 +108,7 @@ cd sprintfounders/backend
 python3.13 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
 cp .env.example .env
+alembic upgrade head   # create the local SQLite database
 uvicorn app.main:app --reload --port 8000
 ```
 
@@ -120,6 +121,7 @@ pytest -q              # tests (the AI is always mocked)
 ruff check .           # lint
 ruff format --check .  # formatting
 mypy app tests scripts # static types
+alembic check          # models and migrations agree
 ```
 
 **Frontend**, in a second terminal:

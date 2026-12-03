@@ -324,3 +324,44 @@ Omitida: ya escribes y usas skills a menudo.
   - **El color nunca es la única señal:** cada nota lleva una palabra ("Riesgo alto.") además del rojo,
     para quien no distingue colores.
   - **Medida de línea:** 45–90 caracteres por línea; aquí, como mucho 65.
+
+### T5 — Base de datos y el modelo Analysis
+
+- **Skill usada:** incremental-implementation (primero modelo y migración, comprobados; luego tests).
+- **Qué se hizo:** SQLAlchemy 2.1 y Alembic 1.20. `app/db.py` (motor, sesión, tipo `UTCDateTime`),
+  `app/models.py` (tabla `analyses`), `app/repository.py` (crear, leer y cambiar de estado un análisis),
+  la primera migración y `tests/test_db.py` (11 tests, cada uno con una base de datos temporal creada
+  ejecutando las migraciones reales).
+- **Decisiones aprobadas (D1–D7):** id interno numérico más `public_id` aleatorio de 22 caracteres para los
+  enlaces; estados `queued → analysing → ready | failed`; el resultado como JSON en una columna; fechas
+  siempre en UTC; caducidad a 90 días (`expires_at`); listas cerradas comprobadas también en la base de
+  datos (CHECK); SQLite en local con la misma URL configurable para Postgres.
+- **Conceptos:**
+  - **ORM:** clases de Python que representan tablas (`Analysis` ↔ `analyses`). Escribes
+    `analysis.status = "ready"` y SQLAlchemy genera el `UPDATE`.
+  - **Sesión:** la conversación con la base de datos. Acumula cambios y `commit()` los guarda todos a la
+    vez, o ninguno.
+  - **Migración:** un script versionado que cambia el esquema (`upgrade`) y sabe deshacerlo
+    (`downgrade`). La base de datos guarda en qué versión está (tabla `alembic_version`).
+  - **Autogenerate se revisa siempre:** Alembic compara modelos y base de datos y escribe un borrador. El
+    primero importaba `app.db.UTCDateTime` sin declararlo; se cambió por `sa.DateTime(timezone=True)` y
+    `env.py` lo hace solo a partir de ahora (`render_item`).
+  - **`alembic check`:** falla si los modelos y las migraciones no cuadran. Avisa si alguien cambia un
+    modelo y olvida la migración.
+  - **CHECK constraint:** regla dentro de la base de datos (`status IN (...)`). Si un bug intenta guardar
+    `"done"`, la base de datos lo rechaza aunque Python no lo haya parado. Se generan desde los mismos
+    `Literal` de Python, para que nunca se desincronicen.
+  - **UTC y zonas horarias:** SQLite guarda la fecha pero olvida la zona. `UTCDateTime` rechaza fechas sin
+    zona al guardar y añade UTC al leer.
+  - **`public_id` frente a `id`:** el número interno es adivinable (1, 2, 3…); el enlace usa 128 bits
+    aleatorios para que nadie pueda recorrer los análisis de otros.
+  - **`render_as_batch`:** SQLite apenas sabe hacer `ALTER TABLE`; en modo *batch* Alembic copia la tabla
+    con el cambio aplicado.
+- **Fallo encontrado por los tests:** un test de `llm.py` que miraba los logs pasaba solo pero fallaba
+  después de los tests de base de datos. Causa: `fileConfig` de Alembic desactiva por defecto todos los
+  *loggers* que ya existían. Arreglo: `fileConfig(..., disable_existing_loggers=False)` en `env.py`.
+  - **Lección:** un test que pasa solo y falla en grupo apunta a estado compartido entre tests (aquí, la
+    configuración global de logging).
+- **Para recordar:** `alembic upgrade head` (aplicar), `alembic downgrade -1` (deshacer la última),
+  `alembic revision --autogenerate -m "..."` (borrador nuevo, que se revisa), `alembic check`.
+
