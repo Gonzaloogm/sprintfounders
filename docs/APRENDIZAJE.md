@@ -268,6 +268,18 @@ dependencias, cada una con criterio de *hecho* y forma de comprobarlo.
     se ponga en rojo.
 - **Para recordar:** la CI no sustituye a ejecutar las comprobaciones en local; las repite en una máquina
   limpia, donde no vale "en mi máquina funciona".
+- **Comprobado (3 dic 2026):** tras la caída de GitHub Actions del día anterior, los dos jobs pasaron en
+  verde (35 s y 37 s). Un commit temporal que rompía un test puso el job Backend en rojo con
+  `AssertionError: assert 'ok' == 'broken on purpose'`; se deshizo con `git revert`.
+- **Error mío con git, y cómo se arregló:** `git revert -q` no existe, así que no se hizo nada, y el
+  `--amend` siguiente cambió el mensaje del commit roto en lugar del revert. GitHub rechazó el push
+  (*non-fast-forward*), así que el remoto no cambió. Arreglo: `git reset --hard origin/task/04-ci` para
+  volver a lo que hay en GitHub y repetir el revert bien.
+  - **Lección:** encadenar comandos con `;` sigue adelante aunque uno falle; con `&&` se para en el primer
+    error. Y antes de un `--amend`, mirar qué commit es el último (`git log --oneline -1`).
+  - **`git revert` frente a `git reset`:** `revert` crea un commit nuevo que deshace otro y es seguro en
+    ramas compartidas; `reset --hard` mueve la rama y borra lo local, así que solo se usa en tu copia y
+    sabiendo a dónde vuelves.
 
 ## Checkpoint A
 

@@ -88,7 +88,7 @@ T12 limits · T13 example · T14 export · T15 delete/retention  (after T11)  �
   - Files: `.github/workflows/ci.yml`.
 
 #### Checkpoint A
-- [ ] All checks green in CI; both apps start locally. *(Both apps start locally; CI waits for the GitHub Actions outage of 2026-12-02 to end.)*
+- [x] All checks green in CI; both apps start locally. *(CI checked on 2026-12-03, after the GitHub Actions outage; a broken test turned it red.)*
 - [x] **Exercise (explain):** walk me through what happens, step by step, when `generate_structured` gets a
       429 from Gemini, and why we do not retry on a 400.
 - [x] **Teaching session: your own skills** *(skipped: you already write and use skills)*.
