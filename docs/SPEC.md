@@ -52,8 +52,8 @@ portfolio piece whose engineering choices can be explained. It is not aimed at r
 | CI | GitHub Actions on every pull request | |
 
 **AI model (verified 2026-12-02 on the official pricing and models pages):** free-tier text models
-include `gemini-3.8-flash` (stable) and `gemini-3.5-flash-lite` (stable). Default: `gemini-3.8-flash`
-for quality; model name, per-IP limit and global daily limit are environment variables. The exact
+include `gemini-3.8-flash` (stable) and `gemini-3.5-flash-lite` (stable). Default: `gemini-3.5-flash-lite`
+(changed in T6: Flash returned 503 "high demand" on every test, and Lite allows 500 requests a day, not 20); model name, per-IP limit and global daily limit are environment variables. The exact
 per-project free quota is only shown in Google AI Studio and must be read once the API key exists
 (Open Question 1). Grounding with Google Search is **not** available on the free tier for current
 models, so V1 has no web search (see Out of Scope).

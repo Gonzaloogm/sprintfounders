@@ -1,0 +1,58 @@
+{
+  "summary": "Una aplicación para enviar ejercicios de fisioterapia por WhatsApp con seguimiento de cumplimiento. Es una solución de bajo valor añadido en un mercado con alternativas gratuitas existentes.",
+  "problem": "Los fisioterapeutas en clínicas pequeñas pierden tiempo explicando repetidamente los mismos ejercicios y sufren porque los pacientes no los hacen en casa, lo que retrasa su recuperación y daña la reputación de la clínica. Esto ocurre varias veces por semana con cada paciente nuevo.",
+  "target_customer": "Propietarios de clínicas de fisioterapia independientes en España con entre 1 y 3 fisioterapeutas en plantilla.",
+  "alternatives": [
+    "Enviar enlaces a vídeos de YouTube directamente por WhatsApp de forma manual",
+    "Utilizar software de gestión de clínicas existente que ya incluye prescripción de ejercicios",
+    "Dar hojas de papel impresas con dibujos estáticos",
+    "No hacer seguimiento y confiar en la memoria del paciente"
+  ],
+  "risks": [
+    "Los fisioterapeutas ya utilizan WhatsApp de forma gratuita y pueden no ver la necesidad de pagar por una capa adicional",
+    "Baja tasa de adopción por parte de pacientes mayores o poco tecnológicos a pesar de usar WhatsApp",
+    "Altos costes de desarrollo y mantenimiento de la integración con la API de WhatsApp Business",
+    "Resistencia de las clínicas a cambiar sus flujos de trabajo actuales por una herramienta específica"
+  ],
+  "estimates": [
+    {
+      "label": "Número de clínicas de fisioterapia en España",
+      "value": "~9.000 clínicas",
+      "reasoning": "Estimación basada en la media de colegiados en el Colegio de Fisioterapeutas y el ratio de apertura de pequeños centros en España."
+    },
+    {
+      "label": "Precio de suscripción mensual aceptable por clínica",
+      "value": "29 euros al mes",
+      "reasoning": "Basado en el rango de precios típico de herramientas SaaS verticales de baja complejidad para microempresas en España."
+    }
+  ],
+  "viability": {
+    "pain": 12,
+    "competition": 8,
+    "build": 20,
+    "monetisation": 15,
+    "reason": "La competencia es baja en diferenciación pero alta en sustitutos indirectos gratuitos como el propio WhatsApp y YouTube, lo que reduce el margen de maniobra."
+  },
+  "assumptions": [
+    {
+      "statement": "Los fisioterapeutas están dispuestos a pagar una suscripción mensual para automatizar el envío de vídeos por WhatsApp.",
+      "confidence": "low",
+      "why_it_matters": "Si prefieren seguir enviando enlaces gratuitos de YouTube manualmente, el modelo de negocio no se sostiene."
+    },
+    {
+      "statement": "El uso de la aplicación aumenta significativamente la tasa de cumplimiento de los ejercicios por parte de los pacientes.",
+      "confidence": "medium",
+      "why_it_matters": "Si el paciente sigue sin hacer los ejercicios, la clínica no percibe el valor del software y cancela la suscripción."
+    },
+    {
+      "statement": "Meta permite el envío automatizado masivo de estos contenidos multimedia a través de la API de WhatsApp sin costes prohibitivos.",
+      "confidence": "low",
+      "why_it_matters": "Un cambio en las políticas o tarifas de WhatsApp Business puede destruir los márgenes de beneficio de la aplicación."
+    },
+    {
+      "statement": "Las clínicas carecen de un software de gestión integral que ya resuelva este problema de forma nativa.",
+      "confidence": "medium",
+      "why_it_matters": "Si las principales plataformas que ya usan las clínicas añaden esta función, la aplicación se vuelve prescindible."
+    }
+  ]
+}

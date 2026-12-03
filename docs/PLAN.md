@@ -105,14 +105,16 @@ T12 limits · T13 example · T14 export · T15 delete/retention  (after T11)  �
   - Files: `backend/app/db.py`, `backend/app/models.py`, `backend/app/repository.py`, `backend/migrations/*`,
     `backend/tests/test_db.py`.
 
-- [ ] **T6: Idea analyst agent** · M
+- [x] **T6: Idea analyst agent** · M
   - Prompt adapted from `legacy-v0` (reviewed line by line, renamed "idea analysis", estimates labelled),
     `IdeaAnalysis` schema with 4–6 assumptions, locale-aware output, recorded fixtures in both languages.
   - Acceptance: given a recorded response the agent returns a valid `IdeaAnalysis`; fewer than 4 or more
     than 6 assumptions is rejected; the prompt asks for the interface language.
   - Verify: `pytest tests/test_idea_analyst.py`; one manual real run.
-  - Files: `backend/app/agents/idea_analyst.py`, `backend/prompts/idea_analyst.md`, `backend/app/schemas.py`,
-    `backend/tests/fixtures/*`, `backend/tests/test_idea_analyst.py`.
+  - Files: `backend/app/agents/idea_analyst.py`, `backend/app/agents/prompt.py`,
+    `backend/prompts/idea_analyst.md`, `backend/app/schemas.py`, `backend/app/mocks/IdeaAnalysis.{en,es}.json`
+    (the recorded answers, shared by tests and mock mode), `backend/scripts/run_idea_analyst.py`,
+    `backend/tests/test_idea_analyst.py`.
 
 - [ ] **T7: Analyses API with background job** · M
   - `POST /api/analyses` validates the form, stores the analysis as `queued`, starts the job;

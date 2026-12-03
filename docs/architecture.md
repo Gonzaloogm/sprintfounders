@@ -91,17 +91,17 @@ backend/
     main.py        FastAPI app and routers                          (built, T1)
     config.py      settings from environment variables              (built, T1)
     llm.py         Gemini client: retries, timeouts, structured output (built, T2)
-    mocks/         canned AI answers for AI_MODE=mock                (built, T2)
+    mocks/         canned AI answers for AI_MODE=mock, one per language (built, T2, T6)
     db.py          SQLAlchemy engine, session, UTC-aware timestamps  (built, T5)
     models.py      tables: Analysis                                  (built, T5)
     repository.py  create/get/update analyses; the only place with queries (built, T5)
-    schemas.py     Pydantic request, response and agent schemas     (planned, T6)
-    agents/        one module per agent: prompt + schema + call     (planned, T6, T9)
+    schemas.py     Pydantic schemas: IdeaInput, IdeaAnalysis         (built, T6)
+    agents/        idea_analyst.py, prompt.py (render + escape)      (built, T6; T9 next)
     routers/       HTTP endpoints                                   (planned, T7)
     services/      jobs, limits, export, retention                  (planned, T7–T15)
-  prompts/         prompt templates, one file per agent             (planned, T6)
+  prompts/         prompt templates, one file per agent             (built, T6)
   migrations/      Alembic migrations; `alembic check` keeps them in step (built, T5)
-  scripts/         check_gemini.py: one real call, run by hand      (built, T2)
+  scripts/         check_gemini.py, run_idea_analyst.py: real calls by hand (built, T2, T6)
   tests/           pytest, Gemini always mocked                     (built, T1)
 ```
 
@@ -111,6 +111,10 @@ Rules that keep it simple:
   that one function, and switching model or provider touches one file.
 - **Pydantic at every boundary.** Request bodies, agent output and responses are validated models; the AI's
   JSON is never trusted before validation.
+- **One prompt per agent, in English, answering in the interface language.** Templates use
+  `string.Template` (`$idea`). The founder's text goes inside `<idea>…</idea>` tags, is declared to be
+  data, and has its angle brackets replaced so it cannot close the tag (prompt injection).
+- **The model never does arithmetic.** It returns four 0–25 scores; the total is a computed field.
 - **Queries live in `repository.py`.** Routers and jobs call `create_analysis`, `get_analysis` and the
   `mark_*` helpers; they never build SQL themselves.
 - **Migrations never import app code.** They are history: a model renamed later must not break an old
