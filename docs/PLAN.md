@@ -80,7 +80,7 @@ T12 limits 路 T13 example 路 T14 export 路 T15 delete/retention  (after T11)  鈫
   - Verify: `npm run lint && npm run typecheck && npm test && npm run build`.
   - Files: `frontend/` scaffold, `frontend/messages/en.json`, `frontend/messages/es.json`, `frontend/i18n/*`.
 
-- [ ] **T4: Continuous integration** 路 XS
+- [x] **T4: Continuous integration** 路 XS
   - GitHub Actions workflow: backend (ruff, mypy, pytest) and frontend (lint, typecheck, test, build) on
     every PR and on `main`.
   - Acceptance: a PR shows both jobs green; a deliberately failing test turns it red.
@@ -88,7 +88,7 @@ T12 limits 路 T13 example 路 T14 export 路 T15 delete/retention  (after T11)  鈫
   - Files: `.github/workflows/ci.yml`.
 
 #### Checkpoint A
-- [ ] All checks green in CI; both apps start locally. *(Both apps start locally; CI waits for the GitHub Actions outage of 2026-12-02 to end.)*
+- [x] All checks green in CI; both apps start locally. *(CI checked on 2026-12-03, after the GitHub Actions outage; a broken test turned it red.)*
 - [x] **Exercise (explain):** walk me through what happens, step by step, when `generate_structured` gets a
       429 from Gemini, and why we do not retry on a 400.
 - [x] **Teaching session: your own skills** *(skipped: you already write and use skills)*.

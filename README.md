@@ -8,6 +8,7 @@
 
 <p align="center">
   <img alt="Status: rebuilding V1" src="https://img.shields.io/badge/status-rebuilding%20V1-orange">
+  <a href="https://github.com/Gonzaloogm/sprintfounders/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Gonzaloogm/sprintfounders/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-blue">
   <img alt="FastAPI" src="https://img.shields.io/badge/backend-FastAPI-009688">
   <img alt="Next.js 16" src="https://img.shields.io/badge/frontend-Next.js%2016-black">
@@ -42,7 +43,7 @@ at the [`legacy-v0`](../../tree/legacy-v0) tag.
 
 | Stage | Contents | Status |
 |---|---|---|
-| A. Foundation | Backend and frontend skeletons, Gemini client, CI | In progress |
+| A. Foundation | Backend and frontend skeletons, Gemini client, CI | Done (checkpoint pending) |
 | B. Idea analysis | Database, analyst agent, analyses API, form and results page | Planned |
 | C. Arguing back | Devil's advocate agent, rounds, verdict view | Planned |
 | D. Protect and share | Usage limits, example analysis, export, deletion | Planned |
