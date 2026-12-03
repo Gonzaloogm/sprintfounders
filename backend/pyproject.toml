@@ -15,3 +15,11 @@ plugins = ["pydantic.mypy"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+
+[tool.alembic]
+# Migrations live in backend/migrations; run alembic from backend/.
+script_location = "%(here)s/migrations"
+prepend_sys_path = ["."]
+# Files sort by date: 2026_12_03_1015-<rev>_create_analyses.py
+file_template = "%%(year)d_%%(month).2d_%%(day).2d_%%(hour).2d%%(minute).2d-%%(rev)s_%%(slug)s"

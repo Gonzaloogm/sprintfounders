@@ -92,13 +92,15 @@ backend/
     config.py      settings from environment variables              (built, T1)
     llm.py         Gemini client: retries, timeouts, structured output (built, T2)
     mocks/         canned AI answers for AI_MODE=mock                (built, T2)
-    db.py, models.py   SQLAlchemy engine and tables                 (planned, T5)
+    db.py          SQLAlchemy engine, session, UTC-aware timestamps  (built, T5)
+    models.py      tables: Analysis                                  (built, T5)
+    repository.py  create/get/update analyses; the only place with queries (built, T5)
     schemas.py     Pydantic request, response and agent schemas     (planned, T6)
     agents/        one module per agent: prompt + schema + call     (planned, T6, T9)
     routers/       HTTP endpoints                                   (planned, T7)
     services/      jobs, limits, export, retention                  (planned, T7–T15)
   prompts/         prompt templates, one file per agent             (planned, T6)
-  migrations/      Alembic migrations                               (planned, T5)
+  migrations/      Alembic migrations; `alembic check` keeps them in step (built, T5)
   scripts/         check_gemini.py: one real call, run by hand      (built, T2)
   tests/           pytest, Gemini always mocked                     (built, T1)
 ```
@@ -109,6 +111,10 @@ Rules that keep it simple:
   that one function, and switching model or provider touches one file.
 - **Pydantic at every boundary.** Request bodies, agent output and responses are validated models; the AI's
   JSON is never trusted before validation.
+- **Queries live in `repository.py`.** Routers and jobs call `create_analysis`, `get_analysis` and the
+  `mark_*` helpers; they never build SQL themselves.
+- **Migrations never import app code.** They are history: a model renamed later must not break an old
+  migration. `UTCDateTime` is written into them as a plain `sa.DateTime(timezone=True)`.
 - **Routers stay thin.** They validate, call a service and return; logic lives in services and agents,
   where it is tested without HTTP.
 

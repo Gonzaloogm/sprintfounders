@@ -96,13 +96,14 @@ T12 limits · T13 example · T14 export · T15 delete/retention  (after T11)  �
 
 ### Stage B — Slice 1: from idea to analysis
 
-- [ ] **T5: Database and the Analysis model** · S
+- [x] **T5: Database and the Analysis model** · S
   - SQLAlchemy engine/session, `Analysis` table (public id, locale, idea fields, status, error, result
     JSON, created/expires at), first Alembic migration, SQLite locally.
   - Acceptance: migration creates the table; helper functions create/get/update an analysis; tests use a
     temporary database.
   - Verify: `alembic upgrade head`; `pytest tests/test_db.py`.
-  - Files: `backend/app/db.py`, `backend/app/models.py`, `backend/migrations/*`, `backend/tests/test_db.py`.
+  - Files: `backend/app/db.py`, `backend/app/models.py`, `backend/app/repository.py`, `backend/migrations/*`,
+    `backend/tests/test_db.py`.
 
 - [ ] **T6: Idea analyst agent** · M
   - Prompt adapted from `legacy-v0` (reviewed line by line, renamed "idea analysis", estimates labelled),

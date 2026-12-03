@@ -12,6 +12,10 @@ class Settings(BaseSettings):
 
     environment: Literal["development", "test", "production"] = "development"
 
+    # SQLite file in backend/ for development; a Postgres URL in production
+    # (postgresql+psycopg://user:password@host/db).
+    database_url: str = "sqlite:///./sprintfounders.db"
+
     # "mock" answers from files in app/mocks/ and never calls Gemini: no key, no quota.
     # Safe by default; set AI_MODE=live to use the real API.
     ai_mode: Literal["mock", "live"] = "mock"
