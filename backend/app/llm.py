@@ -35,10 +35,16 @@ class AgentError(Exception):
     """The AI could not produce a valid answer. The message is safe to show to users."""
 
 
-def generate_structured[T: BaseModel](prompt: str, schema: type[T]) -> T:
-    """Ask the model for JSON matching ``schema`` and return it as a validated object."""
+def generate_structured[T: BaseModel](
+    prompt: str, schema: type[T], *, mock_variant: str | None = None
+) -> T:
+    """Ask the model for JSON matching ``schema`` and return it as a validated object.
+
+    ``mock_variant`` only matters with AI_MODE=mock: "es" reads <Schema>.es.json, so each language
+    gets a mock answer written in that language.
+    """
     if get_settings().ai_mode == "mock":
-        return _load_mock(schema)
+        return _load_mock(schema, mock_variant)
 
     for attempt in range(1, VALIDATION_ATTEMPTS + 1):
         text = _call_with_retries(prompt, schema)
@@ -151,9 +157,10 @@ def _message_for_status(status: int | None) -> str:
     return "The AI service rejected the request."
 
 
-def _load_mock[T: BaseModel](schema: type[T]) -> T:
-    """Mock mode: read app/mocks/<SchemaName>.json and validate it like a real answer."""
-    path = MOCKS_DIR / f"{schema.__name__}.json"
+def _load_mock[T: BaseModel](schema: type[T], variant: str | None) -> T:
+    """Mock mode: read app/mocks/<Schema>[.<variant>].json and validate it like a real answer."""
+    name = f"{schema.__name__}.{variant}" if variant else schema.__name__
+    path = MOCKS_DIR / f"{name}.json"
     if not path.exists():
         raise AgentError(f"No mock answer for {schema.__name__} (expected app/mocks/{path.name}).")
     return schema.model_validate_json(path.read_text(encoding="utf-8"))

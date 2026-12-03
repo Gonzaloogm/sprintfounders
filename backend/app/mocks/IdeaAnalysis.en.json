@@ -1,0 +1,58 @@
+{
+  "summary": "An app that delivers home exercise plans via WhatsApp with video tracking for small physiotherapy clinics, which solves patient non-compliance but faces heavy platform dependency risks.",
+  "problem": "Independent physiotherapists suffer from low patient adherence to home exercise programs, which slows down clinical recovery, leads to patient churn, and forces practitioners to waste consultation time repeating instructions multiple times a week.",
+  "target_customer": "Owners and solo practitioners of private physiotherapy clinics with 1 to 3 staff members operating in urban areas of Spain.",
+  "alternatives": [
+    "Sending exercises as text links or standalone video files directly through standard WhatsApp chats",
+    "Using existing practice management software that includes built-in patient portal exercise libraries",
+    "Handing out printed paper sheets with static stick-figure drawings and text instructions",
+    "Doing nothing and relying entirely on verbal instructions given during the in-person appointment"
+  ],
+  "risks": [
+    "WhatsApp's strict business terms of service regarding messaging templates, marketing restrictions, and potential account bans for sending interactive content bots.",
+    "Extremely low patient compliance with downloading an external app or logging in via web views just to check off exercises.",
+    "Clinicians refusing to change their existing workflow because paper sheets or standard WhatsApp are deemed good enough for zero cost.",
+    "High churn rate as clinics realize patients do not use the tracking features after the first two weeks."
+  ],
+  "estimates": [
+    {
+      "label": "Small physiotherapy clinics in Spain",
+      "value": "~8,500 clinics",
+      "reasoning": "Spain has roughly 30,000 registered physiotherapists, with a large proportion working in small private outpatient clinics averaging 1-3 practitioners per location."
+    },
+    {
+      "label": "Monthly SaaS subscription price",
+      "value": "~49 euros/month",
+      "reasoning": "Standard pricing for niche vertical SaaS targeting small independent healthcare practices in Southern Europe without enterprise sales."
+    }
+  ],
+  "viability": {
+    "pain": 12,
+    "competition": 10,
+    "build": 20,
+    "monetisation": 18,
+    "reason": "Competition scores lowest because WhatsApp itself and existing practice management software already cover basic communication needs without requiring a specialized standalone tracker."
+  },
+  "assumptions": [
+    {
+      "statement": "Patients will consistently open and interact with external links sent via WhatsApp instead of ignoring them.",
+      "confidence": "low",
+      "why_it_matters": "If patients ignore the tracking links, the clinic gets no data and cancels the subscription immediately."
+    },
+    {
+      "statement": "Clinics are willing to pay a monthly subscription fee specifically for exercise compliance tracking rather than using free messaging.",
+      "confidence": "low",
+      "why_it_matters": "If clinics view exercise delivery as a free commodity, monetization fails and the business model collapses."
+    },
+    {
+      "statement": "WhatsApp's official API policies permit sending automated exercise tracking interfaces and recurring video content to patients.",
+      "confidence": "medium",
+      "why_it_matters": "If Meta blocks the automated messaging flow, the core distribution mechanism of the product becomes impossible to operate."
+    },
+    {
+      "statement": "Physiotherapists will spend time recording or uploading custom video routines into a new software tool.",
+      "confidence": "medium",
+      "why_it_matters": "If creation friction is too high, clinics will revert to using generic YouTube links inside standard chats."
+    }
+  ]
+}

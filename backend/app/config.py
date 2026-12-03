@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     ai_mode: Literal["mock", "live"] = "mock"
     # SecretStr prints as '**********', so the key never ends up in logs by accident.
     gemini_api_key: SecretStr | None = None
-    gemini_model: str = "gemini-3.8-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
     llm_timeout_seconds: float = 60
     llm_max_attempts: int = 3
     # Wait at most this long when Gemini says "retry in N seconds"; a longer wait usually

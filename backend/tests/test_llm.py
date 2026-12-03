@@ -185,6 +185,13 @@ class TestMockMode:
         with pytest.raises(llm.AgentError, match="No mock answer for City"):
             llm.generate_structured("p", City)
 
+    def test_variant_reads_its_own_file(self, tmp_path: Path) -> None:
+        (tmp_path / "City.json").write_text(VALID, encoding="utf-8")
+        (tmp_path / "City.es.json").write_text(VALID.replace("Madrid", "Sevilla"), encoding="utf-8")
+
+        assert llm.generate_structured("p", City, mock_variant="es").name == "Sevilla"
+        assert llm.generate_structured("p", City).name == "Madrid"
+
 
 def test_retry_log_says_why(
     monkeypatch: pytest.MonkeyPatch, sleeps: list[float], caplog: pytest.LogCaptureFixture
