@@ -141,8 +141,12 @@ frontend/
   i18n/            routing (locales) and request config (messages)     (built, T3)
   messages/        en.json, es.json; a test checks both have the same keys (built, T3)
   proxy.ts         sends "/" to /en or /es (Next 16's name for middleware) (built, T3)
-  lib/api.ts       typed client for the backend API                    (planned, T8)
-  components/      form, analysis view, verdict view                   (planned, T8, T11)
+  app/[locale]/new/      the new-analysis form                         (built, T8)
+  app/[locale]/a/[id]/   status, failure with retry, finished analysis (built, T8)
+  lib/api.ts       typed client for the backend API (types mirror schemas.py) (built, T8)
+  lib/polling.ts   polling logic without React, tested with fake timers  (built, T8)
+  lib/usePolling.ts  thin React hook over polling.ts                    (built, T8)
+  components/      form, analysis view, margin note, estimated tag     (built, T8; verdict T11)
 ```
 
 - **The locale is the first URL segment** and the root layout lives in `app/[locale]/`, so Next.js

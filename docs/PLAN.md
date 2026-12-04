@@ -126,7 +126,7 @@ T12 limits 路 T13 example 路 T14 export 路 T15 delete/retention  (after T11)  鈫
     `backend/app/schemas.py` (`NewAnalysis`, `AnalysisOut`), `backend/app/db.py` (session factory),
     `backend/tests/conftest.py`, `backend/tests/test_analyses_api.py`.
 
-- [ ] **T8: Form and analysis page** 路 M
+- [x] **T8: Form and analysis page** 路 M
   - New-analysis form (idea required, three optional fields, privacy notice), redirect to
     `/[locale]/a/[id]`, `usePolling` hook, status view, analysis view with the assumptions. Applies the
     chosen design.
@@ -134,7 +134,9 @@ T12 limits 路 T13 example 路 T14 export 路 T15 delete/retention  (after T11)  鈫
     button; works in both languages; the hook has unit tests.
   - Verify: `npm test`; manual run against the local backend.
   - Files: `frontend/app/[locale]/new/page.tsx`, `frontend/app/[locale]/a/[id]/page.tsx`,
-    `frontend/lib/api.ts`, `frontend/lib/usePolling.ts`, `frontend/components/*`.
+    `frontend/lib/api.ts`, `frontend/lib/polling.ts` (the logic, tested with fake timers),
+    `frontend/lib/usePolling.ts` (the React wrapper), `frontend/components/*`, `frontend/next.config.ts`
+    (`/api` forwarded to the backend).
 
 #### Checkpoint B
 - [ ] Locally, a real idea goes from form to analysis in both languages.

@@ -132,6 +132,10 @@ nvm use && npm install
 npm run dev            # http://localhost:3000 redirects to /en or /es
 ```
 
+The frontend forwards `/api/...` to the backend at `http://localhost:8000` (set `BACKEND_URL` to change it),
+so keep the backend running in the first terminal. With `AI_MODE=mock` (the default) an analysis finishes
+at once with a recorded answer.
+
 Checks, from `frontend/`:
 
 ```bash
