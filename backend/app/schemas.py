@@ -5,11 +5,12 @@ The limits (lengths, list sizes, score ranges) are checked when the answer is va
 outside them is rejected and retried once (see app.llm).
 """
 
+from datetime import datetime
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field
 
-from app.models import Stage
+from app.models import Locale, Stage, Status
 
 Confidence = Literal["low", "medium", "high"]
 ShortText = Annotated[str, Field(max_length=200)]
@@ -70,3 +71,28 @@ class IdeaAnalysis(BaseModel):
     estimates: list[Estimate] = Field(max_length=4)
     viability: Viability
     assumptions: list[Assumption] = Field(min_length=4, max_length=6)
+
+
+# --- API -----------------------------------------------------------------------------------------
+
+
+class NewAnalysis(IdeaInput):
+    """POST /api/analyses: the form plus the interface language the agents must answer in."""
+
+    locale: Locale
+
+
+class AnalysisOut(BaseModel):
+    """GET /api/analyses/{id}. The frontend polls it until status is "ready" or "failed"."""
+
+    id: str = Field(description="The public id used in share links.")
+    locale: Locale
+    status: Status
+    idea: str
+    customer: str | None
+    market: str | None
+    stage: Stage | None
+    error: str | None = Field(description='Set when status is "failed"; safe to show.')
+    result: IdeaAnalysis | None = Field(description='Set when status is "ready".')
+    created_at: datetime
+    expires_at: datetime

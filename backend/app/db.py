@@ -2,8 +2,9 @@
 
 from collections.abc import Iterator
 from datetime import UTC, datetime
-from typing import Any
+from typing import Annotated, Any
 
+from fastapi import Depends
 from sqlalchemy import DateTime, Dialect, Engine, TypeDecorator, create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
@@ -57,7 +58,18 @@ engine = make_engine(get_settings().database_url)
 SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
 
 
-def get_session() -> Iterator[Session]:
-    """One session per request (used as a FastAPI dependency from T7)."""
-    with SessionLocal() as session:
+def get_session_factory() -> sessionmaker[Session]:
+    """Where sessions come from. Tests replace this one dependency to use a temporary database.
+
+    Background jobs get the factory, not a session: the request's session is closed by the time
+    the job runs, so each job opens its own.
+    """
+    return SessionLocal
+
+
+def get_session(
+    factory: Annotated[sessionmaker[Session], Depends(get_session_factory)],
+) -> Iterator[Session]:
+    """One session per request, closed when the response is sent."""
+    with factory() as session:
         yield session

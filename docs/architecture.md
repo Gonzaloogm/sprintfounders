@@ -76,6 +76,8 @@ stateDiagram-v2
     queued --> analysing: job starts
     analysing --> ready: valid AI output saved
     analysing --> failed: AI error, invalid output after retry, or timeout
+    queued --> failed: server restarted before the job finished
+    analysing --> failed: server restarted during the job
     failed --> queued: user retries
     ready --> [*]
 ```
@@ -83,12 +85,21 @@ stateDiagram-v2
 Every state is stored in the database, so a stuck or failed job is visible in one query and the
 frontend never waits on a connection that might drop.
 
+- `POST /api/analyses` answers **202 Accepted** with the analysis in `queued`; the job runs right after
+  the response, as a FastAPI background task in the same process.
+- The job opens **its own session** (the request's one is closed by then) and **never raises**: AI errors
+  store their user-safe message, any other exception is logged and stored as a neutral message.
+- Jobs live in the server process, so a restart loses them. At **startup** every `queued` or `analysing`
+  analysis is marked `failed` ("the server restarted"), so polling always ends. This assumes **one
+  server process**: with several workers, one starting up would fail another's running jobs. A real job
+  queue would remove that limit; it is not needed for V1.
+
 ## Backend layout
 
 ```
 backend/
   app/
-    main.py        FastAPI app and routers                          (built, T1)
+    main.py        FastAPI app, routers, startup clean-up            (built, T1, T7)
     config.py      settings from environment variables              (built, T1)
     llm.py         Gemini client: retries, timeouts, structured output (built, T2)
     mocks/         canned AI answers for AI_MODE=mock, one per language (built, T2, T6)
@@ -97,8 +108,8 @@ backend/
     repository.py  create/get/update analyses; the only place with queries (built, T5)
     schemas.py     Pydantic schemas: IdeaInput, IdeaAnalysis         (built, T6)
     agents/        idea_analyst.py, prompt.py (render + escape)      (built, T6; T9 next)
-    routers/       HTTP endpoints                                   (planned, T7)
-    services/      jobs, limits, export, retention                  (planned, T7–T15)
+    routers/       analyses.py: POST and GET /api/analyses           (built, T7)
+    services/      jobs.py built (T7); limits, export, retention     (planned, T12–T15)
   prompts/         prompt templates, one file per agent             (built, T6)
   migrations/      Alembic migrations; `alembic check` keeps them in step (built, T5)
   scripts/         check_gemini.py, run_idea_analyst.py: real calls by hand (built, T2, T6)

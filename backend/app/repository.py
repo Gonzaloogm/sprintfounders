@@ -55,3 +55,19 @@ def mark_failed(session: Session, analysis: Analysis, error: str) -> None:
     analysis.status = "failed"
     analysis.error = error[:MAX_ERROR_LENGTH]
     session.commit()
+
+
+def fail_unfinished(session: Session, error: str) -> int:
+    """Mark every queued or analysing analysis as failed; return how many there were.
+
+    Called at startup: a job that was running when the server stopped will never finish, and
+    without this its analysis would show "analysing" forever.
+    """
+    unfinished = session.scalars(
+        select(Analysis).where(Analysis.status.in_(["queued", "analysing"]))
+    ).all()
+    for analysis in unfinished:
+        analysis.status = "failed"
+        analysis.error = error[:MAX_ERROR_LENGTH]
+    session.commit()
+    return len(unfinished)

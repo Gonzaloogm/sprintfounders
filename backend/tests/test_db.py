@@ -1,39 +1,16 @@
-"""Database tests. Each test gets a fresh SQLite file built by running the real migrations."""
+"""Database tests. Each test gets a fresh SQLite file built by running the real migrations
+(the db_url and session fixtures live in conftest.py)."""
 
-from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 
 import pytest
-from alembic import command
-from alembic.config import Config
 from sqlalchemy import inspect
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.orm import Session
 
 from app import repository
 from app.db import make_engine
 from app.models import RETENTION, Analysis
-
-BACKEND = Path(__file__).resolve().parents[1]
-
-
-@pytest.fixture
-def db_url(tmp_path: Path) -> str:
-    """A migrated, empty database in a temporary folder."""
-    url = f"sqlite:///{tmp_path / 'test.db'}"
-    config = Config(BACKEND / "alembic.ini", toml_file=BACKEND / "pyproject.toml")
-    config.set_main_option("sqlalchemy.url", url)
-    command.upgrade(config, "head")
-    return url
-
-
-@pytest.fixture
-def session(db_url: str) -> Iterator[Session]:
-    engine = make_engine(db_url)
-    with sessionmaker(bind=engine, expire_on_commit=False)() as session:
-        yield session
-    engine.dispose()
 
 
 def test_migration_creates_the_analyses_table(db_url: str) -> None:

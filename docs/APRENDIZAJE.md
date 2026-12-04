@@ -426,3 +426,33 @@ Fuera de los checkpoints del plan, por la regla de un ejercicio cada 2–3 tarea
 - **Para recordar:** `python -m scripts.run_idea_analyst --locale es` (una llamada real),
   `--save` para regrabar el mock.
 
+### T7 — API de análisis con tarea en segundo plano
+
+- **Skill usada:** incremental-implementation (router y job, tests, prueba con el servidor real).
+- **Qué se hizo:** `POST /api/analyses` y `GET /api/analyses/{id}` (`app/routers/analyses.py`), la tarea
+  en segundo plano (`app/services/jobs.py`), `NewAnalysis` y `AnalysisOut` en `schemas.py`, limpieza al
+  arrancar y 13 tests nuevos (63 en total). Los fixtures de base de datos pasan a `tests/conftest.py`.
+- **Conceptos:**
+  - **202 Accepted:** "recibido, sigo trabajando". El cliente pregunta después con `GET` (*polling*)
+    hasta que el estado es `ready` o `failed`. Es más sencillo que mantener una conexión abierta.
+  - **`BackgroundTasks`:** FastAPI ejecuta la función justo después de enviar la respuesta, en el mismo
+    proceso. Por eso la respuesta llega en milisegundos aunque el análisis tarde 17 s.
+  - **Una sesión por tarea:** la sesión de la petición se cierra al responder, así que el job recibe la
+    *fábrica* de sesiones (`sessionmaker`) y abre la suya.
+  - **Inyección de dependencias (`Depends`):** el endpoint pide "una sesión" y FastAPI se la da. En los
+    tests se cambia una sola pieza (`get_session_factory`) por la base de datos temporal, sin tocar el
+    código de la app.
+  - **Un job nunca lanza excepciones:** pase lo que pase, el análisis acaba en `ready` o `failed`. Si
+    no, el frontend preguntaría para siempre. Los errores de la IA se enseñan tal cual (se escribieron
+    para el usuario); un bug se registra en los logs y el usuario ve un mensaje neutro, sin detalles
+    internos.
+  - **`lifespan`:** código que corre al arrancar y al parar el servidor. Aquí marca como `failed` los
+    análisis que se quedaron a medias por un reinicio. Funciona porque hay un solo proceso; con varios
+    haría falta una cola de tareas de verdad.
+  - **`conftest.py`:** fichero especial de pytest; sus fixtures están disponibles en todos los tests sin
+    importarlos.
+- **Prueba manual (4 dic 2026):** servidor real con `AI_MODE=mock` y `curl`: `POST` → 202 `queued`;
+  `GET` → `ready` con 4 supuestos y viabilidad 55; id desconocido → 404; formulario inválido → 422.
+- **Para recordar:** `uvicorn app.main:app --reload` y `http://localhost:8000/docs`, donde FastAPI
+  genera una página para probar cada endpoint a mano.
+
