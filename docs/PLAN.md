@@ -116,14 +116,15 @@ T12 limits · T13 example · T14 export · T15 delete/retention  (after T11)  �
     (the recorded answers, shared by tests and mock mode), `backend/scripts/run_idea_analyst.py`,
     `backend/tests/test_idea_analyst.py`.
 
-- [ ] **T7: Analyses API with background job** · M
+- [x] **T7: Analyses API with background job** · M
   - `POST /api/analyses` validates the form, stores the analysis as `queued`, starts the job;
     `GET /api/analyses/{id}` returns status and result. Job moves `queued → analysing → ready | failed`.
   - Acceptance: tests cover the happy path, invalid form (422), AI failure (`failed` with a readable error),
     unknown id (404).
   - Verify: `pytest tests/test_analyses_api.py`; manual `curl` run with mock AI.
   - Files: `backend/app/routers/analyses.py`, `backend/app/services/jobs.py`, `backend/app/main.py`,
-    `backend/tests/test_analyses_api.py`.
+    `backend/app/schemas.py` (`NewAnalysis`, `AnalysisOut`), `backend/app/db.py` (session factory),
+    `backend/tests/conftest.py`, `backend/tests/test_analyses_api.py`.
 
 - [ ] **T8: Form and analysis page** · M
   - New-analysis form (idea required, three optional fields, privacy notice), redirect to
