@@ -2,10 +2,70 @@
   "HomePage": {
     "title": "SprintFounders",
     "tagline": "An honest critique of your startup idea, before you spend time or money on it.",
-    "status": "Under construction: the idea analysis arrives soon.",
+    "how": "An AI analyst maps your idea and the assumptions it depends on, so you know what to test first.",
+    "start": "Analyse my idea",
     "switchLanguage": "Leer en español"
   },
   "Metadata": {
     "description": "AI agents that argue with your startup idea and give a GO, PIVOT or STOP verdict."
+  },
+  "NewAnalysis": {
+    "title": "Describe your idea",
+    "lede": "A few honest sentences are enough. The more concrete, the sharper the critique.",
+    "ideaLabel": "Your idea",
+    "ideaHint": "What it does, for whom, and why they would pay. Between 20 and 2,000 characters.",
+    "customerLabel": "Who is the customer",
+    "marketLabel": "Market or country",
+    "stageLabel": "Stage",
+    "optional": "(optional)",
+    "stageNone": "Not sure",
+    "stages": {
+      "idea": "Just an idea",
+      "prototype": "Prototype",
+      "users": "First users",
+      "revenue": "First revenue"
+    },
+    "privacy": "Your idea is sent to Google’s Gemini AI to be analysed. Anyone with the link can read the result, and it is deleted after 90 days.",
+    "submit": "Analyse my idea",
+    "submitting": "Sending…",
+    "error": "The idea could not be sent. Check the fields and try again.",
+    "back": "Back to the start"
+  },
+  "Analysis": {
+    "title": "Idea analysis",
+    "queued": "Your idea is in the queue…",
+    "analysing": "Reading your idea…",
+    "waitingHint": "This usually takes under a minute. You can leave this page open.",
+    "failedLead": "The analysis failed.",
+    "failed": "The AI could not finish it. Your idea is saved: try again.",
+    "retry": "Try again",
+    "retrying": "Starting again…",
+    "lostLead": "Connection lost.",
+    "lost": "We could not reach the server. Reload the page to see the latest state.",
+    "notFoundLead": "Not found.",
+    "notFound": "This analysis does not exist or has been deleted.",
+    "newAnalysis": "Analyse another idea",
+    "yourIdea": "Your idea",
+    "problem": "Problem",
+    "customer": "First customer",
+    "alternatives": "What they use today",
+    "risks": "Risks",
+    "estimates": "Estimates",
+    "estimated": "Estimated",
+    "viability": "Viability",
+    "axes": {
+      "pain": "Pain",
+      "competition": "Room in the market",
+      "build": "Ease of building",
+      "monetisation": "Willingness to pay"
+    },
+    "total": "Total",
+    "assumptions": "Key assumptions",
+    "assumptionsLede": "What must be true for the idea to work, most critical first. Each one is something you can check.",
+    "confidence": {
+      "low": "Low confidence.",
+      "medium": "Medium confidence.",
+      "high": "High confidence."
+    }
   }
 }

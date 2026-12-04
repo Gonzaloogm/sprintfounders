@@ -1,20 +1,28 @@
-import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
+import Link from "next/link";
 
-// Placeholder home page: proves routing and translations work in both languages.
-// The real design comes in phase 4.
+import { page, primaryButton, textLink } from "@/components/styles";
+
 export default async function HomePage() {
   const t = await getTranslations("HomePage");
-  const otherLocale = (await getLocale()) === "en" ? "es" : "en";
+  const locale = await getLocale();
+  const otherLocale = locale === "en" ? "es" : "en";
 
   return (
-    <main className="mx-auto flex max-w-xl flex-col gap-4 px-4 py-16">
-      <h1 className="text-3xl font-semibold">{t("title")}</h1>
-      <p className="text-lg">{t("tagline")}</p>
-      <p className="text-neutral-600">{t("status")}</p>
-      <Link href={`/${otherLocale}`} hrefLang={otherLocale} className="underline">
-        {t("switchLanguage")}
-      </Link>
+    <main className={page}>
+      <h1 className="font-serif text-xl font-semibold">{t("title")}</h1>
+      <p className="mt-6 max-w-[65ch] font-serif text-lg">{t("tagline")}</p>
+      <p className="mt-3 max-w-[65ch] font-serif text-base text-ink-soft">{t("how")}</p>
+      <p className="mt-8">
+        <Link href={`/${locale}/new`} className={primaryButton}>
+          {t("start")}
+        </Link>
+      </p>
+      <p className="mt-12">
+        <Link href={`/${otherLocale}`} hrefLang={otherLocale} className={textLink}>
+          {t("switchLanguage")}
+        </Link>
+      </p>
     </main>
   );
 }

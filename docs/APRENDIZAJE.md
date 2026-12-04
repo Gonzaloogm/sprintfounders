@@ -456,3 +456,37 @@ Fuera de los checkpoints del plan, por la regla de un ejercicio cada 2–3 tarea
 - **Para recordar:** `uvicorn app.main:app --reload` y `http://localhost:8000/docs`, donde FastAPI
   genera una página para probar cada endpoint a mano.
 
+### T8 — Formulario y página del análisis
+
+- **Skill usada:** incremental-implementation (cliente de API y polling con tests, luego páginas, luego
+  navegador); el diseño sigue `docs/design/DESIGN.md` (Margen).
+- **Qué se hizo:** página `/[locale]/new` con el formulario y aviso de privacidad; página
+  `/[locale]/a/[id]` que pregunta cada 2 s y muestra la espera, el fallo con botón de reintentar o el
+  análisis maquetado como manuscrito (supuestos a la izquierda, notas rojas al margen). Tokens de diseño en
+  `globals.css`, fuentes Source Serif 4 y Public Sans con `next/font`, textos en inglés y español.
+  7 tests nuevos del polling (10 en el frontend). Sin dependencias nuevas.
+- **Conceptos:**
+  - **Polling con `setTimeout` encadenado, no `setInterval`:** la siguiente pregunta sale 2 s *después*
+    de la respuesta anterior. Con `setInterval`, un servidor lento acumularía peticiones solapadas.
+  - **Lógica fuera de React:** `polling.ts` no sabe nada de React y se prueba con *fake timers* (el test
+    mueve el reloj a mano: "esperar 2 s" no tarda nada). `usePolling` solo la conecta con el estado del
+    componente. Así no hicieron falta librerías de test nuevas.
+  - **Parar de verdad:** al salir de la página, el efecto devuelve `stop()`, y una respuesta que llega
+    tarde se ignora. Sin esto, React intentaría actualizar un componente que ya no existe.
+  - **Errores pasajeros frente a definitivos:** un corte de red se reintenta (hasta 3 fallos seguidos); un
+    404 no se arregla preguntando otra vez, así que para al momento.
+  - **Rewrites:** el navegador solo habla con el frontend; Next reenvía `/api/...` a FastAPI. Mismo
+    origen, así que no hay que configurar CORS (permisos entre dominios distintos).
+  - **Shell estático + `<Suspense>`:** el título de la página sale ya construido; lo que depende del id de
+    la URL se carga después. Next 16 con *cache components* obliga a envolver ese acceso en `<Suspense>`.
+  - **Tokens en Tailwind 4:** cada variable de `@theme` (`--color-critic`) se convierte en clases
+    (`text-critic`, `border-critic`).
+- **Comprobado en el navegador (4 dic 2026, IA en modo mock):** formulario en español → análisis listo
+  con los supuestos y sus notas al margen; un análisis marcado como fallido muestra "Try again", que crea
+  uno nuevo y termina bien; un id inexistente muestra "Not found"; en móvil (375 px) cada nota queda bajo
+  su supuesto, sin scroll horizontal.
+- **Pendiente:** el mensaje de error del backend está solo en inglés, así que la página muestra un texto
+  propio traducido. El Checkpoint B pide además probarlo con la IA real en los dos idiomas.
+- **Para recordar:** `npm run dev` con el backend arrancado; `npx vitest` para ver los tests en modo
+  vigilancia mientras editas.
+

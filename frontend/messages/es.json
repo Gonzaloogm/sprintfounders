@@ -1,11 +1,71 @@
 {
   "HomePage": {
     "title": "SprintFounders",
-    "tagline": "Una crítica honesta de tu idea de startup, antes de gastar tiempo o dinero en ella.",
-    "status": "En construcción: el análisis de ideas llega pronto.",
+    "tagline": "Una crítica honesta de tu idea de startup, antes de invertir tiempo o dinero en ella.",
+    "how": "Un analista de IA describe tu idea y los supuestos de los que depende, para que sepas qué comprobar primero.",
+    "start": "Analizar mi idea",
     "switchLanguage": "Read in English"
   },
   "Metadata": {
     "description": "Agentes de IA que discuten tu idea de startup y dan un veredicto: SEGUIR, PIVOTAR o PARAR."
+  },
+  "NewAnalysis": {
+    "title": "Describe tu idea",
+    "lede": "Bastan unas frases sinceras. Cuanto más concreta, más afilada la crítica.",
+    "ideaLabel": "Tu idea",
+    "ideaHint": "Qué hace, para quién y por qué pagarían. Entre 20 y 2.000 caracteres.",
+    "customerLabel": "Quién es el cliente",
+    "marketLabel": "Mercado o país",
+    "stageLabel": "Fase",
+    "optional": "(opcional)",
+    "stageNone": "No lo sé",
+    "stages": {
+      "idea": "Solo una idea",
+      "prototype": "Prototipo",
+      "users": "Primeros usuarios",
+      "revenue": "Primeros ingresos"
+    },
+    "privacy": "Tu idea se envía a la IA Gemini de Google para analizarla. Cualquiera con el enlace puede leer el resultado, y se borra a los 90 días.",
+    "submit": "Analizar mi idea",
+    "submitting": "Enviando…",
+    "error": "No se pudo enviar la idea. Revisa los campos y vuelve a intentarlo.",
+    "back": "Volver al inicio"
+  },
+  "Analysis": {
+    "title": "Análisis de la idea",
+    "queued": "Tu idea está en la cola…",
+    "analysing": "Leyendo tu idea…",
+    "waitingHint": "Suele tardar menos de un minuto. Puedes dejar esta página abierta.",
+    "failedLead": "El análisis falló.",
+    "failed": "La IA no pudo terminarlo. Tu idea está guardada: vuelve a intentarlo.",
+    "retry": "Reintentar",
+    "retrying": "Empezando de nuevo…",
+    "lostLead": "Conexión perdida.",
+    "lost": "No hemos podido contactar con el servidor. Recarga la página para ver el estado actual.",
+    "notFoundLead": "No encontrado.",
+    "notFound": "Este análisis no existe o se ha borrado.",
+    "newAnalysis": "Analizar otra idea",
+    "yourIdea": "Tu idea",
+    "problem": "Problema",
+    "customer": "Primer cliente",
+    "alternatives": "Qué usan hoy",
+    "risks": "Riesgos",
+    "estimates": "Estimaciones",
+    "estimated": "Estimado",
+    "viability": "Viabilidad",
+    "axes": {
+      "pain": "Dolor",
+      "competition": "Hueco en el mercado",
+      "build": "Facilidad para construirlo",
+      "monetisation": "Disposición a pagar"
+    },
+    "total": "Total",
+    "assumptions": "Supuestos clave",
+    "assumptionsLede": "Lo que tiene que ser verdad para que la idea funcione, de más a menos crítico. Cada uno es algo que puedes comprobar.",
+    "confidence": {
+      "low": "Confianza baja.",
+      "medium": "Confianza media.",
+      "high": "Confianza alta."
+    }
   }
 }
